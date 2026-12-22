@@ -18,6 +18,7 @@ import { getDb, type DB } from "@/server/db";
 import { orderEvents, orderItems, orders } from "@/server/db/schema";
 import { isMockPayments } from "@/server/payments/provider";
 import { getAdapter, isLiveSupplier } from "@/server/suppliers/registry";
+import { isManualSupplier } from "@/server/suppliers/manual/adapter";
 import { SupplierError, SupplierIntegrationError } from "@/server/suppliers/types";
 
 export const BOOKING_STATUS = {
@@ -83,6 +84,12 @@ export function isManualIssue(supplierCode: string): boolean {
   }
 }
 
+/** Item digitado pela agência no orçamento: quem compra e emite é a própria agência, sem passar pela Subrinho. */
+export const isAgencyIssued = isManualSupplier;
+
+/** Pagamento de teste não vira reserva (a não ser com ALLOW_SIMULATED_ISSUE=1, só em desenvolvimento). */
+export const issueBlockedBySimulation = (paymentData: unknown) => isSimulatedPayment(paymentData) && process.env.ALLOW_SIMULATED_ISSUE !== "1";
+
 const MANUAL_REF = /^[\p{L}\p{N}][\p{L}\p{N} ._/#-]{0,59}$/u;
 
 /**
@@ -90,11 +97,14 @@ const MANUAL_REF = /^[\p{L}\p{N}][\p{L}\p{N} ._/#-]{0,59}$/u;
  * Vacation Home). Mesmas travas da emissão: pedido pago com dinheiro real e item ainda sem reserva
  * (a gravação só acontece se ninguém registrou/emitiu antes). O custo confirmado é opcional e, se
  * passar do custo vendido, fica marcado para conferência.
+ *
+ * Item digitado no orçamento: quem registra é a agência (`actor.affiliateId`), só nos pedidos dela, e ela
+ * pode corrigir o localizador depois (`correct`). Itens da Subrinho a agência nunca registra.
  */
 export async function registerManualBooking(
   itemId: string,
-  actor: { id?: string | null; name?: string | null },
-  input: { bookingRef: string; bookedCost?: string | null; note?: string | null },
+  actor: { id?: string | null; name?: string | null; affiliateId?: string },
+  input: { bookingRef: string; bookedCost?: string | null; note?: string | null; correct?: boolean },
   db: DB = getDb(),
 ): Promise<IssueOutcome> {
   const bookingRef = input.bookingRef.trim();
@@ -106,9 +116,11 @@ export async function registerManualBooking(
     .where(eq(orderItems.id, itemId));
   if (!row) throw new BookingIssueError("Item não encontrado");
   const { item, order } = row;
+  if (actor.affiliateId && order.affiliateId !== actor.affiliateId) throw new BookingIssueError("Item não encontrado");
+  if (actor.affiliateId && !isAgencyIssued(item.supplierCode)) throw new BookingIssueError("Este item é emitido pela Subrinho: a reserva aparece aqui quando ela confirmar");
   if (!isManualIssue(item.supplierCode)) throw new BookingIssueError("Este fornecedor recebe reservas pela API: use “Emitir reserva”");
   if (order.status !== "PAID") throw new BookingIssueError("O pedido ainda não está pago. A reserva só é registrada depois do pagamento");
-  if (isSimulatedPayment(order.paymentData) && process.env.ALLOW_SIMULATED_ISSUE !== "1")
+  if (issueBlockedBySimulation(order.paymentData))
     throw new BookingIssueError("Pagamento simulado (teste): não é dinheiro real, então nenhuma reserva deve ser feita no fornecedor. Confirme um pagamento real antes.");
   const cost = input.bookedCost?.trim() ? input.bookedCost.trim().replace(",", ".") : null;
   if (cost !== null && !/^\d{1,9}(\.\d{1,2})?$/.test(cost)) throw new BookingIssueError("Custo confirmado inválido (ex.: 2074.17)");
@@ -128,17 +140,19 @@ export async function registerManualBooking(
     ...(cost !== null ? { bookedPrice: Number(cost).toFixed(2), currency: item.costCurrency, costAboveSold } : {}),
   };
   delete payload.error;
+  const correcting = !!input.correct && isAgencyIssued(item.supplierCode) && item.supplierStatus === BOOKING_STATUS.CONFIRMED;
+  if (correcting && item.supplierBookingRef === bookingRef) throw new BookingIssueError("O localizador é o mesmo que já está registrado");
   const saved = await db
     .update(orderItems)
     .set({ supplierStatus: BOOKING_STATUS.CONFIRMED, supplierBookingRef: bookingRef, supplierPayload: payload })
-    .where(and(eq(orderItems.id, itemId), sql`(${orderItems.supplierStatus} is null or ${orderItems.supplierStatus} in (${sql.join([...RETRYABLE].map((s) => sql`${s}`), sql`, `)}))`))
+    .where(and(eq(orderItems.id, itemId), correcting ? eq(orderItems.supplierStatus, BOOKING_STATUS.CONFIRMED) : sql`(${orderItems.supplierStatus} is null or ${orderItems.supplierStatus} in (${sql.join([...RETRYABLE].map((s) => sql`${s}`), sql`, `)}))`))
     .returning({ id: orderItems.id });
   if (!saved.length) throw new BookingIssueError("Este item já tem reserva registrada. Atualize a página.");
-  const message = `Reserva registrada (${bookingRef})`;
+  const message = correcting ? `Localizador corrigido para ${bookingRef} (antes ${item.supplierBookingRef})` : `Reserva registrada (${bookingRef})`;
   await db.insert(orderEvents).values({
     orderId: order.id,
     type: "BOOKING_CONFIRMED",
-    data: { itemId, reference, status: BOOKING_STATUS.CONFIRMED, bookingRef, message, manual: true, by: actor.id ?? null, byName: actor.name ?? null, ...(costAboveSold ? { costAboveSold } : {}) },
+    data: { itemId, reference, status: BOOKING_STATUS.CONFIRMED, bookingRef, message, manual: true, by: actor.id ?? null, byName: actor.name ?? null, ...(actor.affiliateId ? { byAgency: true } : {}), ...(costAboveSold ? { costAboveSold } : {}) },
   });
   await notifySafely(db, "reserva registrada", (t) => notifyItemReady(t, itemId));
   return { itemId, status: BOOKING_STATUS.CONFIRMED, bookingRef, message };

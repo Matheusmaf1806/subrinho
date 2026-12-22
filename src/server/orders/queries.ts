@@ -3,11 +3,13 @@
  * - Painel Subrinho: vê TUDO.
  * - Painel do Afiliado: vê apenas o que é dele (valor pago, margem/comissão dele, repasse).
  *   NUNCA expõe custo, câmbio, margem/NET Subrinho ou dados do fornecedor.
+ *   Exceção: o item que a própria agência digitou no orçamento mostra o custo que ELA informou.
  */
-import { and, asc, desc, eq, gte, ilike, inArray, lt, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, ilike, inArray, like, lt, or, sql, type SQL } from "drizzle-orm";
 import type { Tx } from "@/server/db";
 import { affiliates, affiliateUsers, carts, cartViews, customers, orderEvents, orderItems, orders } from "@/server/db/schema";
 import { startOfLocalDay, addDays } from "@/lib/tz";
+import { isAgencyIssued, issueBlockedBySimulation, isSimulatedPayment } from "@/server/bookings/service";
 
 export type OrderFilters = {
   status?: string;
@@ -92,6 +94,20 @@ async function cartCreator(tx: Tx, cart: typeof carts.$inferSelect) {
 
 // ───────────── Afiliado ─────────────
 
+const AGENCY_TO_ISSUE = sql<number>`(select count(*)::int from order_items oi where oi.order_id = ${orders.id} and oi.supplier_code like ${"MANUAL\\_%"} and oi.supplier_status = 'AWAITING_ISSUE')`;
+
+/** Pedidos pagos com item digitado esperando a agência emitir (do serviço mais próximo ao mais distante). */
+export async function agencyIssueQueue(tx: Tx, affiliateId: string, limit = 20) {
+  const rows = await tx
+    .select({ orderId: orders.id, number: orders.number, paidAt: orders.paidAt, paymentData: orders.paymentData, customer: orders.customerData, itemId: orderItems.id, category: orderItems.category, title: orderItems.title, serviceDate: orderItems.serviceDate })
+    .from(orderItems)
+    .innerJoin(orders, eq(orders.id, orderItems.orderId))
+    .where(and(eq(orders.affiliateId, affiliateId), eq(orders.status, "PAID"), like(orderItems.supplierCode, "MANUAL\\_%"), eq(orderItems.supplierStatus, "AWAITING_ISSUE")))
+    .orderBy(sql`${orderItems.serviceDate} asc nulls last`, desc(orders.paidAt))
+    .limit(limit);
+  return rows.filter((r) => !issueBlockedBySimulation(r.paymentData)).map(({ paymentData: _p, customer, ...r }) => ({ ...r, customerName: customer.name }));
+}
+
 export type AffiliateOrderRow = {
   id: string;
   number: number;
@@ -106,6 +122,8 @@ export type AffiliateOrderRow = {
   installments: number;
   amountPaid: string;
   commission: string;
+  /** Itens pagos que a própria agência ainda precisa emitir. */
+  toIssue: number;
   payoutDate: string | null;
   payoutStatus: string | null;
 };
@@ -127,6 +145,8 @@ export async function listOrdersForAffiliate(tx: Tx, affiliateId: string, f: Ord
       installments: orders.installments,
       amountCharged: orders.amountCharged,
       commission: orders.affiliateCommission,
+      toIssue: AGENCY_TO_ISSUE,
+      paymentData: orders.paymentData,
       payoutDate: orders.payoutDate,
       payoutId: orders.payoutId,
     })
@@ -158,9 +178,25 @@ export async function listOrdersForAffiliate(tx: Tx, affiliateId: string, f: Ord
     installments: r.installments,
     amountPaid: r.amountCharged,
     commission: r.commission,
+    toIssue: r.status === "PAID" && !issueBlockedBySimulation(r.paymentData) ? r.toIssue : 0,
     payoutDate: r.payoutDate,
     payoutStatus: r.payoutId ? payoutStatus.get(r.payoutId) ?? null : null,
   }));
+}
+
+/** Totais da busca inteira (não só da página): quantidade por status e soma dos pagos. */
+export async function orderTotalsForAffiliate(tx: Tx, affiliateId: string, f: OrderFilters) {
+  const rows = await tx
+    .select({
+      status: orders.status,
+      n: sql<number>`count(*)::int`,
+      amount: sql<string>`coalesce(sum(${orders.amountCharged}), 0)::text`,
+      commission: sql<string>`coalesce(sum(${orders.affiliateCommission}), 0)::text`,
+    })
+    .from(orders)
+    .where(and(...filterConds({ ...f, status: undefined, affiliateId })))
+    .groupBy(orders.status);
+  return new Map<string, (typeof rows)[number]>(rows.map((r) => [r.status, r]));
 }
 
 export type AffiliateOrderItemView = {
@@ -184,7 +220,24 @@ export type AffiliateOrderItemView = {
   commission: string;
   bookingRef: string | null;
   bookingStatus: string | null;
+  /** Item digitado no orçamento: a agência compra, emite e registra. Só nele há custo (o que ela mesma digitou). */
+  agency: { cost: string; currency: string; costBrl: string; internalNote: string | null; quoteNumber: number | null; note: string | null; issuedBy: string | null; canRegister: boolean } | null;
 };
+
+function agencyIssueView(i: typeof orderItems.$inferSelect, payable: boolean): AffiliateOrderItemView["agency"] {
+  const det = (i.details ?? {}) as { internalNote?: string | null; quoteNumber?: number };
+  const p = (i.supplierPayload ?? {}) as { manualNote?: string; issuedBy?: string };
+  return {
+    cost: i.costForeign,
+    currency: i.costCurrency,
+    costBrl: i.costBrl,
+    internalNote: det.internalNote ?? null,
+    quoteNumber: det.quoteNumber ?? null,
+    note: p.manualNote ?? null,
+    issuedBy: p.issuedBy ?? null,
+    canRegister: payable && ["AWAITING_ISSUE", "CONFIRMED"].includes(i.supplierStatus ?? "AWAITING_ISSUE"),
+  };
+}
 
 /** Visão do pedido para o afiliado — lista branca de campos. */
 export async function getOrderForAffiliate(tx: Tx, affiliateId: string, orderId: string) {
@@ -241,7 +294,10 @@ export async function getOrderForAffiliate(tx: Tx, affiliateId: string, orderId:
       totalInstallment: order.totalInstallment,
       affiliateDiscount: order.totalAffiliateDiscount,
       commission: order.affiliateCommission,
+      agencyCost: order.agencyCostBrl,
     },
+    /** Pagamento de teste: não é dinheiro de verdade, nada deve ser comprado. */
+    simulatedPayment: isSimulatedPayment(order.paymentData),
     coupons: (order.couponsSnapshot as { code: string; layer: string; rule: string; applied: string }[])
       .filter((c) => c.layer === "AFFILIATE")
       .map((c) => ({ code: c.code, rule: c.rule, applied: c.applied })),
@@ -270,6 +326,7 @@ export async function getOrderForAffiliate(tx: Tx, affiliateId: string, orderId:
       commission: i.affiliateCommission,
       bookingRef: i.supplierBookingRef,
       bookingStatus: i.supplierStatus,
+      agency: isAgencyIssued(i.supplierCode) ? agencyIssueView(i, order.status === "PAID" && !issueBlockedBySimulation(order.paymentData)) : null,
     })),
   };
 }

@@ -1,208 +1,254 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, CalendarClock, ExternalLink, Receipt, ShieldCheck, ShoppingCart, Wallet } from "lucide-react";
-import { Alert, Badge, ButtonLink, Card, CardHeader, EmptyState, PageHeader, Stat, buttonClass, statusTone } from "@/components/ui";
-import { brl, date, dateTime, ORDER_STATUS_LABEL, orderNumber, PAYOUT_STATUS_LABEL } from "@/lib/format";
-import { addDays, startOfLocalDay, todayLocal } from "@/lib/tz";
+import { ArrowRight, CheckCircle2, ChevronRight, Clock3, ExternalLink, Landmark, Percent, Plus, Receipt, ShieldCheck, ShoppingCart, Stamp, Tag, Wallet } from "lucide-react";
+import type { ReactNode } from "react";
+import { Badge, Card, CardBody, CardHeader, EmptyState, HelpDetails, statusTone } from "@/components/ui";
+import { BarList, Delta, Funnel, Kpi } from "@/components/charts/simple";
+import { Cockpit } from "@/components/charts/cockpit";
+import { brl, dateTime, ORDER_STATUS_LABEL, orderNumber } from "@/lib/format";
+import { monogram } from "@/lib/theme";
+import { BUSINESS_TZ } from "@/lib/tz";
 import { db } from "@/server/db";
 import { requireAffiliateUser } from "@/server/auth/session";
-import { listCartsForAffiliate, listOrdersForAffiliate } from "@/server/orders/queries";
-import { fortnightOf } from "@/server/payouts/calendar";
-import { payoutDateForPeriod } from "@/server/payouts/service";
-import { sum } from "@/server/pricing/money";
+import { agencyIssueQueue, listOrdersForAffiliate } from "@/server/orders/queries";
+import { affiliateDepartures, affiliateDestinations, affiliateInsights, affiliateRecentSales, affiliateTodos, buckets, deltaPct, PERIODS, periodOf } from "@/server/afiliado/insights";
 import { affiliatePayoutsOverview } from "@/server/afiliado/payouts";
-import { firstName, fortnightLabel, monthShort, paymentLabel, storeHref } from "../_lib/helpers";
+import { CATEGORY_LABEL } from "@/server/suppliers/types";
+import { Departures } from "../_components/departures";
+import { SaleLive } from "../_components/sale-live";
+import { PayoutHero } from "../_components/payout-hero";
+import { firstName, firstParam, paymentLabel, storeHref } from "../_lib/helpers";
 
 export const metadata: Metadata = { title: "Início" };
 
-export default async function AfiliadoDashboardPage() {
+type Todo = { key: string; href: string; icon: ReactNode; title: string; text: string; urgent?: boolean };
+
+function greeting() {
+  const h = Number(new Intl.DateTimeFormat("en-US", { timeZone: BUSINESS_TZ, hour: "2-digit", hourCycle: "h23" }).format(new Date()));
+  return h < 5 ? "Boa noite" : h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
+}
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+export default async function AfiliadoDashboardPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { user, affiliate } = await requireAffiliateUser();
   const isAdmin = user.role === "ADMIN";
-  const f = fortnightOf(todayLocal());
+  const period = periodOf(firstParam((await searchParams).periodo));
 
-  const [fortnightPayoutDate, recentPaid, latest, openCarts, payouts] = await Promise.all([
-    payoutDateForPeriod(db, f),
-    // Busca por data de criação com folga e filtra pela data de PAGAMENTO (regra da quinzena).
-    listOrdersForAffiliate(db, affiliate.id, { status: "PAID", from: addDays(f.start, -7), limit: 2000 }),
+  const [ins, latest, payouts, toIssue, todo, destinations, trips, sales] = await Promise.all([
+    affiliateInsights(db, affiliate.id, period.days),
     listOrdersForAffiliate(db, affiliate.id, { limit: 6 }),
-    listCartsForAffiliate(db, affiliate.id, { status: "OPEN", limit: 2000 }),
     affiliatePayoutsOverview(db, affiliate.id),
+    agencyIssueQueue(db, affiliate.id),
+    affiliateTodos(db, affiliate.id),
+    affiliateDestinations(db, affiliate.id, period.days),
+    affiliateDepartures(db, affiliate.id),
+    affiliateRecentSales(db, affiliate.id),
   ]);
 
-  const from = startOfLocalDay(f.start);
-  const to = startOfLocalDay(addDays(f.end, 1));
-  const fortnightOrders = recentPaid.filter((o) => o.paidAt && o.paidAt >= from && o.paidAt < to);
-  const fortnightSales = sum(fortnightOrders.map((o) => o.amountPaid));
-  const fortnightCommission = sum(fortnightOrders.map((o) => o.commission));
-  const cartsWithItems = openCarts.filter((c) => c.items > 0).length;
-  const nextPayouts = payouts.upcoming.slice(0, 4);
+  const { totals, before, funnel } = ins;
+  const vs = `${period.label} anteriores`;
+  const ticket = totals.orders ? totals.sales / totals.orders : 0;
+  const ticketBefore = before.orders ? before.sales / before.orders : 0;
+  const conversion = funnel.filled ? Math.round((funnel.paid / funnel.filled) * 100) : 0;
+
+  // frase de abertura: o que há de mais importante nos números, sem inventar
+  const lead = destinations[0];
+  const growth = deltaPct(totals.sales, before.sales);
+  const insight = !totals.orders
+    ? `Nenhuma venda paga nos últimos ${period.label}. Que tal mandar um orçamento hoje?`
+    : growth !== null && growth > 0
+      ? `Você vendeu ${growth}% mais que nos ${vs}.`
+      : lead
+        ? `${lead.name} é o destino que mais vendeu nos últimos ${period.label}: ${brl(lead.sales)}.`
+        : `${plural(totals.orders, "pedido pago", "pedidos pagos")} nos últimos ${period.label}.`;
+
+  const todos: Todo[] = [
+    ...toIssue.slice(0, 3).map((i) => ({
+      key: i.itemId,
+      href: `/afiliado/pedidos/${i.orderId}`,
+      icon: <Stamp />,
+      title: `Emitir ${i.title}`,
+      text: `Pedido ${orderNumber(i.number)} · ${i.customerName} já pagou`,
+      urgent: true,
+    })),
+    ...(toIssue.length > 3 ? [{ key: "issue-more", href: "/afiliado/pedidos?status=PAID", icon: <Stamp />, title: `Mais ${plural(toIssue.length - 3, "item", "itens")} para emitir`, text: "Veja nos pedidos pagos", urgent: true }] : []),
+    ...(!affiliate.pixKey && !affiliate.bankAccount
+      ? [{ key: "bank", href: "/afiliado/loja#dados-bancarios", icon: <Landmark />, title: "Cadastre onde receber", text: "Sem chave Pix ou conta, o repasse não sai", urgent: true }]
+      : []),
+    ...(todo.pending.n > 0
+      ? [{ key: "pending", href: "/afiliado/pedidos?status=PENDING_PAYMENT", icon: <Clock3 />, title: `${plural(todo.pending.n, "pedido aguarda", "pedidos aguardam")} pagamento`, text: `${brl(todo.pending.amount)} para confirmar` }]
+      : []),
+    ...(todo.idleCarts > 0
+      ? [{ key: "carts", href: "/afiliado/carrinhos?status=OPEN", icon: <ShoppingCart />, title: `${plural(todo.idleCarts, "carrinho parado", "carrinhos parados")}`, text: "Mande um lembrete no WhatsApp" }]
+      : []),
+    ...(isAdmin && !user.totpEnabledAt ? [{ key: "2fa", href: "/afiliado/seguranca", icon: <ShieldCheck />, title: "Proteja o seu acesso", text: "Ligue a verificação em duas etapas" }] : []),
+  ];
 
   return (
     <>
-      <PageHeader
-        title={`Olá, ${firstName(user.name)}!`}
-        subtitle={`Resumo da ${affiliate.name}.`}
+      <SaleLive
+        agency={affiliate.id}
+        color={affiliate.brandColor}
+        sales={sales.map((x) => ({ ...x, customer: firstName(x.customer) }))}
+      />
+      <div className="rise-in">
+      <Cockpit
+        title={`${greeting()}, ${firstName(user.name)}`}
+        insight={insight}
         actions={
           <>
-            <a href={storeHref(affiliate)} target="_blank" rel="noopener noreferrer" className={buttonClass("primary")}>
-              <ExternalLink className="h-4 w-4" aria-hidden /> Abrir minha loja
+            <a href={storeHref(affiliate)} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-full bg-white/10 px-4 sm:px-5 text-sm font-semibold text-white transition hover:bg-white/20">
+              <ExternalLink className="h-4 w-4" aria-hidden /> Abrir loja
             </a>
-            <ButtonLink href="/afiliado/pedidos" variant="outline">
-              Ver pedidos
-            </ButtonLink>
+            <a href={`${storeHref(affiliate)}/orcamentos`} className="inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-full bg-brand px-4 sm:px-5 text-sm font-semibold text-brand-fg transition hover:brightness-110">
+              <Plus className="h-4 w-4" aria-hidden /> Novo orçamento
+            </a>
           </>
         }
+        periods={PERIODS.map((p) => ({ key: p.key, label: p.label, href: p.key === "30" ? "/afiliado" : `/afiliado?periodo=${p.key}`, active: p.key === period.key }))}
+        destinations={destinations}
+        current={ins.current}
+        previous={ins.previous}
+        periodLabel={`últimos ${period.label}`}
+        delta={{
+          sales: <Delta value={deltaPct(totals.sales, before.sales)} vs={vs} />,
+          commission: <Delta value={deltaPct(totals.commission, before.commission)} vs={vs} />,
+          orders: <Delta value={deltaPct(totals.orders, before.orders)} vs={vs} />,
+        }}
       />
 
-      {!user.totpEnabledAt && user.role === "ADMIN" && (
-        <Alert tone="info" className="mb-6" title="Proteja o acesso da agência">
-          Ligue a verificação em duas etapas: além da senha, o login passa a pedir o código do app autenticador do seu celular.{" "}
-          <a href="/afiliado/seguranca" className="font-semibold underline">
-            Ligar agora
-          </a>
-        </Alert>
-      )}
-
-      <section aria-label="Indicadores" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
-        <Stat
-          className="xl:col-span-2"
-          label="Vendas pagas na quinzena"
-          value={brl(fortnightSales.toFixed(2))}
-          hint={`${fortnightOrders.length} pedido${fortnightOrders.length === 1 ? "" : "s"} · ${fortnightLabel(f.start, f.end)}`}
-          icon={<Receipt className="h-4 w-4" aria-hidden />}
-        />
-        <Stat
-          className="xl:col-span-2"
-          tone="brand"
-          label="Sua comissão na quinzena"
-          value={brl(fortnightCommission.toFixed(2))}
-          hint={`Repasse previsto em ${date(fortnightPayoutDate)}`}
-          icon={<CalendarClock className="h-4 w-4" aria-hidden />}
-        />
-        <Stat
-          className="xl:col-span-2"
-          label="Total a receber"
-          value={brl(payouts.toReceive)}
-          hint="Repasses agendados + quinzenas em aberto"
-          icon={<Wallet className="h-4 w-4" aria-hidden />}
-        />
-        <Stat className="xl:col-span-3" tone="dark" label="Total recebido" value={brl(payouts.receivedTotal)} hint="Repasses já pagos pela Subrinho" />
-        <Stat
-          className="sm:col-span-2 xl:col-span-3"
-          label="Carrinhos abertos"
-          value={openCarts.length}
-          hint={`${cartsWithItems} com itens ativos`}
-          icon={<ShoppingCart className="h-4 w-4" aria-hidden />}
-        />
-      </section>
-
-      <Alert tone="info" className="mt-6" title={isAdmin ? "Modo ADMIN na loja" : "Dica: monte carrinhos para seus clientes"}>
-        {isAdmin ? (
-          <>
-            Entre na <strong>sua loja</strong> com o mesmo e-mail e senha deste painel e ative o <strong>modo ADMIN</strong>: no checkout você
-            pode alterar a sua margem de cada item somente naquele carrinho (por exemplo, para fazer um preço especial para um cliente).
-          </>
-        ) : (
-          <>
-            Entre na sua loja com o seu acesso da agência, monte o carrinho e compartilhe o link com o cliente: o carrinho nunca expira. Somente
-            usuários <strong>ADMIN</strong> podem entrar em modo ADMIN para alterar margens no checkout.
-          </>
-        )}
-      </Alert>
-
-      <div className="mt-6 grid gap-6 lg:grid-cols-5">
-        <Card className="lg:col-span-3">
-          <CardHeader
-            title="Últimos pedidos"
-            subtitle="Pedidos mais recentes da sua loja"
-            actions={
-              <Link href="/afiliado/pedidos" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-ink hover:text-brand-700">
-                Ver todos <ArrowRight className="h-4 w-4" aria-hidden />
-              </Link>
-            }
-          />
-          {latest.length === 0 ? (
-            <EmptyState
-              icon={<Receipt className="h-10 w-10" aria-hidden />}
-              title="Nenhum pedido ainda"
-              description="Compartilhe sua loja e os links de carrinho com seus clientes para começar a vender."
-            />
+      <div className="mt-4 grid gap-4 xl:grid-cols-3">
+        <PayoutHero upcoming={payouts.upcoming} toReceive={payouts.toReceive} received={payouts.receivedTotal} link />
+        <Card className="min-w-0">
+          <CardHeader title="Para fazer agora" subtitle={todos.length ? "O que destrava venda e repasse" : undefined} />
+          {todos.length === 0 ? (
+            <EmptyState icon={<CheckCircle2 aria-hidden />} title="Tudo em dia" description="Nenhuma pendência por aqui." />
           ) : (
-            <ul className="divide-y divide-line">
-              {latest.map((o) => (
-                <li key={o.id}>
-                  <Link href={`/afiliado/pedidos/${o.id}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-3 hover:bg-surface/50">
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-ink">
-                        {orderNumber(o.number)} <span className="font-semibold text-muted">· {o.customerName}</span>
-                      </p>
-                      <p className="text-xs text-muted">
-                        {o.paidAt ? `Pago em ${dateTime(o.paidAt)}` : `Criado em ${dateTime(o.createdAt)}`} · {paymentLabel(o.paymentMethod, o.installments)}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-3 text-right">
-                      <div>
-                        <p className="text-sm font-semibold tabular text-ink">{brl(o.amountPaid)}</p>
-                        <p className="text-xs font-semibold tabular text-success">+ {brl(o.commission)}</p>
-                      </div>
-                      <Badge tone={statusTone(o.status)}>{ORDER_STATUS_LABEL[o.status] ?? o.status}</Badge>
-                    </div>
+            <ul className="px-3 pb-3">
+              {todos.map((t) => (
+                <li key={t.key}>
+                  <Link href={t.href} className="flex items-center gap-3 rounded-2xl px-3 py-2.5 transition hover:bg-surface">
+                    <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl [&>svg]:h-[18px] [&>svg]:w-[18px] ${t.urgent ? "bg-brand text-brand-fg" : "bg-surface text-ink/70"}`} aria-hidden>
+                      {t.icon}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold leading-snug text-ink">{t.title}</span>
+                      <span className="block text-xs text-muted">{t.text}</span>
+                    </span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-ink/35" aria-hidden />
                   </Link>
                 </li>
               ))}
             </ul>
           )}
         </Card>
+        <Departures trips={trips} />
+      </div>
 
-        <Card className="lg:col-span-2">
-          <CardHeader
-            title="Próximos repasses"
-            subtitle="Sua comissão é paga 5 dias úteis após o fechamento da quinzena"
-            actions={
-              <Link href="/afiliado/financeiro" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-ink hover:text-brand-700">
-                Financeiro <ArrowRight className="h-4 w-4" aria-hidden />
-              </Link>
-            }
-          />
-          {nextPayouts.length === 0 ? (
-            <EmptyState
-              icon={<Wallet className="h-10 w-10" aria-hidden />}
-              title="Nenhum repasse previsto"
-              description="Assim que uma venda for paga, o repasse da sua comissão aparece aqui."
-            />
+      <section aria-label="Indicadores" className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Kpi icon={<Wallet />} label="Sua comissão" value={brl(totals.commission)} trend={buckets(ins.current, 10, (p) => p.commission)} foot={<Delta value={deltaPct(totals.commission, before.commission)} vs={vs} />} />
+        <Kpi icon={<Receipt />} label="Pedidos pagos" value={String(totals.orders)} trend={buckets(ins.current, 10, (p) => p.orders)} foot={<Delta value={deltaPct(totals.orders, before.orders)} vs={vs} />} />
+        <Kpi icon={<Tag />} label="Valor médio por pedido" value={brl(ticket)} foot={<Delta value={totals.orders ? deltaPct(ticket, ticketBefore) : null} vs={vs} />} />
+        <Kpi icon={<Percent />} label="Carrinhos que viraram venda" value={`${conversion}%`} foot={<span className="text-muted">{funnel.paid} de {plural(funnel.filled, "carrinho", "carrinhos")} do período</span>} />
+      </section>
+
+      <div className="mt-4 grid gap-4 xl:grid-cols-2">
+        <Card className="min-w-0">
+          <CardHeader title="O que mais vende" subtitle={`Vendas por categoria, últimos ${period.label}`} />
+          {ins.categories.length === 0 ? (
+            <EmptyState icon={<Tag aria-hidden />} title="Sem vendas no período" description="Escolha um período maior para comparar as categorias." />
           ) : (
-            <ul className="divide-y divide-line">
-              {nextPayouts.map((p) => (
-                <li key={p.key} className="flex items-center justify-between gap-3 px-5 py-3">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-brand-50 leading-none text-brand-700" aria-hidden>
-                      <span className="text-lg font-semibold">{p.date ? p.date.slice(8, 10) : "-"}</span>
-                      {p.date && <span className="mt-0.5 text-[10px] font-semibold uppercase">{monthShort(p.date)}</span>}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-ink">{p.date ? date(p.date) : "Data a definir"}</p>
-                      <p className="truncate text-xs text-muted">
-                        {fortnightLabel(p.periodStart, p.periodEnd)} · {p.orders} pedido{p.orders === 1 ? "" : "s"}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-sm font-semibold tabular text-ink">{brl(p.amount)}</p>
-                    <Badge tone={p.status === "SCHEDULED" ? "info" : "warning"}>{PAYOUT_STATUS_LABEL[p.status]}</Badge>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <CardBody>
+              <BarList
+                rows={ins.categories.map((c) => ({
+                  key: c.category,
+                  label: CATEGORY_LABEL[c.category as keyof typeof CATEGORY_LABEL] ?? c.category,
+                  value: c.sales,
+                  display: brl(c.sales),
+                  hint: `${plural(c.items, "item", "itens")} · ${totals.sales && c.sales / totals.sales < 0.01 ? "menos de 1" : Math.round((c.sales / (totals.sales || 1)) * 100)}% das vendas`,
+                }))}
+              />
+            </CardBody>
+          )}
+        </Card>
+
+        <Card className="min-w-0">
+          <CardHeader title="Do carrinho à venda" subtitle={`Carrinhos criados nos últimos ${period.label}`} />
+          {funnel.filled === 0 ? (
+            <EmptyState icon={<ShoppingCart aria-hidden />} title="Nenhum carrinho no período" description="Monte um carrinho na loja e envie o link ao cliente." />
+          ) : (
+            <CardBody>
+              <Funnel
+                steps={[
+                  { label: "Com itens", value: funnel.filled },
+                  { label: "Foi ao checkout", value: funnel.checkout },
+                  { label: "Fez o pedido", value: funnel.ordered },
+                  { label: "Pagou", value: funnel.paid },
+                ]}
+              />
+            </CardBody>
           )}
         </Card>
       </div>
 
-      {isAdmin && (
-        <p className="mt-6 flex items-center gap-2 text-xs text-muted">
-          <ShieldCheck className="h-4 w-4 text-brand-ink" aria-hidden />
-          Você é ADMIN desta agência: pode alterar margens, cupons, dados da loja e usuários.
-        </p>
-      )}
+      <Card className="mt-4">
+        <CardHeader
+          title="Últimos pedidos"
+          actions={
+            <Link href="/afiliado/pedidos" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-ink hover:underline">
+              Ver todos <ArrowRight className="h-4 w-4" aria-hidden />
+            </Link>
+          }
+        />
+        {latest.length === 0 ? (
+          <EmptyState icon={<Receipt aria-hidden />} title="Nenhum pedido ainda" description="Compartilhe sua loja e os links de carrinho com seus clientes para começar a vender." />
+        ) : (
+          <ul className="px-3 pb-3">
+            {latest.map((o) => (
+              <li key={o.id}>
+                <Link href={`/afiliado/pedidos/${o.id}`} className="flex items-center gap-3 rounded-2xl px-3 py-3 transition hover:bg-surface">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-50 text-[13px] font-semibold text-brand-ink" aria-hidden>
+                    {monogram(o.customerName)}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold text-ink">{o.customerName}</span>
+                    <span className="block truncate text-xs text-muted">
+                      {orderNumber(o.number)} · {o.paidAt ? dateTime(o.paidAt) : dateTime(o.createdAt)} · {paymentLabel(o.paymentMethod, o.installments)}
+                    </span>
+                  </span>
+                  <Badge tone={statusTone(o.status)} className="max-sm:hidden">
+                    {ORDER_STATUS_LABEL[o.status] ?? o.status}
+                  </Badge>
+                  <span className="w-28 shrink-0 text-right">
+                    <span className="block text-sm font-semibold tabular text-ink">{brl(o.amountPaid)}</span>
+                    {o.status === "PAID" ? (
+                      <span className="block text-xs font-medium tabular text-success">+ {brl(o.commission)}</span>
+                    ) : (
+                      <span className="block text-xs text-muted sm:hidden">{ORDER_STATUS_LABEL[o.status] ?? o.status}</span>
+                    )}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      <HelpDetails title={isAdmin ? "Como fazer um preço especial para um cliente" : "Como montar um carrinho para o cliente"} className="mt-4">
+        {isAdmin ? (
+          <>
+            Entre na <strong>sua loja</strong> com o mesmo e-mail e senha deste painel e ative o <strong>modo ADMIN</strong>: no checkout você pode alterar a
+            sua margem de cada item somente naquele carrinho.
+          </>
+        ) : (
+          <>
+            Entre na sua loja com o seu acesso da agência, monte o carrinho e compartilhe o link com o cliente: o carrinho nunca expira. Somente usuários{" "}
+            <strong>ADMIN</strong> podem alterar margens no checkout.
+          </>
+        )}
+      </HelpDetails>
+      </div>
     </>
   );
 }

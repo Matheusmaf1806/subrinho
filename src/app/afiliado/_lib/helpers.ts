@@ -69,6 +69,7 @@ export const MARGIN_SCOPE_LABEL: Record<string, string> = {
 export function bookingStatusLabel(s: string | null): { label: string; tone: "success" | "warning" | "danger" | "neutral" } {
   switch ((s ?? "").toUpperCase()) {
     case "CONFIRMED":
+    case "ISSUED":
       return { label: "Reserva confirmada", tone: "success" };
     case "PENDING":
     case "ON_REQUEST":

@@ -58,13 +58,18 @@ export function sniffImage(buf: Buffer): "image/png" | "image/jpeg" | "image/web
 export const publicFileUrl = (id: string) => `/api/public/files/${id}`;
 
 export async function savePublicImage(tx: Tx, field: ImageField, file: File, by: { type: UserType; id: string }): Promise<string> {
-  if (file.size > MAX_BYTES[field]) {
-    const max = MAX_BYTES[field] >= 1024 * 1024 ? `${MAX_BYTES[field] / 1024 / 1024} MB` : `${MAX_BYTES[field] / 1024} KB`;
-    throw new BrandingError(`${LABEL[field]}: arquivo maior que ${max}`);
+  return storePublicImage(tx, file, { label: LABEL[field], maxBytes: MAX_BYTES[field] }, by);
+}
+
+/** Grava uma imagem pública da loja (marca, fotos dos orçamentos) e devolve o endereço dela. */
+export async function storePublicImage(tx: Tx, file: File, o: { label: string; maxBytes: number }, by: { type: UserType; id: string }): Promise<string> {
+  if (file.size > o.maxBytes) {
+    const max = o.maxBytes >= 1024 * 1024 ? `${o.maxBytes / 1024 / 1024} MB` : `${o.maxBytes / 1024} KB`;
+    throw new BrandingError(`${o.label}: arquivo maior que ${max}`);
   }
   const data = Buffer.from(await file.arrayBuffer());
   const mime = sniffImage(data);
-  if (!mime) throw new BrandingError(`${LABEL[field]}: envie PNG, JPG ou WEBP`);
+  if (!mime) throw new BrandingError(`${o.label}: envie PNG, JPG ou WEBP`);
   const [f] = await tx
     .insert(files)
     .values({ filename: (file.name || "imagem").slice(0, 200), mimeType: mime, size: data.length, data, isPublic: true, uploadedByType: by.type, uploadedById: by.id })

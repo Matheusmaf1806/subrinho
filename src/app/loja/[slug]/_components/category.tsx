@@ -1,4 +1,4 @@
-import { BedDouble, House, ShieldCheck, Smartphone, Ticket, Car, Headphones, Ship, BusFront, Route } from "lucide-react";
+import { BedDouble, House, ShieldCheck, Smartphone, Ticket, Car, Headphones, Ship, BusFront, Route, Plane } from "lucide-react";
 import type { Category } from "@/server/db/schema";
 import { CATEGORY_LABEL } from "@/server/suppliers/types";
 
@@ -19,6 +19,9 @@ export const COMING_SOON = [
 ];
 
 export function categoryIcon(c: Category) {
+  // voo e carro não têm vitrine própria: aparecem nos orçamentos e no carrinho
+  if (c === "FLIGHT") return Plane;
+  if (c === "CAR_RENTAL") return Car;
   return STORE_CATEGORIES.find((x) => x.category === c)?.icon ?? Ticket;
 }
 

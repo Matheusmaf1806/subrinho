@@ -63,7 +63,7 @@ export default async function SubrinhoReportDetailPage({ params }: { params: Pro
       <div className="grid grid-cols-1 gap-3 min-[520px]:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
         <Stat label="GMV cobrado" value={<Fit>{brl(t.amountCharged)}</Fit>} tone="brand" hint={`PIX ${brl(t.totalPix)}`} />
         <Stat label="Receita Subrinho" value={<Fit>{brl(t.subrinhoRevenue)}</Fit>} tone="dark" />
-        <Stat label="Comissões afiliados" value={<Fit>{brl(t.affiliateCommission)}</Fit>} />
+        <Stat label="Comissões afiliados" value={<Fit>{brl(t.affiliateCommission)}</Fit>} hint={Number(t.agencyCost ?? 0) > 0 ? `+ ${brl(t.agencyCost)} de itens que as agências emitem` : undefined} />
         <Stat label="Custo R$" value={<Fit>{brl(t.costBrl)}</Fit>} hint={`Taxas do parcelado ${brl(t.installmentFees)}`} />
         <Stat label="Pedidos / itens" value={`${t.orders} / ${t.items}`} hint={`Descontos: Subrinho ${brl(t.subrinhoDiscount)} · Afiliado ${brl(t.affiliateDiscount)}`} />
       </div>

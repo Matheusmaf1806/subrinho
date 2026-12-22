@@ -1,3 +1,4 @@
+import type { Tx } from "@/server/db";
 import type { Category, Currency, PaxConfig, PersonData, PriceLine } from "@/server/db/schema";
 
 export type PaxType = "ADULT" | "CHILD" | "SENIOR" | "ROOM" | "UNIT";
@@ -249,7 +250,8 @@ export interface SupplierAdapter {
   search(params: SearchParams): Promise<ProductSummary[]>;
   getProduct(productId: string, params: SearchParams): Promise<ProductDetail | null>;
   /** Cotação com preço correto da API para a configuração de pax (usado ao adicionar e ao alterar quantidade). */
-  quote(req: QuoteRequest): Promise<Quote>;
+  /** `ctx.tx`: transação em andamento (itens digitados pela agência são lidos do nosso banco). */
+  quote(req: QuoteRequest, ctx?: { tx?: Tx }): Promise<Quote>;
   book(item: BookItem, ctx: BookContext): Promise<BookingResult>;
   /** Consulta a reserva no fornecedor (status atualizado). `stored` = dados gravados na emissão (ids internos do fornecedor). */
   bookingStatus?(bookingRef: string, stored?: Record<string, unknown>): Promise<BookingResult>;
@@ -274,6 +276,7 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   CRUISE: "Cruzeiros",
   TRANSFER: "Transfer",
   ITINERARY: "Roteirização",
+  FLIGHT: "Voo",
 };
 
 export const CATEGORY_SLUG: Partial<Record<Category, string>> = {
@@ -284,5 +287,6 @@ export const CATEGORY_SLUG: Partial<Record<Category, string>> = {
   CHIP: "chip",
 };
 
-export const ACTIVE_CATEGORIES: Category[] = ["TICKETS", "LODGING", "HOUSES", "INSURANCE", "CHIP"];
-export const FUTURE_CATEGORIES: Category[] = ["CAR_RENTAL", "REMOTE_GUIDE", "CRUISE", "TRANSFER", "ITINERARY"];
+/** Categorias com venda (margens e cupons). Voo e carro ainda não têm fornecedor com API: só entram por orçamento. */
+export const ACTIVE_CATEGORIES: Category[] = ["TICKETS", "LODGING", "HOUSES", "INSURANCE", "CHIP", "FLIGHT", "CAR_RENTAL"];
+export const FUTURE_CATEGORIES: Category[] = ["REMOTE_GUIDE", "CRUISE", "TRANSFER", "ITINERARY"];

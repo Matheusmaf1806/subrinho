@@ -69,6 +69,12 @@ export function ActionForm({
       if (resetOnSuccess) ref.current?.reset();
       onSuccess?.();
     }
+    // formulário comprido (checkout): o erro fica no topo e o botão no fim, então leva a pessoa até a mensagem
+    if (showMessages && state?.error) {
+      const box = ref.current?.firstElementChild;
+      const r = box?.getBoundingClientRect();
+      if (r && (r.top < 80 || r.bottom > window.innerHeight)) box!.scrollIntoView({ block: "center" });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
   return (

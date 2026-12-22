@@ -16,6 +16,7 @@ import { toItemVMs, totalsVM } from "../../_components/cart-vm";
 import { storeInsight } from "../../_lib/insight";
 import { TrackView } from "../../_components/track-view";
 import { CustomerAuth } from "../../_components/auth-forms";
+import { travelerPlan } from "@/lib/travelers";
 import { PayerFields, PaymentFields, TravelerFields } from "../../_components/checkout-fields";
 import {
   agencyLoginAction,
@@ -64,10 +65,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ slug:
   const t = totalsVM(view, reveal);
   const next = `${sb}/checkout/${token}`;
   // Viajantes: adultos e crianças (hotéis pedem nome de todos, com a idade das crianças).
-  const hotelItems = view.items.filter((i) => i.category === "LODGING");
-  const travelerAdults = Math.min(16, Math.max(1, ...view.items.map((i) => (i.pax.adults ?? 0) + (i.pax.seniors ?? 0) + (i.category === "LODGING" ? 0 : (i.pax.children ?? 0)))));
-  const childSource = [...hotelItems].sort((a, b) => (b.pax.children ?? 0) - (a.pax.children ?? 0))[0];
-  const travelerChildAges = childSource ? (childSource.pax.childrenAges ?? []).slice(0, childSource.pax.children ?? 0) : [];
+  const people = travelerPlan(view.items);
 
   return (
     <main className="mx-auto max-w-[1440px] px-4 py-10 sm:px-8">
@@ -84,7 +82,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ slug:
 
       <div className="grid gap-6 lg:grid-cols-[1fr_420px] xl:gap-10">
         <div className="space-y-4">
-          <Step n={1} title="Seus itens" subtitle="Ajuste as quantidades aqui mesmo: o preço é recalculado com o fornecedor.">
+          <Step n={1} title="Seus itens" subtitle={items.some((i) => i.paxRules.length) ? "Ajuste as quantidades aqui mesmo: o preço é recalculado com o fornecedor." : "Confira o que você está reservando."}>
             <div className="space-y-3">
               {adminMode && <Alert tone="info">Modo ADMIN ativo: você pode alterar a margem da agência em cada item (somente neste carrinho, nunca abaixo de 0%).</Alert>}
               {items.map((item) => (
@@ -150,8 +148,8 @@ export default async function CheckoutPage({ params }: { params: Promise<{ slug:
               </Step>
 
               <Step n={4} title="Viajantes">
-                <TravelerFields adults={travelerAdults} childAges={travelerChildAges} hotel={hotelItems.length > 0} firstName={viewer.kind === "CUSTOMER" ? viewer.customer.name : undefined} />
-                {hotelItems.length > 0 && (
+                <TravelerFields adults={people.adults} childAges={people.childAges} hotel={people.hotel} flight={people.flight} firstName={viewer.kind === "CUSTOMER" ? viewer.customer.name : undefined} />
+                {people.hotel && (
                   <label className="mt-4 block">
                     <span className={lab}>Pedido especial ao hotel (opcional)</span>
                     <textarea

@@ -156,7 +156,7 @@ export default async function SubrinhoPayoutsPage({ searchParams }: { searchPara
               </tr>
             </THead>
             <tbody>
-              {rows.map(({ payout: p, affiliate: a, paidByName, proofs }) => {
+              {rows.map(({ payout: p, affiliate: a, paidByName, proofs, notIssued }) => {
                 const overdue = p.status === "SCHEDULED" && p.scheduledDate < today;
                 return (
                   <Tr key={p.id}>
@@ -177,7 +177,17 @@ export default async function SubrinhoPayoutsPage({ searchParams }: { searchPara
                     </Td>
                     <Td className="text-right tabular">{p.ordersCount}</Td>
                     <Td className="text-right tabular">{brl(p.grossSales)}</Td>
-                    <Td className="text-right text-base font-semibold tabular">{brl(p.amount)}</Td>
+                    <Td className="text-right text-base font-semibold tabular">
+                      {brl(p.amount)}
+                      {Number(p.agencyCost) > 0 && (
+                        <span className="block whitespace-nowrap text-xs font-normal text-muted">
+                          comissão {brl(Number(p.amount) - Number(p.agencyCost))} + custo de itens da agência {brl(p.agencyCost)}
+                        </span>
+                      )}
+                      {notIssued > 0 && p.status !== "CANCELLED" && (
+                        <span className="block text-xs font-semibold text-amber-800">{notIssued === 1 ? "1 item ainda sem localizador" : `${notIssued} itens ainda sem localizador`}</span>
+                      )}
+                    </Td>
                     <Td className="whitespace-nowrap">
                       <PayoutStatusBadge status={p.status} />
                       {p.paidAt && (
@@ -289,7 +299,7 @@ export default async function SubrinhoPayoutsPage({ searchParams }: { searchPara
                 <Th>Pagamento previsto</Th>
                 <Th className="text-right">Pedidos</Th>
                 <Th className="text-right">Vendas</Th>
-                <Th className="text-right">Comissão</Th>
+                <Th className="text-right">A repassar</Th>
               </tr>
             </THead>
             <tbody>
@@ -299,7 +309,10 @@ export default async function SubrinhoPayoutsPage({ searchParams }: { searchPara
                   <Td>{date(f.payoutDate)}</Td>
                   <Td className="text-right tabular">{f.orders}</Td>
                   <Td className="text-right tabular">{brl(f.gross)}</Td>
-                  <Td className="text-right font-semibold tabular">{brl(f.amount)}</Td>
+                  <Td className="text-right font-semibold tabular">
+                    {brl(f.amount)}
+                    {Number(f.agencyCost) > 0 && <span className="block text-xs font-normal text-muted">inclui {brl(f.agencyCost)} de itens emitidos pela agência</span>}
+                  </Td>
                 </Tr>
               ))}
             </tbody>

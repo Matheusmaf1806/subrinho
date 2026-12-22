@@ -93,7 +93,7 @@ export function PageHeader({ title, subtitle, actions, back }: { title: ReactNod
             <span aria-hidden>←</span> {back.label}
           </Link>
         )}
-        <h1 className="text-[2.1rem] font-semibold leading-[1.02] tracking-[-0.04em] text-ink sm:text-5xl">{title}</h1>
+        <h1 className="ui-page-title text-[2.1rem] font-semibold leading-[1.02] tracking-[-0.04em] text-ink sm:text-5xl">{title}</h1>
         {subtitle && <p className="ui-page-subtitle mt-2 max-w-2xl text-[15px] text-muted">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -170,9 +170,10 @@ export function EmptyState({ title, description, action, icon }: { title: string
 
 // ───────── Tabelas ─────────
 
-export function Table({ children, className }: { children: ReactNode; className?: string }) {
+/** `stack`: em espaço estreito (celular) cada linha vira um cartão, com o `label` de cada célula ao lado do valor. */
+export function Table({ children, className, stack }: { children: ReactNode; className?: string; stack?: boolean }) {
   return (
-    <div className={cn("relative overflow-x-auto", className)}>
+    <div className={cn("relative overflow-x-auto", stack && "ui-stack", className)}>
       <table className="w-full min-w-full text-left text-sm">{children}</table>
     </div>
   );
@@ -187,10 +188,10 @@ export function Th({ children, className, ...p }: ComponentProps<"th">) {
     </th>
   );
 }
-export function Td({ children, className, ...p }: ComponentProps<"td">) {
+export function Td({ children, className, label, ...p }: ComponentProps<"td"> & { /** Nome da coluna no celular (com <Table stack>). */ label?: string }) {
   return (
-    <td {...p} className={cn("px-6 py-4 align-top", className)}>
-      {children}
+    <td {...p} data-label={label} className={cn("px-6 py-4 align-top", className)}>
+      {label ? <div className="min-w-0">{children}</div> : children}
     </td>
   );
 }
@@ -232,12 +233,9 @@ export function Input({ className, ...p }: ComponentProps<"input">) {
   return <input {...p} className={cn(inputClass, className)} />;
 }
 
-const CHEVRON =
-  "bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22><path d=%22M4 6l4 4 4-4%22 stroke=%22%230a0a0b%22 stroke-width=%221.6%22 fill=%22none%22 stroke-linecap=%22round%22/></svg>')] bg-[length:16px] bg-[right_14px_center] bg-no-repeat";
-
 export function Select({ className, children, ...p }: ComponentProps<"select">) {
   return (
-    <select {...p} className={cn(inputClass, "appearance-none pr-10", CHEVRON, className)}>
+    <select {...p} className={cn(inputClass, "ui-select appearance-none pr-10", className)}>
       {children}
     </select>
   );
@@ -279,7 +277,7 @@ export function DetailRow({ label, children, strong }: { label: ReactNode; child
 /** Abas por link (estado na URL) — controle segmentado em pílula. */
 export function LinkTabs({ tabs, active }: { tabs: { href: string; label: ReactNode; key: string }[]; active: string }) {
   return (
-    <div className="no-scrollbar mb-6 inline-flex max-w-full gap-1 overflow-x-auto rounded-full bg-surface p-1">
+    <div className="ui-tabs no-scrollbar mb-6 inline-flex max-w-full gap-1 overflow-x-auto rounded-full bg-surface p-1">
       {tabs.map((t) => (
         <Link
           key={t.key}
@@ -290,6 +288,24 @@ export function LinkTabs({ tabs, active }: { tabs: { href: string; label: ReactN
         </Link>
       ))}
     </div>
+  );
+}
+
+/** Explicação recolhida ("Como funciona"): fica à mão sem ocupar a tela. */
+export function HelpDetails({ title, children, className }: { title: string; children: ReactNode; className?: string }) {
+  return (
+    <details className={cn("group rounded-2xl bg-white text-sm text-ink ring-1 ring-inset ring-black/[0.06]", className)}>
+      <summary className="flex cursor-pointer list-none items-center gap-2.5 px-4 py-3 font-semibold [&::-webkit-details-marker]:hidden">
+        <span className="grid h-5 w-5 place-items-center rounded-full bg-brand-50 text-xs text-brand-ink" aria-hidden>
+          ?
+        </span>
+        {title}
+        <span className="ml-auto text-muted transition group-open:rotate-180" aria-hidden>
+          ⌄
+        </span>
+      </summary>
+      <div className="max-w-3xl px-4 pb-4 pl-[2.9rem] leading-relaxed text-muted">{children}</div>
+    </details>
   );
 }
 

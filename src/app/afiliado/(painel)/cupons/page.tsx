@@ -131,7 +131,7 @@ export default async function AfiliadoCuponsPage() {
             description="Crie cupons percentuais, de valor fixo ou do tipo “R$ 100 a cada R$ 10.000” para atrair seus clientes."
           />
         ) : (
-          <Table>
+          <Table stack>
             <THead>
               <tr>
                 <Th>Cupom</Th>
@@ -153,15 +153,15 @@ export default async function AfiliadoCuponsPage() {
                       <p className="font-semibold tracking-wide text-ink">{c.code}</p>
                       {c.description && <p className="max-w-xs text-xs text-muted">{c.description}</p>}
                     </Td>
-                    <Td className="whitespace-nowrap font-semibold">{ruleText(c)}</Td>
-                    <Td className="text-muted">{categoriesText(c)}</Td>
-                    <Td className="whitespace-nowrap text-muted">{conditions(c)}</Td>
-                    <Td className="whitespace-nowrap text-muted">{validity(c)}</Td>
-                    <Td className="text-right tabular whitespace-nowrap">
+                    <Td label="Desconto" className="whitespace-nowrap font-semibold">{ruleText(c)}</Td>
+                    <Td label="Categorias" className="text-muted">{categoriesText(c)}</Td>
+                    <Td label="Condições" className="whitespace-nowrap text-muted">{conditions(c)}</Td>
+                    <Td label="Validade" className="whitespace-nowrap text-muted">{validity(c)}</Td>
+                    <Td label="Usos" className="text-right tabular whitespace-nowrap">
                       {c.redemptions}
                       {c.maxRedemptions !== null && <span className="text-muted"> / {c.maxRedemptions}</span>}
                     </Td>
-                    <Td>
+                    <Td label="Status">
                       <Badge tone={st.tone}>{st.label}</Badge>
                     </Td>
                     {canEdit && (
@@ -194,7 +194,7 @@ export default async function AfiliadoCuponsPage() {
         {subrinhoValid.length === 0 ? (
           <EmptyState title="Nenhuma campanha da Subrinho no momento" />
         ) : (
-          <Table>
+          <Table stack>
             <THead>
               <tr>
                 <Th>Cupom</Th>
@@ -214,11 +214,11 @@ export default async function AfiliadoCuponsPage() {
                       <p className="font-semibold tracking-wide text-ink">{c.code}</p>
                       {c.description && <p className="max-w-xs text-xs text-muted">{c.description}</p>}
                     </Td>
-                    <Td className="whitespace-nowrap font-semibold">{ruleText(c)}</Td>
-                    <Td className="text-muted">{categoriesText(c)}</Td>
-                    <Td className="whitespace-nowrap text-muted">{conditions(c)}</Td>
-                    <Td className="whitespace-nowrap text-muted">{validity(c)}</Td>
-                    <Td>
+                    <Td label="Desconto" className="whitespace-nowrap font-semibold">{ruleText(c)}</Td>
+                    <Td label="Categorias" className="text-muted">{categoriesText(c)}</Td>
+                    <Td label="Condições" className="whitespace-nowrap text-muted">{conditions(c)}</Td>
+                    <Td label="Validade" className="whitespace-nowrap text-muted">{validity(c)}</Td>
+                    <Td label="Status">
                       <Badge tone={st.tone}>{st.label}</Badge>
                     </Td>
                   </Tr>

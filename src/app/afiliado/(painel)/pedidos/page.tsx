@@ -2,12 +2,12 @@ import { DateInput } from "@/components/date-picker";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Receipt, Search } from "lucide-react";
-import { Badge, ButtonLink, Card, EmptyState, Field, Input, PageHeader, Select, Table, Td, Th, THead, Tr, buttonClass, statusTone } from "@/components/ui";
+import { Badge, ButtonLink, Card, EmptyState, Input, LinkTabs, PageHeader, Table, Td, Th, THead, Tr, buttonClass, statusTone } from "@/components/ui";
 import { brl, date, dateTime, ORDER_STATUS_LABEL, orderNumber, PAYOUT_STATUS_LABEL } from "@/lib/format";
 import { db } from "@/server/db";
 import { requireAffiliateUser } from "@/server/auth/session";
-import { listOrdersForAffiliate } from "@/server/orders/queries";
-import { sum } from "@/server/pricing/money";
+import { listOrdersForAffiliate, orderTotalsForAffiliate } from "@/server/orders/queries";
+import { monogram } from "@/lib/theme";
 import { firstParam, isIsoDate, paymentLabel } from "../../_lib/helpers";
 
 export const metadata: Metadata = { title: "Pedidos" };
@@ -29,22 +29,21 @@ export default async function AfiliadoPedidosPage({ searchParams }: { searchPara
   const q = (firstParam(sp.q) ?? "").trim().slice(0, 80);
   const page = Math.max(1, Number.parseInt(firstParam(sp.pagina) ?? "1", 10) || 1);
 
-  const rows = await listOrdersForAffiliate(db, affiliate.id, {
-    status,
-    from,
-    to,
-    q: q || undefined,
-    limit: PAGE_SIZE + 1,
-    offset: (page - 1) * PAGE_SIZE,
-  });
+  const search = { from, to, q: q || undefined };
+  const [rows, totals] = await Promise.all([
+    listOrdersForAffiliate(db, affiliate.id, { ...search, status, limit: PAGE_SIZE + 1, offset: (page - 1) * PAGE_SIZE }),
+    orderTotalsForAffiliate(db, affiliate.id, search),
+  ]);
   const hasNext = rows.length > PAGE_SIZE;
   const list = rows.slice(0, PAGE_SIZE);
-  const paid = list.filter((o) => o.status === "PAID");
+  const paid = totals.get("PAID");
+  const pending = totals.get("PENDING_PAYMENT");
+  const count = [...totals.values()].reduce((a, t) => a + t.n, 0);
   const filtered = status !== "ALL" || !!from || !!to || !!q;
 
-  const qs = (p: number) => {
+  const qs = (p: number, st = status) => {
     const u = new URLSearchParams();
-    if (status !== "ALL") u.set("status", status);
+    if (st !== "ALL") u.set("status", st);
     if (from) u.set("de", from);
     if (to) u.set("ate", to);
     if (q) u.set("q", q);
@@ -55,41 +54,53 @@ export default async function AfiliadoPedidosPage({ searchParams }: { searchPara
 
   return (
     <>
-      <PageHeader title="Pedidos" subtitle="Todas as vendas da sua loja, com o valor pago, a sua comissão e a data do repasse." />
+      <PageHeader title="Pedidos" subtitle="Todas as vendas da sua loja, a sua comissão e a data do repasse." />
 
-      <Card className="mb-6">
-        <form method="get" action="/afiliado/pedidos" className="grid gap-4 px-5 py-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-end">
-          <Field label="Buscar">
-            <Input name="q" defaultValue={q} placeholder="Cliente, pagador, CPF ou nº do pedido" />
-          </Field>
-          <Field label="Status">
-            <Select name="status" defaultValue={status}>
-              <option value="ALL">Todos</option>
-              {Object.entries(ORDER_STATUS_LABEL).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label="Criado de">
-            <DateInput name="de" defaultValue={from ?? ""} placeholder="Desde o início" />
-          </Field>
-          <Field label="Até">
-            <DateInput name="ate" defaultValue={to ?? ""} placeholder="Até hoje" />
-          </Field>
-          <div className="flex gap-2 sm:col-span-2 lg:col-span-1">
-            <button type="submit" className={buttonClass("primary", "md", "flex-1 lg:flex-none")}>
-              <Search className="h-4 w-4" aria-hidden /> Filtrar
-            </button>
-            {filtered && (
-              <ButtonLink href="/afiliado/pedidos" variant="ghost">
-                Limpar
-              </ButtonLink>
-            )}
-          </div>
-        </form>
-      </Card>
+      <section aria-label="Resumo" className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {[
+          { label: "Vendas pagas", value: brl(paid?.amount ?? 0), hint: `${paid?.n ?? 0} pedido${paid?.n === 1 ? "" : "s"}` },
+          { label: "Sua comissão", value: brl(paid?.commission ?? 0), hint: "dos pedidos pagos" },
+          { label: "Aguardando pagamento", value: brl(pending?.amount ?? 0), hint: `${pending?.n ?? 0} pedido${pending?.n === 1 ? "" : "s"}` },
+        ].map((k) => (
+          <Card key={k.label} className="px-5 py-4 max-sm:first:col-span-2">
+            <p className="text-[13px] font-medium text-muted">{k.label}</p>
+            <p className="mt-1.5 text-xl font-semibold leading-none sm:text-2xl tracking-[-0.035em] text-ink">{k.value}</p>
+            <p className="mt-1.5 text-xs text-muted">{k.hint}</p>
+          </Card>
+        ))}
+      </section>
+
+      <LinkTabs
+        active={status}
+        tabs={[["ALL", "Todos", count] as const, ...Object.entries(ORDER_STATUS_LABEL).map(([k, v]) => [k, v, totals.get(k)?.n ?? 0] as const)].map(([key, label, n]) => ({
+          key,
+          href: qs(1, key),
+          label: (
+            <>
+              {label} <span className="ml-1 font-medium opacity-60">{n}</span>
+            </>
+          ),
+        }))}
+      />
+
+      <form method="get" action="/afiliado/pedidos" className="mb-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+        {status !== "ALL" && <input type="hidden" name="status" value={status} />}
+        <div className="sm:col-span-2 xl:col-span-1">
+          <Input name="q" type="search" aria-label="Buscar pedido" defaultValue={q} placeholder="Buscar por cliente, pagador, CPF ou nº do pedido" />
+        </div>
+        <DateInput name="de" defaultValue={from ?? ""} placeholder="Desde o início" />
+        <DateInput name="ate" defaultValue={to ?? ""} placeholder="Até hoje" />
+        <div className="flex gap-2 sm:col-span-2 xl:col-span-1">
+          <button type="submit" className={buttonClass("dark", "md", "h-12 flex-1 xl:flex-none")}>
+            <Search className="h-4 w-4" aria-hidden /> Buscar
+          </button>
+          {(from || to || q) && (
+            <ButtonLink href={status === "ALL" ? "/afiliado/pedidos" : `/afiliado/pedidos?status=${status}`} variant="ghost" className="h-12">
+              Limpar
+            </ButtonLink>
+          )}
+        </div>
+      </form>
 
       <Card>
         {list.length === 0 ? (
@@ -100,24 +111,11 @@ export default async function AfiliadoPedidosPage({ searchParams }: { searchPara
           />
         ) : (
           <>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3 text-sm">
-              <p className="text-muted">
-                {list.length} pedido{list.length === 1 ? "" : "s"} {page > 1 ? `(página ${page})` : ""}
-              </p>
-              <p className="text-muted">
-                Pagos nesta lista: <strong className="tabular text-ink">{brl(sum(paid.map((o) => o.amountPaid)).toFixed(2))}</strong> · Comissão:{" "}
-                <strong className="tabular text-success">{brl(sum(paid.map((o) => o.commission)).toFixed(2))}</strong>
-              </p>
-            </div>
-            <Table>
+            <Table stack>
               <THead>
                 <tr>
-                  <Th>Nº</Th>
-                  <Th>Carrinho criado em</Th>
-                  <Th className="text-right">Acessos</Th>
-                  <Th>Pago em</Th>
-                  <Th>Cliente (conta)</Th>
-                  <Th>Pagador</Th>
+                  <Th>Pedido</Th>
+                  <Th>Cliente</Th>
                   <Th>Pagamento</Th>
                   <Th className="text-right">Valor pago</Th>
                   <Th className="text-right">Comissão</Th>
@@ -133,20 +131,29 @@ export default async function AfiliadoPedidosPage({ searchParams }: { searchPara
                       </Link>
                       <div className="mt-1">
                         <Badge tone={statusTone(o.status)}>{ORDER_STATUS_LABEL[o.status] ?? o.status}</Badge>
+                        {o.toIssue > 0 && (
+                          <Badge tone="warning" className="ml-1">
+                            Emitir {o.toIssue}
+                          </Badge>
+                        )}
                       </div>
                     </Td>
-                    <Td className="whitespace-nowrap text-muted">{dateTime(o.cartCreatedAt)}</Td>
-                    <Td className="text-right tabular">{o.cartViews}</Td>
-                    <Td className="whitespace-nowrap">{o.paidAt ? dateTime(o.paidAt) : <span className="text-muted">-</span>}</Td>
-                    <Td className="font-semibold">{o.customerName}</Td>
-                    <Td>
-                      {o.payerName}
-                      {o.payerName !== o.customerName && <span className="block text-xs text-muted">pagador diferente da conta</span>}
+                    <Td label="Cliente">
+                      <span className="flex items-center gap-2.5 font-semibold">
+                        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-50 text-[11px] text-brand-ink" aria-hidden>
+                          {monogram(o.customerName)}
+                        </span>
+                        {o.customerName}
+                      </span>
+                      {o.payerName !== o.customerName && <span className="block text-xs text-muted">pago por {o.payerName}</span>}
                     </Td>
-                    <Td className="whitespace-nowrap">{paymentLabel(o.paymentMethod, o.installments)}</Td>
-                    <Td className="text-right font-semibold tabular whitespace-nowrap">{brl(o.amountPaid)}</Td>
-                    <Td className="text-right font-semibold tabular whitespace-nowrap text-success">{brl(o.commission)}</Td>
-                    <Td className="whitespace-nowrap">
+                    <Td label="Pagamento">
+                      {paymentLabel(o.paymentMethod, o.installments)}
+                      <span className="block text-xs text-muted">{o.paidAt ? `pago em ${dateTime(o.paidAt)}` : "ainda não pago"}</span>
+                    </Td>
+                    <Td label="Valor pago" className="text-right font-semibold tabular whitespace-nowrap">{brl(o.amountPaid)}</Td>
+                    <Td label="Comissão" className="text-right font-semibold tabular whitespace-nowrap text-success">{brl(o.commission)}</Td>
+                    <Td label="Repasse" className="whitespace-nowrap">
                       {o.status === "PAID" ? (
                         <>
                           <span className="font-semibold">{date(o.payoutDate)}</span>
@@ -165,7 +172,7 @@ export default async function AfiliadoPedidosPage({ searchParams }: { searchPara
               </tbody>
             </Table>
             {(page > 1 || hasNext) && (
-              <nav aria-label="Paginação" className="flex items-center justify-between gap-2 border-t border-line px-5 py-3">
+              <nav aria-label="Paginação" className="flex items-center justify-between gap-2 border-t border-line px-6 py-3">
                 {page > 1 ? (
                   <ButtonLink href={qs(page - 1)} variant="outline" size="sm">
                     ← Anteriores

@@ -63,6 +63,12 @@ export function photo(idOrKey: PhotoKey | string, w = 1200, h?: number): string 
   return `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&q=75${size}`;
 }
 
+/** Foto para o PDF: JPEG no tamanho certo entra comprimido como está; outro formato é regravado e pesa dezenas de vezes mais. */
+export function paperPhoto(url: string, w: number, h: number): string {
+  if (!url.startsWith("https://images.unsplash.com/")) return url;
+  return `${url.split("?")[0]}?fm=jpg&fit=crop&q=70&w=${w}&h=${h}`;
+}
+
 /** Foto padrão por categoria (quando o fornecedor não manda imagem). */
 export const CATEGORY_PHOTO: Record<string, PhotoKey> = {
   TICKETS: "colosseum",
@@ -75,6 +81,7 @@ export const CATEGORY_PHOTO: Record<string, PhotoKey> = {
   CRUISE: "infinityPool",
   TRANSFER: "airportLounge",
   ITINERARY: "friends",
+  FLIGHT: "planeWing",
 };
 
 const DESTINATION_GALLERY: Record<string, [PhotoKey, PhotoKey]> = {

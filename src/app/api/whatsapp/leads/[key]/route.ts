@@ -1,0 +1,34 @@
+import { after } from "next/server";
+import { processLead, receiveLeadWebhook, verifyLeadWebhook } from "@/server/whatsapp/leads";
+import { runTick, tickThrottled } from "@/server/whatsapp/scheduler";
+
+/**
+ * Aviso de lead dos formulários da Meta (campo "leadgen" da página).
+ * GET: verificação (hub.challenge). POST: grava o id do lead antes de responder 200 (se falhar, a Meta
+ * reenvia) e busca as respostas logo depois.
+ */
+export const maxDuration = 60;
+
+export async function GET(req: Request, { params }: { params: Promise<{ key: string }> }) {
+  const { key } = await params;
+  const r = await verifyLeadWebhook(key, new URL(req.url).searchParams);
+  return new Response(r.body, { status: r.status, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+}
+
+export async function POST(req: Request, { params }: { params: Promise<{ key: string }> }) {
+  const { key } = await params;
+  const raw = await req.text();
+  if (raw.length > 3_000_000) return new Response("Grande demais", { status: 413 });
+  try {
+    const r = await receiveLeadWebhook(key, raw, req.headers.get("x-hub-signature-256"));
+    if (r.status === 200)
+      after(async () => {
+        for (const id of r.ids) await processLead(id).catch((e) => console.error("[whatsapp] lead:", e instanceof Error ? e.message : e));
+        if (!tickThrottled(20_000)) await runTick(25_000).catch((e) => console.error("[whatsapp] agendador:", e));
+      });
+    return new Response(r.body, { status: r.status });
+  } catch (e) {
+    console.error("[whatsapp] webhook de leads:", e);
+    return new Response("Erro", { status: 500 });
+  }
+}

@@ -157,16 +157,16 @@ export async function ordersWithoutInvoice(db: DB, limit = 100) {
     .limit(limit);
 }
 
-/** Repasses (previstos ou pagos) sem a nota da agência. */
+/** Repasses (previstos ou pagos) sem a nota da agência. O valor é só a comissão: custo devolvido não é receita dela. */
 export async function payoutsWithoutInvoice(db: DB, limit = 100) {
   return db
-    .select({ id: payouts.id, periodStart: payouts.periodStart, periodEnd: payouts.periodEnd, amount: payouts.amount, status: payouts.status, scheduledDate: payouts.scheduledDate, store: affiliates.name })
+    .select({ id: payouts.id, periodStart: payouts.periodStart, periodEnd: payouts.periodEnd, amount: sql<string>`(${payouts.amount} - ${payouts.agencyCost})::text`, status: payouts.status, scheduledDate: payouts.scheduledDate, store: affiliates.name })
     .from(payouts)
     .innerJoin(affiliates, eq(affiliates.id, payouts.affiliateId))
     .where(
       and(
         or(eq(payouts.status, "SCHEDULED"), eq(payouts.status, "PAID")),
-        sql`${payouts.amount} > 0`,
+        sql`${payouts.amount} - ${payouts.agencyCost} > 0`,
         notExists(db.select({ x: sql`1` }).from(invoices).where(and(eq(invoices.payoutId, payouts.id), eq(invoices.status, "ISSUED")))),
       ),
     )

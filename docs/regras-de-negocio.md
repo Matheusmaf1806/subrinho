@@ -118,7 +118,8 @@ A visão do afiliado é montada por **lista branca** de campos (`getOrderForAffi
 - Dias úteis: segunda a sexta, exceto feriados nacionais (inclui Carnaval, Sexta-feira Santa, Corpus Christi e
   20 de novembro) e feriados extras cadastrados no Painel Subrinho.
 - Exemplos: venda em 03/11/2026 → repasse 23/11/2026 (20/11 é feriado); venda em 20/11/2026 → 07/12/2026.
-- Valor do repasse = Σ comissões (margem do afiliado − desconto do afiliado) dos pedidos pagos na quinzena.
+- Valor do repasse = Σ comissões (margem do afiliado − desconto do afiliado) dos pedidos pagos na quinzena, mais o custo
+  dos itens de orçamento que a própria agência emite (seção 12).
 
 ### Fechamento de quinzena
 
@@ -295,3 +296,80 @@ A visão do afiliado é montada por **lista branca** de campos (`getOrderForAffi
 - **Catálogo:** fica 6 h em cache (compartilhado no banco); depois disso, até 2 dias, a loja mostra o catálogo
   anterior na hora e baixa o novo em segundo plano. Preço e vagas sempre são reconfirmados no detalhe e na cotação.
 - **Fora da loja por enquanto:** combos/pacotes, produtos com opção ou ponto de encontro obrigatórios.
+
+## 12. Orçamentos (propostas da agência)
+
+> `src/server/quotes/service.ts`, `src/server/quotes/paid.ts`, `src/lib/quote.ts`, `src/server/suppliers/manual/adapter.ts`
+
+- **Quem usa:** a equipe da agência, logada na loja (`/loja/<slug>/orcamentos`). O cliente abre pelo link
+  `/loja/<slug>/orcamento/<token>`, sem login e fora dos buscadores.
+- **Categorias:** voo, hospedagem, experiências, seguro e aluguel de carro. Hospedagem, experiências e seguro podem vir
+  do catálogo da loja (preço vivo) ou ser digitados; voo e carro são sempre digitados, porque não há fornecedor por API.
+- **Voo pelo Google Flights** (`src/server/flights/google-flights.ts`, via SerpApi, chave `SERPAPI_API_KEY`): a agência
+  busca origem, destino e datas, escolhe ida, volta e quem vende, e o formulário é preenchido com os trechos, a bagagem e
+  o preço do site da companhia (com taxas, para todos os passageiros). É só consulta: a emissão continua com a agência.
+  Sem a chave, a busca não aparece (com `SUPPLIERS_MODE=mock`, mostra voos de exemplo).
+- **Voo pelo preço da companhia** (`src/lib/flight-price.ts`): com o preço do site preenchido (buscado ou digitado), o
+  cliente paga, no Pix, esse preço menos **3% até R$ 5.000, 2,5% até R$ 10.000 e 2,2% acima de R$ 10.000**, contando o voo
+  inteiro (todos os passageiros, ida e volta), com centavos arredondados para baixo. O custo que a agência digita é o
+  que ela paga; a margem Subrinho continua valendo e a comissão da agência é o que sobra até o preço do cliente (gravada
+  como margem do item). Se o custo não deixa chegar ao preço, a comissão fica em 0% e o preço passa da regra (a tela
+  avisa). No cartão vale o parcelado de sempre sobre esse Pix. Sem o preço da companhia, vale a margem da loja.
+- **Logos das companhias:** pelo código do voo (ex.: `LA 8180` → LATAM), o mesmo arquivo que o Google Flights usa; sem
+  logo, aparece o código.
+- **Preço de item da loja (emitido pela Subrinho):** é travado. O custo e a margem Subrinho vêm do catálogo; a agência só
+  mexe na própria comissão (ADMIN da agência, com o modo ADMIN ligado, nunca abaixo de 0%).
+- **Preço de item fora da loja (digitado, emitido pela agência):** a agência digita o custo e a Subrinho não aprova nada.
+  A venda sai do mesmo motor da seção 1 (câmbio, margem Subrinho, margem da agência).
+- **Cada item entra como:** já incluído, opcional (o cliente marca) ou uma das opções (o cliente escolhe uma; vem
+  marcada a primeira). Hotel e casa disputam a mesma escolha.
+- **Situações:** rascunho e arquivado só a agência abre; enviado dá para pagar; vencido abre, mas não paga; pago mostra
+  só o que foi comprado, pelo valor cobrado no pedido.
+- **Pagar:** o catálogo é consultado de novo. Se algum preço mudou, o cliente vê o novo total antes de seguir. O
+  orçamento usa sempre o mesmo carrinho: clicar de novo troca os itens, sem duplicar. Quantidade de pessoas não muda no
+  checkout. Cupom, Pix, cartão, repasse e e-mails seguem as regras de sempre.
+- **Voo no checkout:** nome completo, documento e nascimento de cada passageiro são obrigatórios.
+- **Emissão dos itens digitados:** depois do pagamento a **agência** recebe o aviso por e-mail e no painel (“Para você emitir”),
+  compra com o fornecedor e registra o localizador em Pedidos; isso libera o voucher. Ela pode corrigir o localizador
+  depois. A agência nunca registra reserva de item da Subrinho. Pagamento de teste não libera emissão.
+- **Repasse dos itens digitados:** o dinheiro do pedido inteiro entra na Subrinho, então o custo do que a agência comprou
+  volta no repasse dela, somado à comissão e mostrado separado (`orders.agency_cost_brl`, `payouts.agency_cost`), nas
+  mesmas datas da seção 6. A nota fiscal da agência é só sobre a comissão. No Painel Subrinho, o repasse avisa quando
+  ainda há item sem localizador.
+- **Lista:** abas Em aberto, Abriram e não pagaram, Pagos e Arquivados, com a contagem real; busca por cliente, destino,
+  telefone, e-mail ou número (sem ligar para acento); 50 por página. A própria agência abrindo o link não conta como visita.
+- **Duplicar:** pede o cliente e a nova data de ida. Os itens andam junto com a data, os preços do catálogo são consultados
+  de novo, a validade recomeça e o contato do cliente anterior não é copiado.
+- **Colar a conversa** (`src/lib/trip-text.ts`, tela Novo orçamento): lê o texto do cliente e preenche nome, contato, destino, datas,
+  pessoas e idades. São regras fixas, sem IA: o texto não sai do navegador e não é gravado. Data sem ano vira a próxima
+  ocorrência. O que não está claro fica vazio (com duas pessoas na conversa, o nome não é preenchido).
+- **Colar o voo** (`src/lib/flight-text.ts`): aceita o texto do consolidador, do sistema de reservas (Amadeus, Sabre) e de e-mail.
+  Conexão de menos de 24 horas vira parada do mesmo trecho. O preço nunca é lido do texto: a agência digita.
+- **Usar de novo:** hotel, experiência, seguro e carro que a agência já digitou voltam com um clique, sem data, horário nem preço
+  (só o hotel mantém a hora do check-in); o custo da última vez aparece para comparar. Vale só dentro da mesma agência.
+- **Vencido:** “Renovar por 5 dias” estende a validade e confere os preços do catálogo.
+- **Avisos para a agência (não impedem o envio):** dois hotéis ou dois voos incluídos ao mesmo tempo somando no total, item
+  fora das datas da viagem e voo que chega depois do dia do check-in.
+- **Página do cliente** (`src/app/loja/[slug]/orcamento/[token]`, contas em `src/lib/quote-view.ts`): capa, régua da viagem,
+  um capítulo por categoria com atalhos grudados no topo, dia a dia com os dias livres e o fechamento. Nas opções aparece a
+  diferença de preço para a escolhida. As escolhas ficam guardadas no aparelho do cliente. O menu da vitrine some nesta página.
+- **Abertura da página do cliente:** o cliente vê o destino pela janela do avião, atravessa a janela ao rolar e acompanha a
+  ida num globo. A rota sai dos trechos de ida do voo escolhido (conexão vira parada; distância em linha reta). Aeroporto
+  fora de `src/lib/airports.ts`: o globo mostra só o destino; destino desconhecido: o globo não aparece. Quem pede menos
+  movimento no aparelho, e o PDF, recebem a foto com o título direto.
+- **Navegação da página do cliente:** as partes da viagem ficam sempre à mão (topo da loja no computador, "Menu" na barra de
+  baixo no celular, com o que está em cada parte e o valor). O endereço ganha `#parte`: o "voltar" do navegador funciona e dá
+  para mandar o link já numa parte; "Mandar para quem vai junto" manda sem ela, para começar pela abertura. A última parte
+  vista fica só no aparelho do cliente e vira "Continuar em…" na próxima visita. Pagar só aparece depois da abertura.
+- **No computador:** o orçamento usa até 1760 px; partes curtas (carro, seguro, chip) dividem a linha; "Comparar lado a lado"
+  põe os hotéis de "escolha uma" numa tabela, e ponto que o fornecedor não informou aparece como "Não informado" (some se
+  nenhum informou). O total no topo abre o resumo por parte. Foto de banco em carro e seguro é só ambientação.
+- **PDF:** imprimir usa folhas A4 próprias (`paper.tsx`), só com o que está escolhido; opcional fora da viagem e hotel não
+  escolhido não entram. O botão do fechamento abre o link do orçamento. As fotos só são baixadas na hora de imprimir.
+- **Tela baixa (até 820 px de altura):** hotel, preço e escolha cabem sem rolar; partes que não cabem no topo viram um botão que abre o menu.
+- **Prévia do link:** `opengraph-image.ts` põe a capa dentro da janela do avião (JPEG leve). Rascunho e arquivado não
+  mostram a capa.
+- **Fotos e textos do catálogo no orçamento** (`productStory`, em `src/server/catalog.ts`): valem 12 horas e chegam depois da
+  página, que não espera o fornecedor (sem resposta em 9 s, o orçamento aparece sem o extra). Item digitado mostra só o que a
+  agência preencheu. Taxa paga no hotel aparece no cartão, antes da escolha; café da manhã só é citado se estiver na tarifa.
+- **Nunca vai para o cliente:** custo, margem, comissão, anotação interna e nome do fornecedor.

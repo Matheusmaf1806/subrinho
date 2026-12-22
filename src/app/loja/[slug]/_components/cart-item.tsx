@@ -25,7 +25,7 @@ export function CartItemCard({
   const hasDiscount = Number(item.discount) > 0;
   return (
     <article className="grid gap-5 rounded-[2rem] bg-surface p-4 sm:grid-cols-[148px_1fr] sm:p-5">
-      <Cover title={item.title} category={item.category} imageUrl={item.imageUrl} className="aspect-[4/3] sm:aspect-auto sm:h-full sm:min-h-[132px]" rounded="rounded-[1.5rem]" />
+      <Cover title={item.title} category={item.category} imageUrl={item.imageUrl} className="aspect-[5/2] sm:aspect-auto sm:h-full sm:min-h-[132px]" rounded="rounded-[1.5rem]" />
       <div className="min-w-0 py-1 sm:pr-2">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
@@ -33,7 +33,7 @@ export function CartItemCard({
             <h3 className="mt-1 text-[19px] font-semibold leading-snug tracking-[-0.025em] text-ink">{item.title}</h3>
             {item.subtitle && <p className="text-[14px] text-muted">{item.subtitle}</p>}
           </div>
-          <div className="text-right tabular">
+          <div className="ml-auto text-right tabular">
             {hasDiscount && <p className="text-xs text-muted line-through">{brl(item.listPix)}</p>}
             <p data-price className="text-[1.375rem] font-semibold leading-none tracking-[-0.035em] text-ink">{brl(item.pix)}</p>
             <p className="mt-1 text-xs text-muted">Pix · {brl(item.installment)} em 10x</p>

@@ -1,4 +1,5 @@
 import { TrackEvent } from "../../_components/tracking";
+import { isManualSupplier } from "@/server/suppliers/manual/adapter";
 import { validOrderAccessKey } from "@/server/order-access";
 import { invoicesForOrder } from "@/server/invoices";
 import { and, eq } from "drizzle-orm";
@@ -6,6 +7,7 @@ import { notFound, redirect } from "next/navigation";
 import QRCode from "qrcode";
 import { CircleCheck, Clock, CreditCard, QrCode } from "lucide-react";
 import { db } from "@/server/db";
+import { sortForTrip } from "@/lib/quote";
 import { orderItems, orders } from "@/server/db/schema";
 import { after } from "next/server";
 import { isMockPayments, paymentProvider } from "@/server/payments/provider";
@@ -61,6 +63,9 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
     items = await db.select().from(orderItems).where(eq(orderItems.orderId, id));
   }
   const preparingEsim = order.status === "PAID" && esimPending(items).length > 0;
+
+  // na ordem da viagem: o banco devolve os itens sem ordem definida
+  items = sortForTrip(items);
 
   const pix = (order.paymentData as { pix?: { brCode: string; expiresAt: string; txid: string } }).pix;
   const card = (order.paymentData as { card?: { brand: string; last4: string; installments: number } }).card;
@@ -202,7 +207,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                 {i.supplierStatus === "CONFIRMED" && i.supplierBookingRef ? (
                   <p className="mt-1 flex flex-wrap items-center gap-2 text-xs font-semibold text-success">
                     Reserva confirmada · localizador {i.supplierBookingRef}
-                    {(i.category === "LODGING" || i.category === "HOUSES" || i.category === "TICKETS" || i.category === "CHIP") && (
+                    {(i.category === "LODGING" || i.category === "HOUSES" || i.category === "TICKETS" || i.category === "CHIP" || isManualSupplier(i.supplierCode)) && (
                       <a href={`${sb}/pedido/${order.id}/voucher/${i.id}${keyQs}`} className="rounded-full bg-ink px-3 py-1 text-[11px] font-semibold text-white hover:bg-ink-2">
                         {i.category === "CHIP" ? "Ver QR Code do eSIM" : "Ver voucher"}
                       </a>

@@ -1,8 +1,13 @@
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import pg from "pg";
-import * as schema from "./schema";
+import * as baseSchema from "./schema";
+import * as whatsappSchema from "./whatsapp-schema";
 
-export type DB = NodePgDatabase<typeof schema>;
+/** Todas as tabelas (plataforma + WhatsApp, que fica em arquivo próprio). */
+const schema = { ...baseSchema, ...whatsappSchema };
+
+/** As tabelas do WhatsApp entram no schema de execução, mas o tipo fica o da plataforma (compatível com os testes, que montam o banco só com ./schema). */
+export type DB = NodePgDatabase<typeof baseSchema>;
 /** Transação ou conexão — os serviços aceitam ambos. */
 export type Tx = DB | Parameters<Parameters<DB["transaction"]>[0]>[0];
 
@@ -44,7 +49,7 @@ function createPool() {
 export function getDb(): DB {
   if (!globalForDb.__subrinhoDb) {
     globalForDb.__subrinhoPool = createPool();
-    globalForDb.__subrinhoDb = drizzle(globalForDb.__subrinhoPool, { schema });
+    globalForDb.__subrinhoDb = drizzle(globalForDb.__subrinhoPool, { schema }) as unknown as DB;
   }
   return globalForDb.__subrinhoDb;
 }

@@ -16,6 +16,7 @@ import {
   ShoppingBag,
   Store,
   TicketPercent,
+  MessageCircle,
 } from "lucide-react";
 import { SubrinhoLogo } from "@/components/brand";
 import { PanelShell, type NavItem } from "@/components/panel-shell";
@@ -41,6 +42,7 @@ const NAV: NavItem[] = [
   { href: "/subrinho/relatorios", label: "Relatórios", icon: <FileChartColumn /> },
   { href: "/subrinho/fornecedores", label: "Fornecedores", icon: <Plug /> },
   { href: "/subrinho/monitoramento", label: "Monitoramento", icon: <Activity /> },
+  { href: "/subrinho/whatsapp", label: "WhatsApp", icon: <MessageCircle /> },
   { href: "/subrinho/historico", label: "Histórico", icon: <History /> },
   { href: "/subrinho/configuracoes", label: "Configurações", icon: <Settings /> },
   { href: "/subrinho/seguranca", label: "Segurança", icon: <ShieldCheck /> },

@@ -27,7 +27,7 @@ function Diff({ data }: { data: Record<string, unknown> }) {
 export function AuditTable({ rows, storeNames }: { rows: (typeof auditLog.$inferSelect)[]; storeNames?: Record<string, string> }) {
   if (!rows.length) return <EmptyState icon={<History className="h-10 w-10" aria-hidden />} title="Nada registrado ainda" description="Cada alteração feita nos painéis aparece aqui, com quem fez e quando." />;
   return (
-    <Table>
+    <Table stack>
       <THead>
         <tr>
           <Th>Quando</Th>
@@ -49,7 +49,7 @@ export function AuditTable({ rows, storeNames }: { rows: (typeof auditLog.$infer
             {storeNames && <Td className="text-muted">{r.affiliateId ? (storeNames[r.affiliateId] ?? "-") : "Plataforma"}</Td>}
             <Td className="max-w-[40rem]">
               <span className="text-sm">{r.summary}</span>
-              <span className="block font-mono text-[11px] text-muted">{r.action}</span>
+              {storeNames && <span className="block font-mono text-[11px] text-muted">{r.action}</span>}
               <Diff data={r.data} />
             </Td>
           </Tr>

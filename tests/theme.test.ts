@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { contrast, readableOn, textSafe } from "@/lib/color";
-import { monogram, resolveTheme } from "@/lib/theme";
+import { monogram, resolveTheme, themeCss } from "@/lib/theme";
 
 describe("cores white-label", () => {
   it("texto sobre a cor principal sempre legível", () => {
@@ -24,5 +24,14 @@ describe("cores white-label", () => {
     expect(monogram("Viagens da Ana")).toBe("VA");
     expect(monogram("Sol & Mar Viagens")).toBe("SV");
     expect(monogram("Rotas")).toBe("RO");
+  });
+  it("tema vale no documento inteiro (sombras, degradês e janelas no body)", () => {
+    const css = themeCss({ brandColor: "#0F766E" });
+    expect(css).toMatch(/^:root\{.*\}$/);
+    expect(css).toContain("--theme-brand:#0F766E");
+    expect(css).not.toContain("#E4113F");
+  });
+  it("valor inválido nunca entra no CSS", () => {
+    expect(themeCss({ brandColor: "</style><script>", darkColor: "red;}", fontFamily: "x</style>" })).not.toMatch(/[<>]|red;/);
   });
 });
