@@ -3,6 +3,7 @@ import Link from "next/link";
 import { SubrinhoLogo } from "@/components/brand";
 import { cartBadgeCount, currentCartToken, getStore, storeBase, storeBrand, storePublicUrl, viewerFor } from "./_lib/store";
 import { themeStyle } from "@/lib/theme";
+import { ThemeRoot } from "@/components/theme-root";
 import { StoreMark } from "./_components/store-mark";
 import { StoreHeader } from "./_components/store-header";
 import { ScrollState } from "./_components/scroll-state";
@@ -37,10 +38,11 @@ export default async function StoreLayout({ children, params }: { children: Reac
   const tracking = !!(store.metaPixelId || store.ga4Id);
   return (
     <div style={themeStyle(store)} className="flex min-h-screen flex-col bg-white font-sans text-ink">
+      <ThemeRoot theme={store} />
       <StoreHeader store={store} base={base} viewer={viewer} cartCount={count} cartHref={token ? `${base}/carrinho/${token}` : `${base}/carrinho`} categories={cats.live} pixAvailable={paymentProvider().pixAvailable} />
       <div className="flex-1">{children}</div>
       <ScrollState />
-      <footer className="mt-24 px-3 pb-3 sm:px-4 sm:pb-4">
+      <footer className="mt-24 px-3 pb-3 sm:px-4 sm:pb-4 print:hidden">
         <div className="relative isolate overflow-hidden rounded-[2rem] bg-ink text-white sm:rounded-[2.5rem]">
           <div className="grid-paper grid-paper-light pointer-events-none absolute inset-0 -z-10 [--fade-at:15%_0%]" aria-hidden />
           <div className="pointer-events-none absolute right-10 top-10 -z-10 hidden h-32 w-32 rotate-6 rounded-[1.25rem] bg-accent opacity-90 lg:block" aria-hidden />
@@ -69,7 +71,7 @@ export default async function StoreLayout({ children, params }: { children: Reac
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/40">Contato</p>
               <ul className="mt-4 space-y-2 text-[15px] text-white/75">
-                {store.email && <li>{store.email}</li>}
+                {store.email && <li className="[overflow-wrap:anywhere]">{store.email}</li>}
                 {store.phone && <li>{store.phone}</li>}
                 {brand.instagram && (
                   <li>

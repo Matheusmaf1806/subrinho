@@ -47,11 +47,12 @@ export const categoryEnum = pgEnum("category", [
   "HOUSES", // Casas
   "INSURANCE", // Seguro Viagem
   "CHIP", // Chip / eSIM
-  "CAR_RENTAL", // futuro: Aluguel de Carro
+  "CAR_RENTAL", // Aluguel de Carro (por enquanto só em orçamentos, preço informado pela agência)
   "REMOTE_GUIDE", // futuro: Guiamento Remoto
   "CRUISE", // futuro: Cruzeiros
   "TRANSFER", // futuro: Transfer
   "ITINERARY", // futuro: Roteirização
+  "FLIGHT", // Voo (por enquanto só em orçamentos, preço informado pela agência)
 ]);
 
 export const currencyEnum = pgEnum("currency", ["BRL", "USD", "EUR"]);
@@ -68,6 +69,9 @@ export const marginScopeEnum = pgEnum("margin_scope", [
 ]);
 export const cartStatusEnum = pgEnum("cart_status", ["OPEN", "CONVERTED"]);
 export const cartItemStatusEnum = pgEnum("cart_item_status", ["ACTIVE", "EXPIRED", "REMOVED", "UNAVAILABLE"]);
+export const quoteStatusEnum = pgEnum("quote_status", ["DRAFT", "SENT", "PAID", "ARCHIVED"]);
+/** INCLUDED = faz parte da viagem; OPTIONAL = o cliente liga/desliga; ALTERNATIVE = o cliente escolhe 1 entre as da mesma categoria. */
+export const quoteSelectionEnum = pgEnum("quote_selection", ["INCLUDED", "OPTIONAL", "ALTERNATIVE"]);
 export const couponIssuerEnum = pgEnum("coupon_issuer", ["SUBRINHO", "AFFILIATE"]);
 export const discountTypeEnum = pgEnum("discount_type", ["PERCENT", "FIXED", "CONDITIONAL"]);
 export const orderStatusEnum = pgEnum("order_status", [
@@ -338,8 +342,10 @@ export const carts = pgTable(
     convertedAt: ts("converted_at"),
     /** Lembrete de carrinho abandonado já enviado (um por carrinho). */
     reminderSentAt: ts("reminder_sent_at"),
+    /** Orçamento que gerou este carrinho (um carrinho aberto por orçamento). */
+    quoteId: uuid("quote_id"),
   },
-  (t) => [index("carts_affiliate_idx").on(t.affiliateId, t.createdAt)],
+  (t) => [index("carts_affiliate_idx").on(t.affiliateId, t.createdAt), uniqueIndex("carts_quote_uq").on(t.quoteId)],
 );
 
 /** Cada acesso ao carrinho (link compartilhado, página do carrinho, checkout). */
@@ -419,6 +425,86 @@ export const cartItems = pgTable(
     createdAt: ts("created_at").notNull().defaultNow(),
   },
   (t) => [index("cart_items_cart_idx").on(t.cartId)],
+);
+
+// ───────────────────────────── Orçamentos ─────────────────────────────
+
+/** Proposta de viagem montada pela agência na loja; o cliente abre pelo link, escolhe e paga. */
+export const quotes = pgTable(
+  "quotes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    number: serial("number").notNull(),
+    /** Token público do link /loja/<slug>/orcamento/<token>. */
+    token: text("token").notNull().unique(),
+    affiliateId: uuid("affiliate_id")
+      .notNull()
+      .references(() => affiliates.id),
+    createdByAffiliateUserId: uuid("created_by_affiliate_user_id").references(() => affiliateUsers.id),
+    status: quoteStatusEnum("status").notNull().default("DRAFT"),
+    title: text("title").notNull(),
+    clientName: text("client_name").notNull(),
+    clientEmail: text("client_email"),
+    clientPhone: text("client_phone"),
+    destination: text("destination"),
+    startDate: date("start_date"),
+    endDate: date("end_date"),
+    pax: jsonb("pax").$type<PaxConfig>().notNull(),
+    coverUrl: text("cover_url"),
+    message: text("message"),
+    conditions: text("conditions"),
+    /** Último dia em que o cliente pode reservar por este link. */
+    validUntil: date("valid_until"),
+    /** Mostra o preço de cada item ao cliente (senão, só o total). */
+    showItemPrices: boolean("show_item_prices").notNull().default(true),
+    viewCount: integer("view_count").notNull().default(0),
+    firstViewedAt: ts("first_viewed_at"),
+    lastViewedAt: ts("last_viewed_at"),
+    sentAt: ts("sent_at"),
+    paidAt: ts("paid_at"),
+    paidOrderId: uuid("paid_order_id"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("quotes_affiliate_idx").on(t.affiliateId, t.createdAt)],
+);
+
+export const quoteItems = pgTable(
+  "quote_items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    quoteId: uuid("quote_id")
+      .notNull()
+      .references(() => quotes.id, { onDelete: "cascade" }),
+    position: integer("position").notNull().default(0),
+    category: categoryEnum("category").notNull(),
+    /** Item do catálogo: código do fornecedor. Item digitado pela agência: MANUAL_* e productId = id desta linha. */
+    supplierCode: text("supplier_code").notNull(),
+    productId: text("product_id").notNull(),
+    optionId: text("option_id"),
+    title: text("title").notNull(),
+    subtitle: text("subtitle"),
+    imageUrl: text("image_url"),
+    location: text("location"),
+    serviceDate: date("service_date"),
+    serviceEndDate: date("service_end_date"),
+    pax: jsonb("pax").$type<PaxConfig>().notNull(),
+    lines: jsonb("lines").$type<PriceLine[]>().notNull(),
+    costCurrency: currencyEnum("cost_currency").notNull(),
+    details: jsonb("details").$type<Record<string, unknown>>().notNull().default({}),
+    /** Só para a agência e a equipe Subrinho (onde achou o preço, como emitir). Nunca vai para o cliente. */
+    internalNote: text("internal_note"),
+    selection: quoteSelectionEnum("selection").notNull().default("INCLUDED"),
+    /** Preço garantido até (tarifa aérea costuma valer poucas horas). */
+    priceValidUntil: ts("price_valid_until"),
+    affiliateMarginOverridePct: pct("affiliate_margin_override_pct"),
+    overrideByAffiliateUserId: uuid("override_by_affiliate_user_id"),
+    /** Último problema ao confirmar com o fornecedor (some ao atualizar o item). */
+    issue: text("issue"),
+    quotedAt: ts("quoted_at").notNull().defaultNow(),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("quote_items_quote_idx").on(t.quoteId, t.position)],
 );
 
 // ───────────────────────────── Cupons ─────────────────────────────
@@ -542,6 +628,8 @@ export const orders = pgTable(
     amountCharged: money("amount_charged").notNull(),
     subrinhoRevenue: money("subrinho_revenue").notNull(), // margem Subrinho − desconto Subrinho
     affiliateCommission: money("affiliate_commission").notNull(), // margem afiliado − desconto afiliado
+    /** Custo dos itens que a própria agência compra e emite (digitados no orçamento): volta para ela no repasse. */
+    agencyCostBrl: money("agency_cost_brl").notNull().default("0"),
     fxSnapshot: jsonb("fx_snapshot").$type<Record<string, { rate: string; source: string; fetchedAt: string }>>().notNull(),
     couponsSnapshot: jsonb("coupons_snapshot").$type<unknown[]>().notNull().default([]),
 
@@ -682,7 +770,10 @@ export const payouts = pgTable(
     scheduledDate: date("scheduled_date").notNull(),
     ordersCount: integer("orders_count").notNull(),
     grossSales: money("gross_sales").notNull(),
+    /** Total do repasse = comissão + agencyCost. */
     amount: money("amount").notNull(),
+    /** Parte do repasse que devolve o custo dos itens emitidos pela agência (não é comissão). */
+    agencyCost: money("agency_cost").notNull().default("0"),
     status: payoutStatusEnum("status").notNull().default("SCHEDULED"),
     paidAt: ts("paid_at"),
     paidById: uuid("paid_by_id"),

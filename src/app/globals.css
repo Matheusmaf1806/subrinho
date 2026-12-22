@@ -6,6 +6,36 @@
 @import "@fontsource-variable/fraunces";
 
 /*
+ * Larguras do WhatsApp: no computador ele pode abrir ao lado do menu do painel (#wa-root[data-docked]),
+ * que ocupa ~324 px. Aí as regras de tela grande valem só quando sobra espaço de verdade.
+ * Abaixo de 1280 px o menu do painel não aparece, então valem as larguras de sempre.
+ */
+@custom-variant wa-lg {
+  #wa-root:not([data-docked]) & {
+    @media (min-width: 1024px) {
+      @slot;
+    }
+  }
+  #wa-root[data-docked] & {
+    @media (min-width: 1024px) and (max-width: 1279.98px), (min-width: 1348px) {
+      @slot;
+    }
+  }
+}
+@custom-variant wa-xl {
+  #wa-root:not([data-docked]) & {
+    @media (min-width: 1280px) {
+      @slot;
+    }
+  }
+  #wa-root[data-docked] & {
+    @media (min-width: 1604px) {
+      @slot;
+    }
+  }
+}
+
+/*
  * Subrinho — sistema visual
  * Uma cor de marca saturada (vermelho Subrinho) + preto + branco + cinza neutro.
  * Blocos de cor chapados, tipografia grotesca grande e apertada, sem bordas/sombras pesadas.
@@ -302,6 +332,118 @@ dialog::backdrop {
     inset 0 1px 0 rgba(255, 255, 255, 0.35),
     0 22px 50px -22px color-mix(in oklab, var(--color-brand) 70%, transparent);
 }
+/* painel do afiliado: fundo liso, então o cartão da marca leva sombra neutra (sem brilho colorido em volta) */
+.glass-plain .ui-stat-brand {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 16px 44px -26px rgba(20, 20, 40, 0.3);
+}
+/* fundo liso: cartões brancos nítidos (sem vidro), títulos de página menores e abas visíveis sobre o cinza */
+.glass-plain .ui-card,
+.glass-plain .ui-stat-default {
+  background: #fff;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: 0 1px 2px rgba(20, 20, 40, 0.04), 0 14px 34px -28px rgba(20, 20, 40, 0.28);
+}
+.glass-plain .ui-card::before,
+.glass-plain .ui-stat-default::before {
+  display: none;
+}
+/* topo do celular: branco sólido, para não pegar a cor dos cartões que passam por baixo */
+.glass-plain > header.glass {
+  background: #fff;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.glass-plain .ui-page-title {
+  font-size: clamp(1.75rem, 3vw, 2.35rem);
+}
+.glass-plain .ui-tabs {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+}
+.glass-plain .ui-card .ui-input {
+  background-color: var(--color-surface);
+}
+.glass-plain .ui-card .ui-input:focus {
+  background-color: #fff;
+}
+
+/* abertura escura do painel: a cor da agência clareada só o bastante para brilhar no preto */
+.cockpit {
+  --glow: var(--color-brand);
+}
+@supports (color: oklch(from red l c h)) {
+  .cockpit {
+    --glow: oklch(from var(--color-brand) max(l, 0.68) c h);
+  }
+}
+/* entrada em sequência dos blocos da página */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+}
+.sale-toast {
+  animation: rise 0.6s cubic-bezier(0.2, 0.75, 0.2, 1) backwards;
+}
+.rise-in > * {
+  animation: rise 0.7s cubic-bezier(0.2, 0.75, 0.2, 1) backwards;
+}
+.rise-in > :nth-child(2) {
+  animation-delay: 0.12s;
+}
+.rise-in > :nth-child(3) {
+  animation-delay: 0.22s;
+}
+.rise-in > :nth-child(n + 4) {
+  animation-delay: 0.32s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rise-in > * {
+    animation: none;
+  }
+}
+/* gráficos do painel */
+@keyframes chart-wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 -2% 0 0);
+  }
+}
+@keyframes chart-grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes chart-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+.chart-in {
+  animation: chart-wipe 0.9s cubic-bezier(0.3, 0.7, 0.2, 1) both;
+}
+.chart-col {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: chart-grow-y 0.6s cubic-bezier(0.2, 0.75, 0.2, 1) backwards;
+}
+.chart-bar {
+  transform-origin: left;
+  animation: chart-grow-x 0.7s cubic-bezier(0.2, 0.75, 0.2, 1) backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chart-in,
+  .chart-col,
+  .chart-bar {
+    animation: none;
+  }
+}
 .glass-ui .ui-stat-dark {
   background:
     radial-gradient(120% 90% at 0% 0%, rgba(255, 255, 255, 0.16), transparent 55%),
@@ -354,10 +496,10 @@ dialog::backdrop {
   background: rgba(255, 255, 255, 0.55);
 }
 .glass-ui .ui-input {
-  background: rgba(255, 255, 255, 0.72);
+  background-color: rgba(255, 255, 255, 0.72);
 }
 .glass-ui .ui-input:focus {
-  background: #fff;
+  background-color: #fff;
 }
 /* texto direto sobre a foto do fundo (fora dos cartões): mais escuro para continuar legível */
 .glass-ui .ui-page-subtitle {
@@ -365,10 +507,10 @@ dialog::backdrop {
 }
 /* janelas (dialog) são brancas: o campo volta ao cinza para continuar visível */
 .glass-ui dialog .ui-input {
-  background: var(--color-surface);
+  background-color: var(--color-surface);
 }
 .glass-ui dialog .ui-input:focus {
-  background: #fff;
+  background-color: #fff;
 }
 @media (prefers-reduced-motion: reduce) {
   .glass-ui .ui-card,
@@ -394,6 +536,80 @@ dialog::backdrop {
 }
 .glass-ui .ui-alert-success {
   background: rgba(230, 250, 240, 0.72);
+}
+
+/* Tabela em espaço estreito: cada linha vira um cartão com "coluna: valor" (Table stack + Td label) */
+.ui-stack {
+  container-type: inline-size;
+}
+@container (max-width: 760px) {
+  .ui-stack > table > thead {
+    display: none;
+  }
+  .ui-stack > table,
+  .ui-stack > table > tbody,
+  .ui-stack > table > tbody > tr {
+    display: block;
+  }
+  .ui-stack > table > tbody > tr {
+    padding: 18px 24px;
+  }
+  .ui-stack > table > tbody > tr > td {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    text-align: left;
+    white-space: normal;
+  }
+  .ui-stack > table > tbody > tr > td + td {
+    margin-top: 10px;
+  }
+  .ui-stack > table > tbody > tr > td[data-label] {
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    text-align: right;
+  }
+  .ui-stack > table > tbody > tr > td[data-label]::before {
+    content: attr(data-label);
+    flex: none;
+    font-weight: 400;
+    font-size: 14px;
+    color: var(--color-muted);
+  }
+}
+/* tablet: duas colunas de "coluna: valor" por linha */
+@container (min-width: 520px) and (max-width: 760px) {
+  .ui-stack > table > tbody > tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 48px;
+  }
+  .ui-stack > table > tbody > tr > td + td {
+    margin-top: 0;
+  }
+  .ui-stack > table > tbody > tr > td:not([data-label]) {
+    grid-column: 1 / -1;
+  }
+}
+@container (min-width: 760px) and (max-width: 1000px) {
+  .ui-stack > table :is(th, td) {
+    padding-inline: 14px;
+  }
+  .ui-stack > table :is(th, td):first-child {
+    padding-left: 24px;
+  }
+  .ui-stack > table :is(th, td):last-child {
+    padding-right: 24px;
+  }
+}
+
+/* seta dos campos de escolha */
+.ui-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%230a0a0b' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+  background-position: right 14px center;
+  background-size: 16px;
+  background-repeat: no-repeat;
 }
 
 /* Cartão de embarque: recortes laterais na linha picotada (a 92px da base) */
@@ -526,3 +742,142 @@ dialog::backdrop {
 [data-room-filter~="gratis"] [data-room]:not([data-gratis]) {
   display: none;
 }
+
+/* ───────────── WhatsApp (caixa de entrada): tema claro e escuro ─────────────
+ * Tokens próprios da área /afiliado/whatsapp. Abre no claro; .wa-dark liga o escuro.
+ * Uso: bg-wa-panel, text-wa-muted, border-wa-line… (cor da agência continua em brand).
+ */
+@theme inline {
+  --color-wa-bg: var(--wa-bg);
+  --color-wa-panel: var(--wa-panel);
+  --color-wa-elev: var(--wa-elev);
+  --color-wa-sunken: var(--wa-sunken);
+  --color-wa-hover: var(--wa-hover);
+  --color-wa-line: var(--wa-line);
+  --color-wa-line-strong: var(--wa-line-strong);
+  --color-wa-text: var(--wa-text);
+  --color-wa-muted: var(--wa-muted);
+  --color-wa-faint: var(--wa-faint);
+  --color-wa-chat: var(--wa-chat);
+  --color-wa-in: var(--wa-in);
+  --color-wa-out: var(--wa-out);
+  --color-wa-out-text: var(--wa-out-text);
+  --color-wa-note: var(--wa-note);
+  --color-wa-note-line: var(--wa-note-line);
+  --color-wa-green: var(--wa-green);
+  --color-wa-read: var(--wa-read);
+  --color-wa-ok: var(--wa-ok);
+  --color-wa-warn: var(--wa-warn);
+  --color-wa-danger: var(--wa-danger);
+  --color-wa-accent: var(--wa-accent);
+  --color-wa-accent-soft: var(--wa-accent-soft);
+}
+.wa {
+  --wa-bg: #f3f3f5;
+  --wa-panel: #ffffff;
+  --wa-elev: #ffffff;
+  --wa-sunken: #f2f2f5;
+  --wa-hover: #f6f6f8;
+  --wa-line: #e7e7eb;
+  --wa-line-strong: #d4d4da;
+  --wa-text: #111114;
+  --wa-muted: #5f5f68;
+  --wa-faint: #8e8e98;
+  --wa-chat: #f4f1ec;
+  --wa-in: #ffffff;
+  --wa-out: #d9fdd3;
+  --wa-out-text: #111b21;
+  --wa-note: #fff6cc;
+  --wa-note-line: #efd77a;
+  --wa-green: #1aa251;
+  --wa-read: #0a9ee8;
+  --wa-ok: #0f8a4f;
+  --wa-warn: #a15c00;
+  --wa-danger: #d0261c;
+  --wa-accent: var(--theme-brand-ink, #c90e37);
+  --wa-accent-soft: color-mix(in oklab, var(--theme-brand, #e4113f) 10%, white);
+  --wa-shadow: 0 12px 32px -12px rgba(20, 20, 30, 0.22), 0 2px 6px -2px rgba(20, 20, 30, 0.08);
+  color-scheme: light;
+}
+.wa.wa-dark {
+  --wa-bg: #0a0b0d;
+  --wa-panel: #111316;
+  --wa-elev: #1a1d21;
+  --wa-sunken: #191b1f;
+  --wa-hover: #181a1e;
+  --wa-line: #24272c;
+  --wa-line-strong: #363a41;
+  --wa-text: #ebecef;
+  --wa-muted: #a3a8b1;
+  --wa-faint: #737983;
+  --wa-chat: #0c0e10;
+  --wa-in: #1e2125;
+  --wa-out: #0f4a3a;
+  --wa-out-text: #e9f5f0;
+  --wa-note: #3a3216;
+  --wa-note-line: #6b5a1d;
+  --wa-green: #25c26a;
+  --wa-read: #53bdeb;
+  --wa-ok: #3ecf8e;
+  --wa-warn: #f0b44c;
+  --wa-danger: #ff6b5e;
+  --wa-accent: color-mix(in oklab, var(--theme-brand, #e4113f) 70%, white);
+  --wa-accent-soft: color-mix(in oklab, var(--theme-brand, #e4113f) 22%, #111316);
+  --wa-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.7), 0 2px 8px -2px rgba(0, 0, 0, 0.5);
+  color-scheme: dark;
+}
+.wa ::selection {
+  background: color-mix(in oklab, var(--theme-brand, #e4113f) 35%, transparent);
+  color: inherit;
+}
+.wa-shadow {
+  box-shadow: var(--wa-shadow);
+}
+.wa-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--wa-line-strong) transparent;
+}
+.wa-chat-bg {
+  background-color: var(--wa-chat);
+  background-image: radial-gradient(color-mix(in oklab, var(--wa-text) 5%, transparent) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+.wa :focus-visible:not(input, textarea, select) {
+  outline: 2px solid var(--wa-accent);
+  outline-offset: 2px;
+}
+@keyframes wa-pop {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.wa-pop {
+  animation: wa-pop 0.14s ease-out both;
+}
+@keyframes wa-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.wa-rec {
+  animation: wa-pulse 1.1s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wa-pop, .wa-rec { animation: none; }
+}
+.wa-avatar { background: hsl(var(--h) 60% 88%); color: hsl(var(--h) 45% 28%); }
+.wa.wa-dark .wa-avatar { background: hsl(var(--h) 30% 24%); color: hsl(var(--h) 60% 82%); }
+.wa-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8e98' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 16px;
+}
+
+/* Gráficos do WhatsApp: paleta categórica validada (azul, laranja) e rampa sequencial azul */
+.wa { --wa-s1: #257de0; --wa-s2: #f47230; --wa-q0: #eef1f5; --wa-q1: #cce3fd; --wa-q2: #9dc8f7; --wa-q3: #6aabf1; --wa-q4: #338ced; --wa-q5: #2370cd; --wa-q6: #0f4a96; }
+.wa.wa-dark { --wa-s1: #338ced; --wa-s2: #e76624; --wa-q0: #23262b; --wa-q1: #0e3d7e; --wa-q2: #1757ac; --wa-q3: #2370cd; --wa-q4: #338ced; --wa-q5: #6aabf1; --wa-q6: #9dc8f7; }

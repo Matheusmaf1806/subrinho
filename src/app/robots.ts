@@ -6,7 +6,7 @@ import type { MetadataRoute } from "next";
 import { headers } from "next/headers";
 import { classifyHost, domainConfig, normalizeHost } from "@/lib/store-domains";
 
-const PRIVATE = ["/carrinho", "/checkout", "/pedido", "/minha-conta", "/entrar", "/esqueci-senha", "/redefinir-senha", "/api/"];
+const PRIVATE = ["/carrinho", "/checkout", "/orcamento", "/pedido", "/minha-conta", "/entrar", "/esqueci-senha", "/redefinir-senha", "/api/"];
 
 export default async function robots(): Promise<MetadataRoute.Robots> {
   const host = normalizeHost((await headers()).get("host") ?? "");

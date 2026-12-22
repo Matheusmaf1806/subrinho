@@ -27,6 +27,8 @@ export async function listPayoutsForSubrinho(tx: Tx, f: PayoutFilters, limit = 2
         bankAccount: affiliates.bankAccount,
       },
       paidByName: subrinhoUsers.name,
+      /** Itens que a agência ainda não emitiu (o custo deles está neste repasse). */
+      notIssued: sql<number>`(select count(*)::int from order_items oi join orders o on o.id = oi.order_id where o.payout_id = ${payouts.id} and oi.supplier_code like ${"MANUAL\\_%"} and oi.supplier_status = 'AWAITING_ISSUE')`,
     })
     .from(payouts)
     .innerJoin(affiliates, eq(affiliates.id, payouts.affiliateId))

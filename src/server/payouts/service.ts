@@ -18,6 +18,7 @@ import { d, money, sum } from "@/server/pricing/money";
 import { getSettings } from "@/server/settings";
 import { BusinessCalendar, payoutDateForFortnight, payoutDateForSale, type Fortnight } from "./calendar";
 import { CATEGORY_LABEL } from "@/server/suppliers/types";
+import { isManualSupplier } from "@/server/suppliers/manual/adapter";
 
 export async function loadCalendar(tx: Tx): Promise<BusinessCalendar> {
   const rows = await tx.select({ date: holidays.date }).from(holidays);
@@ -42,7 +43,7 @@ function periodRange(f: Fortnight) {
 }
 
 /** Pagamento de verdade: o botão de teste "Simular pagamento" não gera repasse (não entrou dinheiro). */
-const REAL_PAYMENT = sql`coalesce(${orders.paymentData}->>'simulated', 'false') <> 'true'`;
+export const REAL_PAYMENT = sql`coalesce(${orders.paymentData}->>'simulated', 'false') <> 'true'`;
 
 async function paidOrdersIn(tx: Tx, f: Fortnight, affiliateId?: string) {
   const { from, to } = periodRange(f);
@@ -62,11 +63,13 @@ export type FortnightSummary = {
     costBrl: string;
     subrinhoRevenue: string;
     affiliateCommission: string;
+    /** Custo dos itens emitidos pela agência, devolvido no repasse (relatórios antigos não têm). */
+    agencyCost?: string;
     subrinhoDiscount: string;
     affiliateDiscount: string;
     installmentFees: string;
   };
-  byAffiliate: { affiliateId: string; name: string; orders: number; amountCharged: string; commission: string }[];
+  byAffiliate: { affiliateId: string; name: string; orders: number; amountCharged: string; commission: string; agencyCost?: string }[];
   byCategory: { category: string; label: string; items: number; finalPix: string; subrinhoRevenue: string; affiliateCommission: string }[];
   bySupplier: { supplierCode: string; items: number; costBrl: string }[];
 };
@@ -104,6 +107,7 @@ export async function closeFortnight(tx: Tx, f: Fortnight, by: { type: "CRON" | 
       costBrl: money(sum(list.map((o) => o.totalCostBrl))),
       subrinhoRevenue: money(sum(list.map((o) => o.subrinhoRevenue))),
       affiliateCommission: money(sum(list.map((o) => o.affiliateCommission))),
+      agencyCost: money(sum(list.map((o) => o.agencyCostBrl))),
       subrinhoDiscount: money(sum(list.map((o) => o.totalSubrinhoDiscount))),
       affiliateDiscount: money(sum(list.map((o) => o.totalAffiliateDiscount))),
       installmentFees: money(sum(list.map((o) => d(o.amountCharged).minus(d(o.totalPix))))),
@@ -114,6 +118,7 @@ export async function closeFortnight(tx: Tx, f: Fortnight, by: { type: "CRON" | 
       orders: os.length,
       amountCharged: money(sum(os.map((o) => o.amountCharged))),
       commission: money(sum(os.map((o) => o.affiliateCommission))),
+      agencyCost: money(sum(os.map((o) => o.agencyCostBrl))),
     })),
     byCategory: [...byCat.entries()].map(([category, its]) => ({
       category,
@@ -148,19 +153,21 @@ export async function closeFortnight(tx: Tx, f: Fortnight, by: { type: "CRON" | 
 
   const created: (typeof payouts.$inferSelect)[] = [];
   for (const [affiliateId, os] of byAff) {
-    const amount = money(sum(os.map((o) => o.affiliateCommission)));
+    // comissão + custo do que a agência comprou com o dinheiro dela (itens digitados no orçamento)
+    const agencyCost = money(sum(os.map((o) => o.agencyCostBrl)));
+    const amount = money(sum(os.map((o) => o.affiliateCommission)).plus(agencyCost));
     const gross = money(sum(os.map((o) => o.amountCharged)));
     const [cur] = await tx.select().from(payouts).where(and(eq(payouts.affiliateId, affiliateId), eq(payouts.periodStart, f.start)));
     let payout = cur;
     if (!cur) {
       [payout] = await tx
         .insert(payouts)
-        .values({ affiliateId, reportId, periodStart: f.start, periodEnd: f.end, scheduledDate: payoutDate, ordersCount: os.length, grossSales: gross, amount })
+        .values({ affiliateId, reportId, periodStart: f.start, periodEnd: f.end, scheduledDate: payoutDate, ordersCount: os.length, grossSales: gross, amount, agencyCost })
         .returning();
     } else if (cur.status === "SCHEDULED") {
       [payout] = await tx
         .update(payouts)
-        .set({ reportId, scheduledDate: payoutDate, ordersCount: os.length, grossSales: gross, amount })
+        .set({ reportId, scheduledDate: payoutDate, ordersCount: os.length, grossSales: gross, amount, agencyCost })
         .where(eq(payouts.id, cur.id))
         .returning();
     }
@@ -178,7 +185,7 @@ export async function closeFortnight(tx: Tx, f: Fortnight, by: { type: "CRON" | 
     if (byAff.has(p.affiliateId)) continue;
     await tx
       .update(payouts)
-      .set({ status: "CANCELLED", amount: "0.00", ordersCount: 0, notes: "Cancelado no refechamento: sem vendas pagas no período" })
+      .set({ status: "CANCELLED", amount: "0.00", agencyCost: "0.00", ordersCount: 0, notes: "Cancelado no refechamento: sem vendas pagas no período" })
       .where(eq(payouts.id, p.id));
     await tx.update(orders).set({ payoutId: null }).where(eq(orders.payoutId, p.id));
   }
@@ -217,7 +224,7 @@ export async function fortnightCsvForSubrinho(tx: Tx, f: Fortnight): Promise<str
     "Data do serviço", "Moeda", "Custo na moeda", "Câmbio", "Custo R$", "Margem Subrinho %", "Margem Subrinho R$", "NET Subrinho",
     "Margem Afiliado %", "Origem margem afiliado", "Margem Afiliado R$", "NET Afiliado", "Desconto Subrinho", "Desconto Afiliado",
     "Preço PIX", "Taxa parcelado %", "Preço parcelado", "Forma de pagamento", "Parcelas", "Valor cobrado", "Receita Subrinho",
-    "Comissão Afiliado", "Margem Subrinho efetiva %", "Margem Afiliado efetiva %", "Data do repasse", "Reserva fornecedor",
+    "Comissão Afiliado", "Margem Subrinho efetiva %", "Margem Afiliado efetiva %", "Data do repasse", "Reserva fornecedor", "Emissão", "Custo devolvido à agência",
   ];
   const rows = items.map((i) => {
     const o = byId.get(i.orderId)!;
@@ -229,7 +236,7 @@ export async function fortnightCsvForSubrinho(tx: Tx, f: Fortnight): Promise<str
       brNum(i.subrinhoDiscount), brNum(i.affiliateDiscount), brNum(i.finalPix), brPct(i.installmentFeePct), brNum(i.finalInstallment),
       o.paymentMethod === "PIX" ? "PIX" : "Cartão", o.installments, brNum(i.chargedAmount), brNum(i.subrinhoRevenue),
       brNum(i.affiliateCommission), brPct(i.effectiveSubrinhoMarginPct), brPct(i.effectiveAffiliateMarginPct), brDate(o.payoutDate),
-      i.supplierBookingRef,
+      i.supplierBookingRef, isManualSupplier(i.supplierCode) ? "Agência" : "Subrinho", brNum(isManualSupplier(i.supplierCode) ? i.costBrl : "0"),
     ];
   });
   return toCsv(header, rows);
@@ -243,14 +250,16 @@ export async function fortnightCsvForAffiliate(tx: Tx, f: Fortnight, affiliateId
   const byId = new Map(list.map((o) => [o.id, o]));
   const header = [
     "Pedido", "Pago em", "Cliente (conta)", "Pagador", "Item", "Opção", "Categoria", "Data do serviço", "Forma de pagamento",
-    "Valor pago", "Margem afiliado %", "Desconto do afiliado", "Comissão", "Data do repasse",
+    "Valor pago", "Margem afiliado %", "Desconto do afiliado", "Comissão", "Custo devolvido (item emitido pela agência)", "Total no repasse", "Data do repasse",
   ];
   const rows = items.map((i) => {
     const o = byId.get(i.orderId)!;
+    const agencyCost = isManualSupplier(i.supplierCode) ? i.costBrl : "0";
     return [
       o.number, brDate(o.paidAt), o.customerData.name, o.payerData.name, i.title, i.subtitle, CATEGORY_LABEL[i.category],
       brDate(i.serviceDate), o.paymentMethod === "PIX" ? "PIX" : `Cartão ${o.installments}x`, brNum(i.chargedAmount),
-      brPct(i.effectiveAffiliateMarginPct), brNum(i.affiliateDiscount), brNum(i.affiliateCommission), brDate(o.payoutDate),
+      brPct(i.effectiveAffiliateMarginPct), brNum(i.affiliateDiscount), brNum(i.affiliateCommission),
+      brNum(agencyCost), brNum(d(i.affiliateCommission).plus(agencyCost).toFixed(2)), brDate(o.payoutDate),
     ];
   });
   return toCsv(header, rows);
@@ -312,7 +321,8 @@ export async function affiliateFinancials(tx: Tx, affiliateId: string) {
     .select({
       payoutDate: orders.payoutDate,
       orders: sql<number>`count(*)::int`,
-      amount: sql<string>`coalesce(sum(${orders.affiliateCommission}), 0)::text`,
+      amount: sql<string>`coalesce(sum(${orders.affiliateCommission} + ${orders.agencyCostBrl}), 0)::text`,
+      agencyCost: sql<string>`coalesce(sum(${orders.agencyCostBrl}), 0)::text`,
       gross: sql<string>`coalesce(sum(${orders.amountCharged}), 0)::text`,
     })
     .from(orders)

@@ -43,7 +43,7 @@ export default async function AfiliadoUsuariosPage() {
           {users.length === 0 ? (
             <EmptyState icon={<Users className="h-10 w-10" aria-hidden />} title="Nenhum usuário" />
           ) : (
-            <Table>
+            <Table stack>
               <THead>
                 <tr>
                   <Th>Nome</Th>
@@ -62,14 +62,14 @@ export default async function AfiliadoUsuariosPage() {
                       </p>
                       <p className="break-all text-xs text-muted">{u.email}</p>
                     </Td>
-                    <Td>
+                    <Td label="Perfil">
                       <Badge tone={u.role === "ADMIN" ? "brand" : "neutral"}>{ROLE_LABEL[u.role] ?? u.role}</Badge>
                     </Td>
-                    <Td>
+                    <Td label="Status">
                       <Badge tone={u.active ? "success" : "danger"}>{u.active ? "Ativo" : "Desativado"}</Badge>
                       <span className="mt-1 block text-xs text-muted">{u.totpEnabledAt ? "Duas etapas: ligada" : "Duas etapas: desligada"}</span>
                     </Td>
-                    <Td className="whitespace-nowrap text-muted">{date(u.createdAt)}</Td>
+                    <Td label="Desde" className="whitespace-nowrap text-muted">{date(u.createdAt)}</Td>
                     <Td>
                       {u.id === user.id ? (
                         <span className="text-xs text-muted">-</span>

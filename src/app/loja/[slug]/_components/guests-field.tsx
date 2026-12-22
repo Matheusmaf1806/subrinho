@@ -67,9 +67,12 @@ export function GuestsField({
   rooms: r0 = 1,
   adults: a0 = 2,
   ages: ages0 = [],
+  people = false,
   className,
   onChange,
 }: {
+  /** Passeio ou ingresso: só pessoas, sem falar em quarto. */
+  people?: boolean;
   rooms?: number;
   adults?: number;
   ages?: number[];
@@ -133,15 +136,15 @@ export function GuestsField({
       className={cn("relative rounded-[1.25rem] transition hover:bg-surface focus-within:bg-surface", className)}
     >
       <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)} className="block w-full px-5 py-3 text-left max-sm:px-4 max-sm:py-2.5">
-        <span className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Hóspedes</span>
-        <span className={cn("mt-0.5 block truncate text-[15px] font-semibold", missing && error ? "text-red-600" : "text-ink")}>{guestsSummary(rooms, adults, ages.length)}</span>
+        <span className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{people ? "Pessoas" : "Hóspedes"}</span>
+        <span className={cn("mt-0.5 block truncate text-[15px] font-semibold", missing && error ? "text-red-600" : "text-ink")}>{people ? guestsSummary(rooms, adults, ages.length).replace(/^.*? · /, "") : guestsSummary(rooms, adults, ages.length)}</span>
       </button>
       <input type="hidden" name="quartos" value={rooms} />
       <input type="hidden" name="adultos" value={adults} />
       <input type="hidden" name="criancas" value={ages.length} />
       <input type="hidden" name="idades" value={ages.map((a) => a ?? "").join(",")} />
       <div id={id} hidden={!open} data-guests-panel={open ? "open" : undefined} className="absolute right-0 top-full z-40 mt-2 w-[min(92vw,24rem)] rounded-2xl bg-white p-4 shadow-[0_24px_60px_-20px_rgba(10,10,11,0.35)] ring-1 ring-black/[0.06]">
-        <Stepper
+        {!people && <Stepper
           label="Quartos"
           value={rooms}
           min={1}
@@ -150,11 +153,11 @@ export function GuestsField({
             setRooms(v);
             if (adults < v) setAdults(v);
           }}
-        />
+        />}
         <Stepper label="Adultos" hint="18 anos ou mais" value={adults} min={rooms} max={16} onChange={setAdults} />
         <Stepper label="Crianças" hint="0 a 17 anos" value={ages.length} min={0} max={8} onChange={setChildren} />
         <ChildAgesPicker ages={ages} onChange={setAges} error={error} />
-        {error && missing && <p className="mt-2 text-[13px] font-medium text-red-600">Informe a idade de cada criança: o preço do hotel depende dela.</p>}
+        {error && missing && <p className="mt-2 text-[13px] font-medium text-red-600">Informe a idade de cada criança: o preço {people ? "" : "do hotel "}depende dela.</p>}
         <button type="button" onClick={() => (missing ? setError(true) : setOpen(false))} className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-full bg-ink text-[15px] font-semibold text-white transition hover:bg-ink-2">
           Pronto
         </button>

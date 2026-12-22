@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { ExternalLink, MessageCircle, ShoppingCart } from "lucide-react";
-import { Alert, Badge, Card, EmptyState, LinkTabs, PageHeader, Table, Td, Th, THead, Tr, buttonClass, statusTone } from "@/components/ui";
+import { Badge, Card, EmptyState, HelpDetails, LinkTabs, PageHeader, Table, Td, Th, THead, Tr, buttonClass, statusTone } from "@/components/ui";
 import { CopyButton } from "@/components/ui-client";
 import { dateTime } from "@/lib/format";
 import { db } from "@/server/db";
@@ -26,7 +26,7 @@ export default async function AfiliadoCarrinhosPage({ searchParams }: { searchPa
     <>
       <PageHeader
         title="Carrinhos"
-        subtitle="Acompanhe quem montou cada carrinho, quantas vezes ele foi acessado e compartilhe o link com o cliente."
+        subtitle="Quem montou, quantas vezes abriu e o link para retomar a venda."
       />
 
       <LinkTabs
@@ -38,11 +38,11 @@ export default async function AfiliadoCarrinhosPage({ searchParams }: { searchPa
         ]}
       />
 
-      <Alert tone="info" className="mb-6">
+      <HelpDetails title="Como os carrinhos funcionam" className="mb-6">
         O carrinho <strong>nunca expira</strong>: o link pode ser enviado ao cliente a qualquer momento. Apenas itens cuja data já passou deixam de
         poder ser comprados e são retirados automaticamente. Quando o cliente é conhecido e o carrinho fica parado por um dia, ele recebe um
         lembrete por e-mail (um por carrinho). Para carrinhos montados pela agência, use o botão de WhatsApp.
-      </Alert>
+      </HelpDetails>
 
       <Card>
         {carts.length === 0 ? (
@@ -52,7 +52,7 @@ export default async function AfiliadoCarrinhosPage({ searchParams }: { searchPa
             description="Quando você ou seus clientes montarem carrinhos na sua loja, eles aparecem nesta lista."
           />
         ) : (
-          <Table>
+          <Table stack>
             <THead>
               <tr>
                 <Th>Criado em</Th>
@@ -70,7 +70,7 @@ export default async function AfiliadoCarrinhosPage({ searchParams }: { searchPa
                 return (
                   <Tr key={c.id}>
                     <Td className="whitespace-nowrap">{dateTime(c.createdAt)}</Td>
-                    <Td>
+                    <Td label="Por quem">
                       {c.createdByType === "AFFILIATE" && c.agentName ? (
                         <>
                           <span className="font-semibold">{c.agentName}</span>
@@ -85,14 +85,14 @@ export default async function AfiliadoCarrinhosPage({ searchParams }: { searchPa
                         <span className="text-muted">Visitante sem login</span>
                       )}
                     </Td>
-                    <Td className="text-right tabular">{c.items}</Td>
-                    <Td className="text-right tabular">{c.viewCount}</Td>
-                    <Td className="whitespace-nowrap text-muted">{c.lastViewedAt ? dateTime(c.lastViewedAt) : "-"}</Td>
-                    <Td>
+                    <Td label="Itens" className="text-right tabular">{c.items}</Td>
+                    <Td label="Acessos" className="text-right tabular">{c.viewCount}</Td>
+                    <Td label="Último acesso" className="whitespace-nowrap text-muted">{c.lastViewedAt ? dateTime(c.lastViewedAt) : "-"}</Td>
+                    <Td label="Status">
                       <Badge tone={statusTone(c.status)}>{CART_STATUS_LABEL[c.status] ?? c.status}</Badge>
                     </Td>
                     <Td>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <code className="hidden max-w-[16rem] truncate rounded-lg bg-surface px-2 py-1 text-xs text-muted xl:block" title={link}>
                           {link}
                         </code>

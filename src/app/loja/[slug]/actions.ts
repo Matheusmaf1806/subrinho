@@ -6,6 +6,8 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/server/db";
+import { flightGuestsError } from "@/lib/travelers";
+import { todayLocal } from "@/lib/tz";
 import { affiliateUsers, cartItems, customers, loginAttempts, orders, type PaxConfig, type PersonData } from "@/server/db/schema";
 import { endSession, ensureVisitorId, requestMeta, setStoreAdminMode, startSession } from "@/server/auth/session";
 import { hashPassword, verifyPassword } from "@/server/auth/password";
@@ -487,6 +489,8 @@ export async function placeOrderAction(slug: string, token: string, _prev: Actio
       .where(and(eq(cartItems.cartId, cart.id), eq(cartItems.status, "ACTIVE")));
     const hotelError = hotelGuestsError(activeItems, travelers);
     if (hotelError) return { error: hotelError };
+    const flightError = flightGuestsError(activeItems, travelers, todayLocal());
+    if (flightError) return { error: flightError };
 
     const method = fd.get("paymentMethod") === "CARD" ? "CARD" : "PIX";
     // PayPal: o cartão é digitado no PayPal (página do pedido), não aqui

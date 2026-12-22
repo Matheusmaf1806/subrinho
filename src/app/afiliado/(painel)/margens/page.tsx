@@ -136,7 +136,7 @@ export default async function AfiliadoMargensPage() {
       {/* Por categoria */}
       <Card className="mb-6">
         <CardHeader title="Por categoria" subtitle="Sem regra na categoria, vale a margem padrão." />
-        <Table>
+        <Table stack>
           <THead>
             <tr>
               <Th>Categoria</Th>
@@ -150,11 +150,11 @@ export default async function AfiliadoMargensPage() {
             {ov.categories.map((c) => (
               <Tr key={c.category}>
                 <Td className="font-semibold">{CATEGORY_LABEL[c.category]}</Td>
-                <Td className="text-right text-base font-semibold tabular">{pct(c.effective.pct)}</Td>
-                <Td>
+                <Td label="Margem aplicada" className="text-right text-base font-semibold tabular">{pct(c.effective.pct)}</Td>
+                <Td label="Regra que vale">
                   <SourceBadge e={c.effective} own={!!c.rule} />
                 </Td>
-                <Td className="whitespace-nowrap text-muted">
+                <Td label="Sem regra, herda" className="whitespace-nowrap text-muted">
                   {pct(c.inherited.pct)} <span className="text-xs">({sourceLabel(c.inherited).toLowerCase()})</span>
                 </Td>
                 {canEdit && (
@@ -192,7 +192,7 @@ export default async function AfiliadoMargensPage() {
               const hasOwn = !!p.rule || p.options.some((o) => o.rule);
               return (
                 <details key={p.key} className="group" open={hasOwn}>
-                  <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 px-5 py-4 hover:bg-surface/40 [&::-webkit-details-marker]:hidden">
+                  <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 px-6 py-4 hover:bg-surface/40 [&::-webkit-details-marker]:hidden">
                     <div className="min-w-0">
                       <p className="font-semibold text-ink">
                         <span className="mr-1.5 inline-block text-muted transition group-open:rotate-90" aria-hidden>
@@ -294,7 +294,7 @@ export default async function AfiliadoMargensPage() {
             description="Use a seção “Por tipo de ingresso” para definir margens próprias."
           />
         ) : (
-          <Table>
+          <Table stack>
             <THead>
               <tr>
                 <Th>Ingresso</Th>
@@ -312,11 +312,11 @@ export default async function AfiliadoMargensPage() {
                     {r.optionTitle && <p className="text-sm text-ink">{r.optionTitle}</p>}
                     {!r.inCatalog && <Badge tone="warning">não está mais no catálogo</Badge>}
                   </Td>
-                  <Td>
+                  <Td label="Tipo de regra">
                     <Badge tone={r.scope === "PRODUCT_OPTION" ? "brand" : "info"}>{MARGIN_SCOPE_LABEL[r.scope]}</Badge>
                   </Td>
-                  <Td className="text-right text-base font-semibold tabular">{pct(r.pct)}</Td>
-                  <Td className="whitespace-nowrap text-muted">{dateTime(r.updatedAt)}</Td>
+                  <Td label="Margem" className="text-right text-base font-semibold tabular">{pct(r.pct)}</Td>
+                  <Td label="Atualizada em" className="whitespace-nowrap text-muted">{dateTime(r.updatedAt)}</Td>
                   {canEdit && (
                     <Td>
                       <div className="flex flex-wrap items-start gap-2">

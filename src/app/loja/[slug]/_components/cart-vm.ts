@@ -3,6 +3,8 @@ import type { PaxConfig } from "@/server/db/schema";
 import type { PaxRule } from "@/server/suppliers/types";
 import { money } from "@/server/pricing/money";
 import { mediaUrl } from "@/server/media";
+import { CATEGORY_PHOTO, photo } from "@/lib/images";
+import { isManualSupplier } from "@/server/suppliers/manual/adapter";
 import { noEmDash } from "@/lib/text";
 import { getAdapter } from "@/server/suppliers/registry";
 import type { Reveal } from "@/server/catalog";
@@ -30,7 +32,8 @@ export function toItemVMs(view: View, opts: { adminMode: boolean; reveal?: Revea
       title: noEmDash(i.title),
       subtitle: noEmDash(i.subtitle),
       location: i.location,
-      imageUrl: mediaUrl(i.imageUrl),
+      // item digitado no orçamento sem foto própria: a mesma foto que o cliente viu na proposta
+      imageUrl: mediaUrl(i.imageUrl) ?? (isManualSupplier(i.supplierCode) ? photo(CATEGORY_PHOTO[i.category] ?? "planeWing", 900) : null),
       serviceDate: i.serviceDate,
       serviceEndDate: i.serviceEndDate,
       pax: i.pax as PaxConfig,

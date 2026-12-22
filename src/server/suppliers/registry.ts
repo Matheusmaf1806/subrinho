@@ -8,6 +8,7 @@ import { createMaproFromEnv } from "./mapro/adapter";
 import { createTueFromEnv } from "./tue/adapter";
 import { createEsimxFromEnv } from "./esimx/adapter";
 import { createMvhFromEnv } from "./mvh/adapter";
+import { MANUAL_ADAPTERS } from "./manual/adapter";
 import { SupplierError, type SupplierAdapter } from "./types";
 
 /** `ref` = apelido neutro usado nas URLs e formulários da loja (nunca mostrar o nome do fornecedor ao cliente). */
@@ -64,6 +65,7 @@ export function resetAdapters() {
 }
 
 export function isLiveSupplier(code: string): boolean {
+  if (MANUAL_ADAPTERS.has(code)) return true;
   adapters ??= build();
   return adapters.get(code)?.live === true;
 }
@@ -83,6 +85,9 @@ export function allAdapters(): SupplierAdapter[] {
 }
 
 export function getAdapter(code: string): SupplierAdapter {
+  // itens digitados nos orçamentos: resolvem aqui, mas nunca entram na vitrine (allAdapters/adaptersFor)
+  const manual = MANUAL_ADAPTERS.get(code);
+  if (manual) return manual;
   adapters ??= build();
   const a = adapters.get(code);
   if (!a) {

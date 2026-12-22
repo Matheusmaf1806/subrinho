@@ -151,6 +151,7 @@ async function getItem(tx: Tx, cart: Cart, itemId: string): Promise<CartItem> {
 export async function changeItemPax(tx: Tx, cart: Cart, itemId: string, pax: PaxConfig): Promise<CartItem> {
   assertOpen(cart);
   const item = await getItem(tx, cart, itemId);
+  if ((item.details as { quoteItemId?: string }).quoteItemId) throw new CartError("Este item veio de um orçamento. Para mudar as pessoas, fale com a agência.");
   const adapter = getAdapter(item.supplierCode);
   let q: Quote;
   try {
@@ -163,7 +164,7 @@ export async function changeItemPax(tx: Tx, cart: Cart, itemId: string, pax: Pax
       startDate: item.serviceDate ?? undefined,
       endDate: item.serviceEndDate ?? undefined,
       pax,
-    });
+    }, { tx });
   } catch (e) {
     if (e instanceof SupplierIntegrationError) {
       console.error("[carrinho] fornecedor:", e.message, e.detail ?? "");

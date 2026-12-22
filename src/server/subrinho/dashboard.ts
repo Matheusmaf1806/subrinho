@@ -4,6 +4,7 @@ import type { Tx } from "@/server/db";
 import { affiliates, fortnightReports, orders, payouts } from "@/server/db/schema";
 import { addDays, startOfLocalDay, todayLocal } from "@/lib/tz";
 import { fortnightOf, lastDayOfMonth, type Fortnight } from "@/server/payouts/calendar";
+import { REAL_PAYMENT } from "@/server/payouts/service";
 import { d, money } from "@/server/pricing/money";
 
 export type Kpis = {
@@ -73,6 +74,7 @@ export async function upcomingPayouts(tx: Tx, limit = 8) {
       scheduledDate: payouts.scheduledDate,
       ordersCount: payouts.ordersCount,
       amount: payouts.amount,
+      agencyCost: payouts.agencyCost,
     })
     .from(payouts)
     .innerJoin(affiliates, eq(affiliates.id, payouts.affiliateId))
@@ -89,12 +91,13 @@ export async function openPayoutForecast(tx: Tx) {
       affiliateName: affiliates.name,
       payoutDate: orders.payoutDate,
       orders: sql<number>`count(*)::int`,
-      amount: sql<string>`coalesce(sum(${orders.affiliateCommission}), 0)::text`,
+      amount: sql<string>`coalesce(sum(${orders.affiliateCommission} + ${orders.agencyCostBrl}), 0)::text`,
+      agencyCost: sql<string>`coalesce(sum(${orders.agencyCostBrl}), 0)::text`,
       gross: sql<string>`coalesce(sum(${orders.amountCharged}), 0)::text`,
     })
     .from(orders)
     .innerJoin(affiliates, eq(affiliates.id, orders.affiliateId))
-    .where(and(eq(orders.status, "PAID"), isNull(orders.payoutId)))
+    .where(and(eq(orders.status, "PAID"), isNull(orders.payoutId), REAL_PAYMENT))
     .groupBy(orders.affiliateId, affiliates.name, orders.payoutDate)
     .orderBy(asc(orders.payoutDate), asc(affiliates.name));
 }

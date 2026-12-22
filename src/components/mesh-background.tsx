@@ -2,6 +2,7 @@
  * Fundo dos painéis e logins: foto de viagem com desfoque extremo (vira só cor e luz), véu claro para
  * o vidro e o texto continuarem legíveis, manchas suaves da cor da marca e grão. A foto é pequena de
  * propósito: desfocada, a resolução não aparece e a página continua leve.
+ * O painel do afiliado não usa este fundo: lá é liso e neutro (PlainBackground).
  */
 export function MeshBackground({ image }: { image?: string | null }) {
   return (
@@ -18,4 +19,9 @@ export function MeshBackground({ image }: { image?: string | null }) {
       <div className="grain absolute inset-0 opacity-[0.12] mix-blend-multiply" />
     </div>
   );
+}
+
+/** Fundo do painel do afiliado: cinza neutro e liso, sem foto nem manchas de cor. */
+export function PlainBackground() {
+  return <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 bg-surface" />;
 }

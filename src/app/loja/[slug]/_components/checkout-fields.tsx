@@ -170,12 +170,16 @@ export function TravelerFields({
   adults,
   childAges = [],
   hotel = false,
+  flight = null,
 }: {
   count?: number;
   firstName?: string;
   adults?: number;
-  childAges?: number[];
+  /** null = idade não informada na cotação. */
+  childAges?: (number | null)[];
   hotel?: boolean;
+  /** Passageiros do voo: documento e nascimento obrigatórios para eles. */
+  flight?: { adults: number; children: number } | null;
 }) {
   const nAdults = Math.max(1, adults ?? count ?? 1);
   const rows = [
@@ -185,11 +189,15 @@ export function TravelerFields({
   return (
     <div className="space-y-3">
       {hotel && <p className="text-[13px] text-muted">Os hotéis exigem nome e sobrenome de todos os hóspedes, como no documento.</p>}
+      {flight && <p className="text-[13px] text-muted">Para emitir a passagem precisamos do nome completo, documento e nascimento de cada passageiro. Em voo internacional, use o passaporte.</p>}
       {rows.map((r, k) => {
         const lead = r.type === "ADULT" && r.i === 0;
-        const label = r.type === "CHILD" ? `Criança ${r.i + 1} · ${r.age === 0 ? "menos de 1 ano" : `${r.age} ano${(r.age ?? 0) > 1 ? "s" : ""}`}` : lead ? "Viajante principal" : `Adulto ${r.i + 1}`;
+        const label = r.type === "CHILD" ? `Criança ${r.i + 1}${r.age === null ? "" : ` · ${r.age === 0 ? "menos de 1 ano" : `${r.age} ano${(r.age ?? 0) > 1 ? "s" : ""}`}`}` : lead ? "Viajante principal" : `Adulto ${r.i + 1}`;
+        const flies = !!flight && r.i < (r.type === "CHILD" ? flight.children : flight.adults);
+        const fullName = hotel || flies;
+        const optional = hotel && !flies;
         return (
-          <div key={k} className={cn("grid gap-3 rounded-[1.5rem] bg-surface p-4 [&_input]:bg-white [&_select]:bg-white", hotel && r.type === "ADULT" ? "sm:grid-cols-[0.7fr_2fr_1fr_1fr]" : "sm:grid-cols-[2fr_1fr_1fr]")}>
+          <div key={k} className={cn("grid gap-3 rounded-[1.5rem] bg-surface p-4 [&_input]:bg-white [&_select]:bg-white", flight ? "sm:grid-cols-[7rem_1fr_minmax(11rem,1fr)]" : hotel && r.type === "ADULT" ? "sm:grid-cols-[0.7fr_2fr_1fr_1fr]" : "sm:grid-cols-[2fr_1fr_1fr]")}>
             <input type="hidden" name="travelerType" value={r.type} />
             <input type="hidden" name="travelerAge" value={r.age ?? ""} />
             {hotel && r.type === "ADULT" ? (
@@ -203,24 +211,25 @@ export function TravelerFields({
             ) : (
               <input type="hidden" name="travelerTitle" value="" />
             )}
-            <label className="block">
+            {/* com voo, documento e nascimento são obrigatórios: ganham uma linha só deles */}
+            <label className={cn("block", flight && (hotel && r.type === "ADULT" ? "sm:col-span-2" : "sm:col-span-3"))}>
               <span className={lab}>{label}</span>
               <Input
                 name="travelerName"
-                required={lead || hotel}
+                required={lead || fullName}
                 defaultValue={lead ? firstName : undefined}
                 placeholder="Nome e sobrenome"
                 autoComplete={lead ? "name" : "off"}
-                pattern={hotel ? "\\s*\\S+(\\s+\\S+)+\\s*" : undefined}
-                title={hotel ? "Informe nome e sobrenome" : undefined}
+                pattern={fullName ? "\\s*\\S+(\\s+\\S+)+\\s*" : undefined}
+                title={fullName ? "Informe nome e sobrenome" : undefined}
               />
             </label>
-            <label className="block">
-              <span className={lab}>Documento{hotel && <span className="font-normal normal-case tracking-normal"> · opcional</span>}</span>
-              <Input name="travelerDocument" placeholder="CPF ou passaporte" />
+            <label className={cn("block", flight && "sm:col-span-2")}>
+              <span className={lab}>Documento{optional && <span className="font-normal normal-case tracking-normal"> · opcional</span>}</span>
+              <Input name="travelerDocument" required={flies} minLength={flies ? 5 : undefined} placeholder="CPF ou passaporte" />
             </label>
             <label className="block">
-              <span className={lab}>Nascimento{hotel && <span className="font-normal normal-case tracking-normal"> · opcional</span>}</span>
+              <span className={lab}>Nascimento{optional && <span className="font-normal normal-case tracking-normal"> · opcional</span>}</span>
               <DateInput name="travelerBirthDate" birth placeholder="Escolha a data" />
             </label>
           </div>

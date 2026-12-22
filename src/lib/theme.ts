@@ -57,6 +57,13 @@ export function themeStyle(t: ThemeInput): CSSProperties {
   };
 }
 
+/** O mesmo tema como regra CSS do documento inteiro (ver components/theme-root.tsx). */
+export function themeCss(t: ThemeInput): string {
+  return `:root{${Object.entries(themeStyle(t))
+    .map(([k, v]) => `${k}:${v}`)
+    .join(";")}}`;
+}
+
 const STOP = new Set(["da", "de", "do", "das", "dos", "e", "&", "a", "o"]);
 
 /** Iniciais para o monograma (ex.: "Viagens da Ana" → "VA"). */

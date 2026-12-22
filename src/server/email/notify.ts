@@ -137,23 +137,32 @@ export async function notifyOrderPaid(tx: Tx, orderId: string, opts: { paidAfter
     note: `Dúvidas? Responda este e-mail ou fale com a ${store.name}${store.whatsapp ? ` pelo WhatsApp ${store.whatsapp}` : ""}.`,
   });
 
+  const { autoIssueEnabled, isAgencyIssued, isManualIssue } = await import("@/server/bookings/service");
+  const awaiting = items.filter((i) => i.supplierStatus === "AWAITING_ISSUE");
+  // item digitado no orçamento: quem compra e emite é a agência
+  const agencyIssues = simulated ? [] : awaiting.filter((i) => isAgencyIssued(i.supplierCode));
   const agencyContent: EmailContent = {
     title: `Nova venda: pedido ${orderNumber(o.number)} (${brl(o.amountCharged)})`,
-    paragraphs: [`${customerName(o) ?? "Um cliente"} comprou na sua loja${simulated ? " (pagamento de teste, não é dinheiro real)" : ""}.`],
+    paragraphs: [
+      `${customerName(o) ?? "Um cliente"} comprou na sua loja${simulated ? " (pagamento de teste, não é dinheiro real)" : ""}.`,
+      ...(agencyIssues.length
+        ? [`Falta você emitir: ${agencyIssues.map((i) => i.title).join("; ")}. Compre com o fornecedor e registre o localizador no pedido: o cliente recebe o voucher na hora.`]
+        : []),
+    ],
     items: items.map((i) => itemLine(i, brl(i.chargedAmount))),
     rows: [
       { label: "Total", value: brl(o.amountCharged) },
       { label: "Sua comissão", value: brl(o.affiliateCommission) },
+      ...(Number(o.agencyCostBrl) > 0 ? [{ label: "Custo devolvido no repasse", value: brl(o.agencyCostBrl) }] : []),
       ...(o.payoutDate ? [{ label: "Repasse previsto", value: fmtDate(o.payoutDate) }] : []),
     ],
-    cta: { label: "Ver no Painel do Afiliado", url: `${appUrl()}/afiliado/pedidos/${o.id}` },
+    cta: { label: agencyIssues.length ? "Emitir e registrar a reserva" : "Ver no Painel do Afiliado", url: `${appUrl()}/afiliado/pedidos/${o.id}` },
   };
   const { html, text } = renderEmail(PLATFORM_BRAND(), agencyContent);
   for (const to of await agencyRecipients(tx, store))
     await queueEmail(tx, { kind: "order.paid.agency", to, fromName: "Subrinho", subject: agencyContent.title, html, text, affiliateId: store.id, orderId: o.id, dedupeKey: `order-paid:${o.id}:agency:${to}` });
 
-  const { autoIssueEnabled, isManualIssue } = await import("@/server/bookings/service");
-  const toIssue = items.filter((i) => i.supplierStatus === "AWAITING_ISSUE" && (isManualIssue(i.supplierCode) || !autoIssueEnabled()));
+  const toIssue = awaiting.filter((i) => !isAgencyIssued(i.supplierCode) && (isManualIssue(i.supplierCode) || !autoIssueEnabled()));
   if (toIssue.length && !simulated)
     await sendToTeam(tx, "issue", "team.awaiting_issue", `order-paid:${o.id}:team`, {
       title: `Emitir: pedido ${orderNumber(o.number)} (${toIssue.length} ${toIssue.length > 1 ? "itens" : "item"})`,

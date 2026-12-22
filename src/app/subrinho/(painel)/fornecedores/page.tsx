@@ -19,7 +19,6 @@ export const maxDuration = 60;
 export const metadata = { title: "Fornecedores" };
 
 const FUTURE_HINT: Record<string, string> = {
-  CAR_RENTAL: "Locadoras com retirada e devolução, seguros inclusos",
   REMOTE_GUIDE: "Guia brasileiro acompanhando a viagem pelo WhatsApp",
   CRUISE: "Cabines e roteiros de cruzeiros marítimos",
   TRANSFER: "Aeroporto ↔ hotel, privativo ou compartilhado",

@@ -158,6 +158,18 @@ Exemplos no seed: `/loja/viagens-da-ana` (vermelho), `/loja/rota-brasil` (verde-
 `/loja/sol-e-mar` (amarelo + azul-marinho, fonte serifada, logo próprio, sem “tecnologia Subrinho”;
 login do painel: marina@solemar.com.br / afiliado123).
 
+### Orçamentos (propostas)
+
+A agência monta a viagem em `/loja/<slug>/orcamentos` (voo, hospedagem, experiências, seguro e carro), manda o link pelo
+WhatsApp e o cliente escolhe as opções e paga no checkout da loja. Item da loja tem o preço da Subrinho travado (a
+agência só muda a comissão dela). Voo, carro e o que mais estiver fora da loja são digitados e emitidos pela própria
+agência, que registra o localizador em Pedidos e recebe o custo de volta no repasse. Regras na seção 12 de
+`docs/regras-de-negocio.md`. As migrações `0010_quotes` e `0011_agency_issue` são aplicadas sozinhas no deploy.
+
+Voo pelo Google Flights: com `SERPAPI_API_KEY` (conta em serpapi.com; 250 buscas grátis por mês) a agência busca o voo,
+que vem preenchido com horários, logos e o preço do site da companhia. O cliente paga esse preço menos 3% (até
+R$ 5.000), 2,5% (até R$ 10.000) ou 2,2% (acima), e a comissão da agência é o que sobra depois do custo dela.
+
 ### Identidade visual
 
 - Uma cor de marca chapada (vermelho Subrinho `#E4113F`, ou a cor de cada agência) + cor escura + branco + cinza
@@ -319,6 +331,12 @@ recarregar). O saldo aparece em Painel Subrinho › Fornecedores, com aviso quan
 “Código para o suporte” sem citar o fornecedor (`src/server/suppliers/failure-code.ts`): `F403c Ray <id>` é esse
 desafio, com o Ray ID que a eSIMX usa para achar o evento e liberar a Wholesale API (`/api/api/v1/*`) para servidores.
 Outros códigos: `K401` chave recusada, `T` sem resposta, `N-…` conexão, `H…` resposta inesperada.
+
+## WhatsApp das agências (API oficial da Meta)
+
+Cada agência conecta o próprio número em **Painel da agência → WhatsApp → Configurações** colando token, ID do número, WABA ID e app secret; o Subrinho mostra a URL do webhook e o token de verificação para colar na Meta. Caixa de entrada em tempo real com todos os tipos de mídia, janela de 24 h com modelos, CRM (contatos, etiquetas, funil, campos, notas, equipes), respostas rápidas e atalhos, automações e sequências, disparos, horário de atendimento, descadastro e relatórios. Também: agente de IA com passagem para a equipe (`ANTHROPIC_API_KEY`), pesquisa de satisfação, ligações de voz pelo WhatsApp, coexistência com o app do celular, importação de contatos por CSV e junção de repetidos, e app instalável com notificações (`npx tsx scripts/vapid-keys.ts`). A equipe Subrinho vê só a saúde dos números em **Painel Subrinho → WhatsApp**.
+
+No plano Hobby, agende `GET /api/cron/whatsapp` (Bearer `CRON_SECRET`) a cada minuto num agendador externo. Para testar sem a Meta, há um simulador da Graph API com um celular de clientes falsos em `scripts/meta-sim`. Passo a passo completo em [docs/whatsapp.md](docs/whatsapp.md).
 
 ## Endereço de cada loja (subdomínio ou domínio próprio, sem /loja/<slug>)
 

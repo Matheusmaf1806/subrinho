@@ -15,7 +15,9 @@ export type UpcomingPayout = {
   periodEnd: string | null;
   orders: number;
   grossSales: string;
+  /** Total do repasse (comissão + custo dos itens que a agência emite). */
   amount: string;
+  agencyCost: string;
   date: string | null;
 };
 
@@ -53,6 +55,7 @@ export async function affiliatePayoutsOverview(tx: Tx, affiliateId: string) {
         orders: o.orders,
         grossSales: o.gross,
         amount: o.amount,
+        agencyCost: o.agencyCost,
         date: o.payoutDate,
       };
     }),
@@ -64,6 +67,7 @@ export async function affiliatePayoutsOverview(tx: Tx, affiliateId: string) {
       orders: p.ordersCount,
       grossSales: p.grossSales,
       amount: p.amount,
+      agencyCost: p.agencyCost,
       date: p.scheduledDate,
     })),
   ].sort((a, b) => (a.date ?? "9999").localeCompare(b.date ?? "9999"));

@@ -188,7 +188,11 @@ export default async function SubrinhoOrderDetailPage({ params }: { params: Prom
         <Stat label="Valor cobrado" value={<Fit>{brl(o.amountCharged)}</Fit>} tone="brand" hint={o.paymentMethod === "PIX" ? "Pix" : `Cartão ${o.installments}x`} />
         <Stat label="Custo R$" value={<Fit>{brl(o.totalCostBrl)}</Fit>} />
         <Stat label="Receita Subrinho" value={<Fit>{brl(o.subrinhoRevenue)}</Fit>} tone="dark" />
-        <Stat label="Comissão afiliado" value={<Fit>{brl(o.affiliateCommission)}</Fit>} />
+        <Stat
+          label="Comissão afiliado"
+          value={<Fit>{brl(o.affiliateCommission)}</Fit>}
+          hint={Number(o.agencyCostBrl) > 0 ? `+ ${brl(o.agencyCostBrl)} de itens que a agência emite` : undefined}
+        />
         <Stat label="Repasse" value={date(extras.payout?.scheduledDate ?? o.payoutDate)} hint={<PayoutStatusBadge status={extras.payout?.status ?? (o.status === "PAID" ? "OPEN" : null)} />} />
       </div>
 
@@ -245,6 +249,14 @@ export default async function SubrinhoOrderDetailPage({ params }: { params: Prom
               <DetailRow label="Comissão afiliado" strong>
                 {brl(o.affiliateCommission)}
               </DetailRow>
+              {Number(o.agencyCostBrl) > 0 && (
+                <>
+                  <DetailRow label="Custo devolvido à agência (ela emite)">{brl(o.agencyCostBrl)}</DetailRow>
+                  <DetailRow label="Total do repasse" strong>
+                    {brl(Number(o.affiliateCommission) + Number(o.agencyCostBrl))}
+                  </DetailRow>
+                </>
+              )}
             </dl>
           </CardBody>
         </Card>

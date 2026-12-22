@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache, type ReactNode } from "react";
-import { CalendarClock, CreditCard, Eye, MapPin, QrCode, ShoppingCart, TicketPercent, UserRound, Wallet } from "lucide-react";
-import { Badge, Card, CardBody, CardHeader, DetailRow, EmptyState, PageHeader, cn, statusTone } from "@/components/ui";
-import { brl, date, dateTime, ORDER_STATUS_LABEL, orderNumber, paxSummary, PAYOUT_STATUS_LABEL, pct } from "@/lib/format";
+import { CalendarClock, ClipboardCheck, CreditCard, Eye, MapPin, QrCode, ShoppingCart, TicketPercent, UserRound, Wallet } from "lucide-react";
+import { Alert, Badge, buttonClass, Card, CardBody, CardHeader, DetailRow, EmptyState, Field, Input, PageHeader, Textarea, cn, statusTone } from "@/components/ui";
+import { ActionForm, Modal, SubmitButton } from "@/components/ui-client";
+import { brl, date, dateTime, money, ORDER_STATUS_LABEL, orderNumber, paxSummary, PAYOUT_STATUS_LABEL, pct } from "@/lib/format";
 import { db } from "@/server/db";
 import type { PaxConfig, PersonData } from "@/server/db/schema";
 import { requireAffiliateUser } from "@/server/auth/session";
 import { getOrderForAffiliate, type AffiliateOrderItemView } from "@/server/orders/queries";
 import { CATEGORY_LABEL } from "@/server/suppliers/types";
 import { addressLine, bookingStatusLabel, isUuid, paymentLabel, VIEW_PAGE_LABEL, viewerLabel } from "../../../_lib/helpers";
+import { registerAgencyBookingAction } from "./actions";
 
 type Params = Promise<{ id: string }>;
 
@@ -30,6 +32,8 @@ export default async function AfiliadoPedidoDetalhePage({ params }: { params: Pa
   if (!o) notFound();
 
   const creator = o.cart.createdBy;
+  const toIssue = o.items.filter((i) => i.agency?.canRegister && !i.bookingRef);
+  const agencyCost = Number(o.totals.agencyCost);
   const payoutTone = o.payout.status === "PAID" ? "success" : o.payout.status === "SCHEDULED" ? "info" : o.payout.status === "CANCELLED" ? "danger" : "warning";
 
   return (
@@ -47,6 +51,12 @@ export default async function AfiliadoPedidoDetalhePage({ params }: { params: Pa
         subtitle={`Criado em ${dateTime(o.createdAt)}${o.paidAt ? ` · Pago em ${dateTime(o.paidAt)}` : ""}`}
       />
 
+      {toIssue.length > 0 && (
+        <Alert tone="warning" className="mb-6" title={toIssue.length === 1 ? "Falta você emitir 1 item" : `Faltam ${toIssue.length} itens para você emitir`}>
+          O cliente já pagou. Compre com o fornecedor e registre o localizador em cada item: o voucher é liberado para o cliente na hora.
+        </Alert>
+      )}
+
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="min-w-0 space-y-6 lg:col-span-2">
           {/* Itens */}
@@ -54,7 +64,7 @@ export default async function AfiliadoPedidoDetalhePage({ params }: { params: Pa
             <CardHeader title="Itens do pedido" subtitle={`${o.items.length} ${o.items.length === 1 ? "item" : "itens"} · valores pagos pelo cliente e a sua margem em cada um`} />
             <div className="divide-y divide-line">
               {o.items.map((it) => (
-                <OrderItem key={it.id} item={it} />
+                <OrderItem key={it.id} item={it} simulatedPayment={o.simulatedPayment} />
               ))}
             </div>
           </Card>
@@ -84,7 +94,7 @@ export default async function AfiliadoPedidoDetalhePage({ params }: { params: Pa
             ) : (
               <ul className="divide-y divide-line">
                 {o.travelers.map((t, i) => (
-                  <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 py-3 text-sm">
+                  <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-6 py-3 text-sm">
                     <span className="font-semibold text-ink">
                       {i + 1}. {t.name}
                     </span>
@@ -108,7 +118,7 @@ export default async function AfiliadoPedidoDetalhePage({ params }: { params: Pa
             ) : (
               <ul className="max-h-80 divide-y divide-line overflow-y-auto">
                 {o.cart.views.map((v, i) => (
-                  <li key={i} className="flex flex-wrap items-center justify-between gap-2 px-5 py-2.5 text-sm">
+                  <li key={i} className="flex flex-wrap items-center justify-between gap-2 px-6 py-2.5 text-sm">
                     <span className="tabular text-ink">{dateTime(v.viewedAt)}</span>
                     <span className="flex items-center gap-2">
                       <Badge>{VIEW_PAGE_LABEL[v.page] ?? v.page}</Badge>
@@ -118,7 +128,7 @@ export default async function AfiliadoPedidoDetalhePage({ params }: { params: Pa
                 ))}
               </ul>
             )}
-            {o.cart.views.length >= 100 && <p className="border-t border-line px-5 py-2 text-xs text-muted">Mostrando os 100 acessos mais recentes.</p>}
+            {o.cart.views.length >= 100 && <p className="border-t border-line px-6 py-2 text-xs text-muted">Mostrando os 100 acessos mais recentes.</p>}
           </Card>
         </div>
 
@@ -139,6 +149,14 @@ export default async function AfiliadoPedidoDetalhePage({ params }: { params: Pa
                 <span className="text-sm font-semibold text-emerald-800">Sua comissão</span>
                 <span className="text-xl font-semibold tabular text-emerald-700">{brl(o.totals.commission)}</span>
               </div>
+              {agencyCost > 0 && (
+                <dl className="mt-3">
+                  <DetailRow label="Custo dos itens que você emite">{brl(o.totals.agencyCost)}</DetailRow>
+                  <DetailRow label="Total no seu repasse" strong>
+                    {brl(Number(o.totals.commission) + agencyCost)}
+                  </DetailRow>
+                </dl>
+              )}
             </CardBody>
           </Card>
 
@@ -162,7 +180,7 @@ export default async function AfiliadoPedidoDetalhePage({ params }: { params: Pa
           </Card>
 
           <Card>
-            <CardHeader title="Repasse da comissão" />
+            <CardHeader title="Repasse" />
             <CardBody>
               {o.payout.status ? (
                 <dl>
@@ -230,7 +248,7 @@ export default async function AfiliadoPedidoDetalhePage({ params }: { params: Pa
                 {o.payout.date && (
                   <TimelineItem
                     icon={<Wallet className="h-3.5 w-3.5" aria-hidden />}
-                    title={o.payout.status === "PAID" ? "Comissão repassada" : "Repasse previsto"}
+                    title={o.payout.status === "PAID" ? "Repasse pago" : "Repasse previsto"}
                     when={o.payout.paidAt ? dateTime(o.payout.paidAt) : date(o.payout.date)}
                     done={o.payout.status === "PAID"}
                   />
@@ -244,14 +262,14 @@ export default async function AfiliadoPedidoDetalhePage({ params }: { params: Pa
   );
 }
 
-function OrderItem({ item: it }: { item: AffiliateOrderItemView }) {
+function OrderItem({ item: it, simulatedPayment }: { item: AffiliateOrderItemView; simulatedPayment: boolean }) {
   const qty = it.lines.length
     ? it.lines.map((l) => `${l.quantity}× ${l.label}`).join(" · ")
     : paxSummary(it.pax as Partial<PaxConfig> | null);
-  const booking = bookingStatusLabel(it.bookingStatus);
+  const booking = it.agency?.canRegister && !it.bookingRef ? { label: "Você emite", tone: "warning" as const } : bookingStatusLabel(it.bookingStatus);
   const discount = Number(it.affiliateDiscount);
   return (
-    <article className="px-5 py-4">
+    <article className="px-6 py-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-wide text-brand-ink">{CATEGORY_LABEL[it.category as keyof typeof CATEGORY_LABEL] ?? it.category}</p>
@@ -272,7 +290,7 @@ function OrderItem({ item: it }: { item: AffiliateOrderItemView }) {
           </p>
           {qty && <p className="mt-1 text-sm text-ink">{qty}</p>}
         </div>
-        <div className="text-right">
+        <div className="max-sm:w-full sm:text-right">
           <Badge tone={booking.tone}>{booking.label}</Badge>
           {it.bookingRef && <p className="mt-1 text-xs text-muted">Localizador: <span className="font-semibold text-ink">{it.bookingRef}</span></p>}
         </div>
@@ -285,7 +303,7 @@ function OrderItem({ item: it }: { item: AffiliateOrderItemView }) {
           value={pct(it.affiliateMarginPct)}
           extra={
             it.affiliateMarginSource === "OVERRIDE" ? (
-              <Badge tone="warning">alterada no checkout</Badge>
+              <Badge tone="warning">alterada por você</Badge>
             ) : it.affiliateMarginSource === "FALLBACK" ? (
               <Badge>padrão da plataforma</Badge>
             ) : null
@@ -295,13 +313,67 @@ function OrderItem({ item: it }: { item: AffiliateOrderItemView }) {
         <Metric label="Margem efetiva" value={pct(it.effectiveAffiliateMarginPct)} />
         <Metric label="Comissão" value={brl(it.commission)} highlight />
       </dl>
+
+      {it.agency && <AgencyIssue item={it} agency={it.agency} simulatedPayment={simulatedPayment} />}
     </article>
+  );
+}
+
+/** Item fora da loja: a agência compra direto com o fornecedor e registra o localizador aqui. */
+function AgencyIssue({ item: it, agency: a, simulatedPayment }: { item: AffiliateOrderItemView; agency: NonNullable<AffiliateOrderItemView["agency"]>; simulatedPayment: boolean }) {
+  const done = !!it.bookingRef;
+  const cost = a.currency === "BRL" ? brl(a.costBrl) : `${money(a.cost, a.currency as "USD")} (${brl(a.costBrl)})`;
+  return (
+    <div className={cn("mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-2xl px-4 py-3.5", done ? "bg-surface/70" : "bg-amber-50")}>
+      <div className="min-w-0 flex-1 basis-64 text-sm">
+        <p className="font-semibold text-ink">{done ? "Reserva registrada pela sua agência" : "Este item é emitido pela sua agência"}</p>
+        <p className="mt-0.5 text-muted">
+          Custo que você informou: <span className="font-semibold tabular text-ink">{cost}</span>. Ele volta no seu repasse, junto com a comissão.
+        </p>
+        {a.internalNote && (
+          <p className="mt-0.5 text-muted">
+            Anotação{a.quoteNumber ? ` do orçamento ${a.quoteNumber}` : ""}: <span className="text-ink">{a.internalNote}</span>
+          </p>
+        )}
+        {a.note && <p className="mt-0.5 text-muted">Observação: {a.note}</p>}
+        {simulatedPayment && !a.canRegister && <p className="mt-0.5 font-semibold text-amber-900">Pagamento de teste: não é dinheiro real, não compre nada.</p>}
+      </div>
+      {a.canRegister && (
+        <Modal
+          key={it.bookingRef ?? "novo"} // registrou: fecha a janela, o cartão já mostra o resultado
+          title={done ? "Corrigir localizador" : "Registrar reserva"}
+          triggerClassName={buttonClass(done ? "outline" : "primary", "sm")}
+          trigger={
+            <>
+              <ClipboardCheck className="h-4 w-4" aria-hidden /> {done ? "Corrigir localizador" : "Registrar reserva"}
+            </>
+          }
+        >
+          <ActionForm action={registerAgencyBookingAction} className="space-y-4">
+            <input type="hidden" name="itemId" value={it.id} />
+            {done && <input type="hidden" name="correct" value="1" />}
+            <p className="text-sm text-muted">
+              <strong className="text-ink">{it.title}</strong>
+              {it.serviceDate && ` · ${date(it.serviceDate)}${it.serviceEndDate ? ` a ${date(it.serviceEndDate)}` : ""}`}.{" "}
+              {done ? "O voucher do cliente passa a mostrar o novo localizador." : "Confira os nomes em “Viajantes” antes de comprar. Ao registrar, o cliente recebe o voucher com este localizador."}
+            </p>
+            <Field label="Localizador da reserva">
+              <Input name="bookingRef" required maxLength={60} autoComplete="off" defaultValue={it.bookingRef ?? ""} placeholder="Ex.: ABC123" />
+            </Field>
+            <Field label="Observação" hint="Opcional. Só a sua agência e a Subrinho veem.">
+              <Textarea name="note" rows={2} maxLength={500} defaultValue={a.note ?? ""} />
+            </Field>
+            <SubmitButton pendingText="Registrando…">{done ? "Salvar localizador" : "Registrar e liberar o voucher"}</SubmitButton>
+          </ActionForm>
+        </Modal>
+      )}
+    </div>
   );
 }
 
 function Metric({ label, value, extra, highlight }: { label: string; value: ReactNode; extra?: ReactNode; highlight?: boolean }) {
   return (
-    <div className={cn("rounded-xl px-3 py-2", highlight ? "bg-emerald-50" : "bg-surface/70")}>
+    <div className={cn("rounded-xl px-3 py-2", highlight ? "bg-emerald-50 max-sm:col-span-2" : "bg-surface/70")}>
       <dt className={cn("text-[11px] font-semibold uppercase tracking-wide", highlight ? "text-emerald-800" : "text-muted")}>{label}</dt>
       <dd className={cn("mt-0.5 text-sm font-semibold tabular", highlight ? "text-emerald-700" : "text-ink")}>{value}</dd>
       {extra && <dd className="mt-1">{extra}</dd>}

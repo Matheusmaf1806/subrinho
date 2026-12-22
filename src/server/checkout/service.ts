@@ -10,7 +10,8 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Tx } from "@/server/db";
 import { carts, cartItems, coupons, customers, orderEvents, orderItems, orders, type PaymentMethod, type PersonData } from "@/server/db/schema";
 import { CartError, loadCartView, priceCartById, sweepExpiredItems, type Cart } from "@/server/cart/service";
-import { money } from "@/server/pricing/money";
+import { money, sum } from "@/server/pricing/money";
+import { isManualSupplier } from "@/server/suppliers/manual/adapter";
 import { getSettings } from "@/server/settings";
 import { getAdapter } from "@/server/suppliers/registry";
 import { SupplierError, SupplierIntegrationError } from "@/server/suppliers/types";
@@ -21,6 +22,7 @@ import { hashPassword } from "@/server/auth/password";
 import { randomToken } from "@/lib/random";
 import { describeCoupon } from "@/server/coupons/engine";
 import { getCurrentFx } from "@/server/fx";
+import { markQuotePaid } from "@/server/quotes/paid";
 import { needsControlledIssue } from "@/server/bookings/service";
 
 export class CheckoutError extends Error {}
@@ -69,7 +71,7 @@ async function revalidateItems(tx: Tx, cart: Cart) {
         startDate: it.serviceDate ?? undefined,
         endDate: it.serviceEndDate ?? undefined,
         pax: it.pax,
-      });
+      }, { tx });
     } catch (e) {
       // Fornecedor fora do ar / erro técnico: NÃO remove o item — só não deixa pagar agora.
       if (e instanceof SupplierIntegrationError) {
@@ -84,7 +86,9 @@ async function revalidateItems(tx: Tx, cart: Cart) {
       changed.push(it.title);
       continue;
     }
-    const details = { ...q.details, paxRules: q.paxRules };
+    // item de orçamento: continua ligado à proposta e com as pessoas travadas
+    const quoteItemId = (it.details as { quoteItemId?: string }).quoteItemId;
+    const details = { ...q.details, ...(quoteItemId ? { quoteItemId, paxRules: [] } : { paxRules: q.paxRules }) };
     const priceChanged =
       linesSignature(q.lines) !== linesSignature(it.lines) ||
       q.currency !== it.costCurrency ||
@@ -175,6 +179,7 @@ export async function placeOrder(tx: Tx, input: PlaceOrderInput) {
       limitedByMargin: r!.limitedByMargin,
     }));
 
+  const itemSupplier = new Map(priced.items.map((i) => [i.id, i.supplierCode]));
   const [order] = await tx
     .insert(orders)
     .values({
@@ -211,6 +216,7 @@ export async function placeOrder(tx: Tx, input: PlaceOrderInput) {
       amountCharged: money(amountCharged),
       subrinhoRevenue: money(t.subrinhoRevenue),
       affiliateCommission: money(t.affiliateCommission),
+      agencyCostBrl: money(sum(priced.cart.items.filter((p) => isManualSupplier(itemSupplier.get(p.id) ?? "")).map((p) => p.final.costBrl))),
       fxSnapshot: ctxFx as never,
       couponsSnapshot,
       paymentProvider: provider.name,
@@ -332,6 +338,7 @@ export async function markOrderPaid(tx: Tx, orderId: string, p: { paidAt: Date; 
     await tx.insert(orderEvents).values({ orderId, type: "PAID_AFTER_CANCEL", data: { note: "Pagamento recebido após o pedido ter sido substituído, verificar estorno" } });
 
   await tx.update(carts).set({ status: "CONVERTED", convertedOrderId: orderId, convertedAt: p.paidAt }).where(eq(carts.id, order.cartId));
+  await markQuotePaid(tx, { cartId: order.cartId, orderId, paidAt: p.paidAt });
 
   const couponIds = (order.couponsSnapshot as { id: string }[]).map((c) => c.id);
   if (couponIds.length) await tx.update(coupons).set({ redemptions: sql`${coupons.redemptions} + 1` }).where(inArray(coupons.id, couponIds));

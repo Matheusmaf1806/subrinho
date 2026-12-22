@@ -111,6 +111,6 @@ export function storeBrand(store: Store, base = `/loja/${store.slug}`) {
     heroImage: store.heroImageUrl || photo("heroWoman", 900, 1200),
     tagline: noEmDash(store.tagline?.trim()) || DEFAULT_TAGLINE,
     instagram: store.instagram?.replace(/^@/, "").trim() || null,
-    favicon: store.faviconUrl || `${base}/icone`,
+    favicon: store.faviconUrl || `${base}/icone?v=${store.brandColor.slice(1)}` /* a cor no link: trocou a cor, o navegador busca o ícone novo */,
   };
 }

@@ -172,3 +172,60 @@ function hotelForStore(h: HotelContent): HotelContent {
     issues: h.issues.map((i) => ({ ...i, text: stripSupplierMentions(i.text) })).filter((i) => i.text),
   };
 }
+
+// ───────── Conteúdo para o orçamento ─────────
+
+/** O que o cliente lê sobre um hotel, casa ou passeio dentro do orçamento (sem preço e sem fornecedor). */
+export type ProductStory = {
+  photos: { url: string; tag: string | null }[];
+  about: { title: string | null; text: string }[];
+  amenities: string[];
+  highlights: string[];
+  nearby: { name: string; distance: string | null }[];
+  policies: { title: string; items: string[] }[];
+  map: { lat: number; lng: number } | null;
+};
+
+const STORY_TTL = 12 * 3_600_000;
+const STORY_RETRY = 10 * 60_000;
+const stories = new Map<string, { until: number; story: Promise<ProductStory | null> }>();
+
+/**
+ * Fotos e textos do produto, guardados por 12 h: o link do orçamento é aberto muitas vezes e o conteúdo quase não muda.
+ * Nunca lança erro nem segura a página: fornecedor lento ou fora do ar = null (o orçamento aparece sem o extra).
+ */
+export function productStory(supplierCode: string, productId: string, params: SearchParams, waitMs = 9000): Promise<ProductStory | null> {
+  const key = `${supplierCode}:${productId}`;
+  const now = Date.now();
+  let hit = stories.get(key);
+  if (!hit || hit.until < now) {
+    if (stories.size > 400) stories.delete(stories.keys().next().value!);
+    const entry = { until: now + STORY_TTL, story: Promise.resolve<ProductStory | null>(null) };
+    entry.story = (async () => storyOf(await getAdapter(supplierCode).getProduct(productId, params)))()
+      .catch(() => null)
+      .then((s) => {
+        if (!s) entry.until = Date.now() + STORY_RETRY;
+        return s;
+      });
+    stories.set(key, (hit = entry));
+  }
+  let timer: ReturnType<typeof setTimeout>;
+  const late = new Promise<null>((done) => (timer = setTimeout(() => done(null), waitMs)));
+  return Promise.race([hit.story, late]).finally(() => clearTimeout(timer));
+}
+
+function storyOf(d: ProductDetail | null): ProductStory | null {
+  if (!d) return null;
+  const h = d.hotel ? hotelForStore(d.hotel) : null;
+  const photos = h?.photos.length ? h.photos.map((p) => ({ url: p.url, tag: p.tag })) : mediaUrls(d.gallery ?? []).map((url) => ({ url, tag: null }));
+  const text = stripSupplierMentions(d.description);
+  return {
+    photos: photos.slice(0, 40),
+    about: (h?.about.length ? h.about : text.split(/\n{2,}/).map((t) => ({ title: null, text: t.trim() }))).filter((a) => a.text).slice(0, 8),
+    amenities: [...new Set([...(h?.amenities.flatMap((g) => g.items) ?? []), ...(h?.roomAmenities ?? [])])].slice(0, 60),
+    highlights: stripSupplierMentionsList(d.highlights).map((x) => noEmDash(x)).slice(0, 12),
+    nearby: (h?.nearby ?? []).map((n) => ({ name: n.name, distance: n.distance })).slice(0, 10),
+    policies: (h?.policies ?? []).slice(0, 6),
+    map: h?.coordinates ?? null,
+  };
+}

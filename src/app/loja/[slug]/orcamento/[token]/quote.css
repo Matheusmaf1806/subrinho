@@ -1,0 +1,468 @@
+/* Página do orçamento: movimento da régua e do avião (só enfeite: sem animação, tudo continua visível). */
+@keyframes ribbon-grow {
+  from {
+    clip-path: inset(0 100% 0 0 round 0.65rem);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 0.65rem);
+  }
+}
+@keyframes fly-arc {
+  from {
+    offset-distance: 0%;
+  }
+}
+/* total que acabou de mudar */
+@keyframes tick {
+  from {
+    opacity: 0;
+    transform: translateY(0.35em);
+  }
+}
+.tick {
+  animation: tick 0.35s cubic-bezier(0.2, 0.75, 0.2, 1);
+}
+.ribbon-bar {
+  animation: ribbon-grow 0.7s cubic-bezier(0.2, 0.75, 0.2, 1) var(--d, 0ms) backwards;
+}
+.fly {
+  offset-path: path("M6 40 Q100 -22 194 40");
+  offset-distance: 50%;
+  offset-rotate: auto;
+  animation: fly-arc 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+@supports (animation-timeline: view()) {
+  .fly {
+    animation: fly-arc linear both;
+    animation-timeline: view();
+    animation-range: entry 20% cover 45%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tick,
+  .ribbon-bar,
+  .fly {
+    animation: none;
+  }
+}
+/* o cliente está na viagem dele: o menu de vitrine da loja sai de cena (a marca, a conta e o carrinho ficam) */
+body:has([data-quote]) .store-header nav:not([aria-label="Partes da viagem"]) {
+  display: none;
+}
+@media (min-width: 1024px) {
+  /* conta e carrinho viram ícone (o nome segue para leitor de tela): o lugar é das partes da viagem */
+  body:has([data-quote]) .store-header :is(a, button) > :is(.lg\:max-xl\:sr-only, .hidden.sm\:inline) {
+    position: absolute;
+    display: inline;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+/* tela grande: o topo acompanha a largura do orçamento */
+body:has([data-quote]) .store-header > div:last-of-type,
+body:has([data-quote]) .store-header > div > div {
+  max-width: 110rem;
+}
+.trip-top {
+  animation: trip-top 0.5s ease-out;
+}
+@keyframes trip-top {
+  from {
+    opacity: 0;
+  }
+}
+.trip-total {
+  transition: opacity 0.35s;
+}
+.trip-total[data-off] {
+  opacity: 0;
+}
+
+/* ───────── Abertura: persiana, travessia da janela e globo ───────── */
+.opening {
+  --stage: calc(100svh - var(--store-top, 72px));
+  height: calc(var(--stage) + 120svh);
+}
+.opening-stage {
+  position: sticky;
+  top: var(--store-top, 72px);
+  height: var(--stage);
+  min-height: 520px;
+}
+.opening-view {
+  transform: scale(calc(1.12 - 0.08 * var(--title, 0))) translate(calc(var(--lx, 0) * -2.5%), calc(var(--ly, 0) * -2.5%));
+  transition: transform 0.25s ease-out;
+}
+.opening-title {
+  opacity: var(--title, 0);
+  transform: translateY(calc((1 - var(--title, 0)) * 3rem));
+}
+.opening-cabin {
+  opacity: var(--wall, 1);
+}
+.opening-wall {
+  transform: scale(var(--zoom, 1));
+  will-change: transform;
+}
+.opening-say {
+  opacity: var(--say, 1);
+}
+/* a janela tem 33% da altura em largura e metade da altura do desenho: acompanha o recorte "slice" */
+.opening-pane {
+  height: max(50%, 31.25vw);
+  aspect-ratio: 330 / 500;
+}
+.opening[data-inside] .opening-cabin {
+  pointer-events: none;
+}
+.opening[data-inside] .opening-cabin button {
+  visibility: hidden;
+}
+/* cabine à noite; a persiana sobe e a luz entra */
+.shade {
+  transform: translateY(-560px);
+  transition: transform 0.9s cubic-bezier(0.5, 0, 0.15, 1);
+  animation: shade-up 1.5s cubic-bezier(0.6, 0, 0.15, 1) 0.9s backwards;
+}
+.shade[data-side] {
+  animation-delay: 1.25s;
+}
+.shade[data-closed] {
+  transform: none;
+}
+.opening-wall::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #14161c;
+  mix-blend-mode: multiply;
+  opacity: 0;
+  animation: cabin-dark 1.6s ease-out 1s backwards;
+}
+.cabin-text {
+  color: var(--color-ink);
+  animation: cabin-text 1.2s ease-out 1.1s backwards;
+}
+.cue {
+  animation: cue 1.8s ease-in-out infinite;
+}
+@keyframes shade-up {
+  from {
+    transform: none;
+  }
+}
+@keyframes cabin-dark {
+  from {
+    opacity: 0.82;
+  }
+}
+@keyframes cabin-text {
+  from {
+    color: #fff;
+  }
+}
+@keyframes cue {
+  50% {
+    transform: translateY(5px);
+  }
+}
+.globe {
+  height: calc(100svh - var(--store-top, 72px) + 150svh);
+}
+.globe-stage {
+  position: sticky;
+  top: var(--store-top, 72px);
+  height: calc(100svh - var(--store-top, 72px));
+  min-height: 520px;
+}
+.globe-going,
+.globe-there {
+  transition:
+    opacity 0.4s,
+    transform 0.6s cubic-bezier(0.2, 0.75, 0.2, 1);
+}
+.globe-there,
+.globe[data-arrived] .globe-going {
+  opacity: 0;
+  transform: translateY(0.3em);
+}
+.globe[data-arrived] .globe-there {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .opening,
+  .globe {
+    height: auto;
+  }
+  .opening-cabin {
+    display: none;
+  }
+  .opening-title {
+    opacity: 1;
+    transform: none;
+  }
+  .opening-view {
+    transform: none;
+  }
+  .opening-stage,
+  .globe-stage {
+    position: relative;
+    top: 0;
+  }
+  .shade,
+  .cue,
+  .cabin-text,
+  .opening-wall::after {
+    animation: none;
+  }
+}
+
+/* ───────── Recado, painéis, hotéis, dias e fechamento ───────── */
+@supports (animation-timeline: view()) {
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .letter span {
+      animation: letter linear both;
+      animation-timeline: view();
+      animation-range: cover 18% cover 42%;
+    }
+  }
+}
+@keyframes letter {
+  from {
+    opacity: 0.14;
+  }
+}
+@media (min-width: 1024px) and (hover: hover) {
+  .cover-tile {
+    transition: flex-grow 0.7s cubic-bezier(0.2, 0.75, 0.2, 1);
+  }
+  .cover-tile:is(:hover, :focus-within) {
+    flex-grow: 2.4;
+  }
+}
+.stage-in {
+  animation: stage-in 0.7s cubic-bezier(0.2, 0.75, 0.2, 1);
+}
+@keyframes stage-in {
+  from {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+}
+.film-rail {
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 1rem;
+}
+.film-day {
+  height: min(66svh, 34rem);
+  scroll-snap-align: start;
+}
+.sky-night {
+  background:
+    radial-gradient(circle at 22% 30%, #fff 0 1.5px, transparent 2px),
+    radial-gradient(circle at 70% 18%, #fff 0 1px, transparent 1.6px),
+    radial-gradient(circle at 48% 44%, #fff 0 1px, transparent 1.6px),
+    radial-gradient(circle at 86% 40%, #fff 0 1.5px, transparent 2px),
+    radial-gradient(circle at 60% 58%, #ffffffb0 0 1px, transparent 1.6px),
+    linear-gradient(#0a1130, #24356f 70%, #4a5c9c);
+}
+.sky-dawn {
+  background: linear-gradient(#9cc7ee, #f6d9c2 65%, #ffb98a);
+}
+.sky-noon {
+  background: linear-gradient(#7cc4f4, #cdeafc);
+}
+.sky-dusk {
+  background: linear-gradient(#f3b27a, #f7d6b4 60%, #fbe9d5);
+}
+.film-sun {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 11rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #ffd84a;
+  box-shadow:
+    0 0 0 1.6rem #ffd84a40,
+    0 0 0 3.6rem #ffd84a24;
+  transform: translate(-50%, -50%);
+}
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  .film {
+    height: calc(100svh - var(--store-top, 72px) + var(--film, 0px));
+  }
+  .film-stage {
+    position: sticky;
+    top: var(--store-top, 72px);
+    height: calc(100svh - var(--store-top, 72px));
+    min-height: 620px;
+    overflow: hidden;
+    padding-block: 3.5rem 2rem;
+  }
+  .film-rail {
+    overflow: visible;
+    transform: translateX(calc(var(--run, 0) * var(--film, 0px) * -1));
+  }
+  .film-day {
+    height: 100%;
+  }
+}
+/* a persiana do fechamento sobe quando a pessoa chega ao fim */
+.closing-window .shade {
+  animation: none;
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .closing-window {
+      view-timeline: --closing block;
+    }
+    .closing-window .shade {
+      animation: shade-up linear both;
+      animation-timeline: --closing;
+      animation-range: cover 25% cover 50%;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage-in {
+    animation: none;
+  }
+}
+.pay-bar {
+  transition: transform 0.45s cubic-bezier(0.2, 0.75, 0.2, 1);
+}
+.pay-bar[data-off] {
+  transform: translateY(110%);
+}
+
+/* ───────── Computador com tela baixa (notebook): tudo de cada parte cabe sem rolar ───────── */
+@media (min-width: 1024px) and (max-height: 820px) {
+  .chapter-title,
+  .film h2 {
+    font-size: 3.25rem;
+  }
+  .stay-head {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+  }
+  .stay-title {
+    display: contents;
+  }
+  .stay-title h2 {
+    font-size: 2.75rem;
+  }
+  .stay-title button {
+    order: 2;
+    flex-shrink: 0;
+    margin: 0;
+  }
+  .stay-title:only-child {
+    display: block;
+  }
+  .stay-extra {
+    display: none;
+  }
+  .stay-tabs {
+    flex: 1;
+    min-width: 0;
+    margin-bottom: 0;
+  }
+  .stay-tabs > button {
+    display: block;
+    padding-block: 0.5rem;
+  }
+  .stay-tabs > button > span:first-child {
+    -webkit-line-clamp: 1;
+  }
+  .stay-scene {
+    min-height: max(430px, calc(100svh - var(--store-top, 72px) - 8.5rem));
+  }
+  .stay-scene h3 {
+    font-size: 3.5rem;
+  }
+  .stay-panel {
+    margin: 0.75rem;
+    padding: 1.25rem 1.5rem;
+  }
+  .stay-panel > p:first-child {
+    margin-bottom: 0.75rem;
+    font-size: 1.75rem;
+  }
+  .stay-panel dl {
+    row-gap: 0.4rem;
+    font-size: 0.875rem;
+  }
+  .stay-panel ul {
+    margin-top: 0.75rem;
+    row-gap: 0.35rem;
+    font-size: 0.875rem;
+  }
+  .stay-panel ul + p {
+    margin-top: 0.75rem;
+    font-size: 0.8125rem;
+  }
+  /* as fotos continuam a um toque, no botão "1 de 8" */
+  .stay-inside {
+    display: none;
+  }
+  /* foto de carro e seguro é só clima: o preço e o botão vêm primeiro */
+  .plain-photo {
+    display: none;
+  }
+}
+@media (min-width: 1024px) and (max-height: 820px) and (prefers-reduced-motion: no-preference) {
+  .film-stage {
+    min-height: 30rem;
+    padding-block: 1.75rem 1.25rem;
+  }
+}
+
+/* ───────── Papel: na impressão só a versão A4 (paper.tsx) aparece ───────── */
+.paper {
+  display: none;
+}
+@media print {
+  body:has(.paper) :is(.store-header, footer, [role="dialog"], [role="presentation"]:not(.paper *)),
+  main[data-quote] > :not(.paper) {
+    display: none !important;
+  }
+  main[data-quote] {
+    padding: 0;
+  }
+  .paper {
+    display: block;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  /* um fio menor que a folha: arredondamento não pode abrir uma página em branco */
+  .paper-cover {
+    height: 296.9mm;
+    break-after: page;
+  }
+  .paper * {
+    animation: none !important;
+  }
+  .paper-keep {
+    break-inside: avoid;
+  }
+  .paper-sheets {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+  }
+  .paper-sheets > :is(thead, tfoot) td {
+    height: 13mm;
+  }
+  .paper-sheets > tbody > tr > td {
+    padding-inline: 14mm;
+  }
+}

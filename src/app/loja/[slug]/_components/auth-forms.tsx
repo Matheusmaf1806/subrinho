@@ -19,7 +19,7 @@ export function CustomerAuth({ login, register, agency, next, initial = "login",
     <div>
       <div className="no-scrollbar mb-6 flex gap-1 overflow-x-auto rounded-full bg-surface p-1">
         {tabs.map((t) => (
-          <button key={t.k} type="button" onClick={() => setTab(t.k)} className={cn("h-10 flex-1 whitespace-nowrap rounded-full px-4 text-[14px] font-semibold transition", tab === t.k ? "bg-ink text-white" : "text-muted hover:text-ink")}>
+          <button key={t.k} type="button" onClick={() => setTab(t.k)} className={cn("h-10 flex-1 whitespace-nowrap rounded-full px-4 text-[14px] font-semibold transition max-sm:px-2.5 max-sm:text-[13px]", tab === t.k ? "bg-ink text-white" : "text-muted hover:text-ink")}>
             {t.l}
           </button>
         ))}

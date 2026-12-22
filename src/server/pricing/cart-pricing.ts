@@ -2,7 +2,7 @@ import type { Category, Currency } from "@/server/db/schema";
 import { computeCoupon, type CouponDef, type CouponResult } from "@/server/coupons/engine";
 import { applyDiscounts, installmentPlan, priceItem, subrinhoPctForFloor, type CostLine, type FinalItemPricing, type ItemPricing, type InstallmentPlan } from "./engine";
 import type { MarginBook, ResolvedMargin } from "./margins";
-import { Decimal, d, maxD, minD, sum, ZERO } from "./money";
+import { Decimal, d, maxD, minD, sum, ZERO, type DecimalInput } from "./money";
 
 export type FxTable = Partial<Record<Currency, { rate: string; source: string; fetchedAt: string }>>;
 
@@ -130,10 +130,38 @@ function priceWithFloor(
   };
 }
 
+/**
+ * Margem da agência (pontos percentuais, 4 casas) que leva o PIX do item ao preço-alvo, sem passar dele.
+ * Usada no voo cotado pelo preço da companhia: o custo é o que a agência paga, o preço é a regra.
+ * LOW: o custo é alto demais (mesmo com 0% o PIX passa do alvo). HIGH: a margem bateu no máximo da plataforma.
+ */
+export function affiliatePctForPix(
+  ctx: PricingContext,
+  target: PricingTarget,
+  costCurrency: Currency,
+  lines: CostLine[],
+  pix: DecimalInput,
+  maxPct: DecimalInput,
+): { pct: Decimal; pix: Decimal; limit: "LOW" | "HIGH" | null } {
+  const goal = d(pix);
+  const max = d(maxPct);
+  const { subrinhoMargin } = resolveItemMargins(ctx, target);
+  const at = (pct: Decimal) => priceWithFloor(ctx, { costCurrency, lines }, subrinhoMargin, pct).base.netAffiliate;
+  const zero = at(ZERO);
+  if (zero.gte(goal)) return { pct: ZERO, pix: zero, limit: zero.gt(goal) ? "LOW" : null };
+  if (at(max).lte(goal)) return { pct: max, pix: at(max), limit: at(max).lt(goal) ? "HIGH" : null };
+  // PIX = NET Subrinho / (1 − ma)  →  ma = 1 − NET Subrinho / PIX; depois acerta os centavos
+  const step = new Decimal("0.0001");
+  let pct = new Decimal(1).minus(zero.div(goal)).times(100).toDecimalPlaces(4, Decimal.ROUND_DOWN);
+  for (let i = 0; i < 500 && at(pct).gt(goal); i++) pct = pct.minus(step);
+  for (let i = 0; i < 500 && at(pct.plus(step)).lte(goal); i++) pct = pct.plus(step);
+  return { pct, pix: at(pct), limit: null };
+}
+
 /** Preço de vitrine (listagem/detalhe) de um produto para a loja do afiliado. */
 export function quoteDisplayPrice(
   ctx: PricingContext,
-  target: PricingTarget,
+  target: PricingTarget & { affiliateMarginOverridePct?: string | null },
   costCurrency: Currency,
   lines: CostLine[],
   minSellPrice?: MinSellPrice | null,

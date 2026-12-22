@@ -5,6 +5,7 @@ import { ActionForm, Modal, SubmitButton } from "@/components/ui-client";
 import type { orderItems } from "@/server/db/schema";
 import { BOOKING_STATUS_LABEL } from "@/server/bookings/service";
 import { dateTime, money } from "@/lib/format";
+import { isManualSupplier } from "@/server/suppliers/manual/adapter";
 import { supplierName } from "../../../_lib/rules";
 import { cancelBookingAction, issueBookingAction, refreshBookingAction, registerManualBookingAction } from "./actions";
 
@@ -46,6 +47,8 @@ export function SupplierBookingPanel({
   const canRefresh = live && canAct && !manualIssue && (!!i.supplierBookingRef || (!!str("reference") && s !== "AWAITING_ISSUE"));
   const canCancel = live && canAct && !manualIssue && !!i.supplierBookingRef && (s === "CONFIRMED" || s === "PENDING");
   const det = (i.details ?? {}) as { cancellation?: string; notes?: string[]; nonRefundable?: boolean };
+  const fromQuote = isManualSupplier(i.supplierCode);
+  const quoted = (i.details ?? {}) as { quoteNumber?: number; internalNote?: string | null };
   const voucher = p.voucher as { voucherUrl?: string | null; emergencyPhone?: string | null } | undefined;
   const cancellation = p.cancellation as { at?: string; by?: string | null; penalty?: { amount: string; currency: string } | null } | undefined;
   return (
@@ -53,7 +56,7 @@ export function SupplierBookingPanel({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1 text-sm">
           <p className="flex flex-wrap items-center gap-2 font-semibold text-ink">
-            <Building2 className="h-4 w-4 text-muted" aria-hidden /> Reserva no fornecedor
+            <Building2 className="h-4 w-4 text-muted" aria-hidden /> {fromQuote ? "Item fora da loja: a agência emite" : "Reserva no fornecedor"}
             <Badge tone={tone(s)}>{s ? (BOOKING_STATUS_LABEL[s] ?? s) : live ? "Aguardando pagamento" : "-"}</Badge>
             {!live && <Badge tone="neutral">Catálogo simulado</Badge>}
           </p>
@@ -88,7 +91,15 @@ export function SupplierBookingPanel({
             </p>
           )}
           {str("manualNote") && <p className="text-muted">Observação: {str("manualNote")}</p>}
-          {manualIssue && (
+          {fromQuote && quoted.internalNote && (
+            <p className="rounded-xl bg-amber-50 px-3 py-2 text-amber-950">
+              Anotação da agência ({quoted.quoteNumber ? `orçamento ${quoted.quoteNumber}` : "orçamento"}): {quoted.internalNote}
+            </p>
+          )}
+          {fromQuote && (
+            <p className="text-xs text-muted">A agência compra direto com o fornecedor e registra o localizador no painel dela. O custo de {money(i.costForeign, i.costCurrency)} volta para ela no repasse.</p>
+          )}
+          {manualIssue && !fromQuote && (
             <p className="text-xs text-muted">
               Sem reserva pela API: {i.supplierBookingRef ? "registrada pela equipe" : "reserve direto com o fornecedor e registre o localizador"}. Cancelamento e alterações direto com o fornecedor.
             </p>
@@ -159,10 +170,10 @@ export function SupplierBookingPanel({
             {canRegister && (
               <Modal
                 title="Registrar reserva feita no fornecedor"
-                triggerClassName={buttonClass("primary", "sm")}
+                triggerClassName={buttonClass(fromQuote ? "outline" : "primary", "sm")}
                 trigger={
                   <>
-                    <ClipboardCheck className="h-3.5 w-3.5" aria-hidden /> Registrar reserva
+                    <ClipboardCheck className="h-3.5 w-3.5" aria-hidden /> {fromQuote ? "Registrar pela agência" : "Registrar reserva"}
                   </>
                 }
               >
@@ -170,7 +181,13 @@ export function SupplierBookingPanel({
                   <input type="hidden" name="itemId" value={i.id} />
                   <input type="hidden" name="orderId" value={i.orderId} />
                   <Alert tone="info" title="Reserva direto com o fornecedor">
-                    A <strong>{supplierName(i.supplierCode)}</strong> não recebe reservas pela API. Reserve com ela {i.category === "HOUSES" ? "a casa" : "o serviço"}, as datas e os hóspedes deste pedido e registre aqui o localizador.
+                    {fromQuote ? (
+                      <>Quem compra e emite este item é a agência. Use só se ela já fez a reserva e pediu ajuda para registrar o localizador.</>
+                    ) : (
+                      <>
+                        A <strong>{supplierName(i.supplierCode)}</strong> não recebe reservas pela API. Reserve com ela {i.category === "HOUSES" ? "a casa" : "o serviço"}, as datas e os hóspedes deste pedido e registre aqui o localizador.
+                      </>
+                    )}
                   </Alert>
                   <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
                     <li>Custo vendido: {money(i.costForeign, i.costCurrency)}. Não feche a reserva por mais do que isso.</li>
