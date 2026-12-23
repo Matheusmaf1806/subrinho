@@ -306,6 +306,29 @@ describe.skipIf(!waUrl)("WhatsApp de ponta a ponta (simulador da Meta)", () => {
     ).toBe(404);
   });
 
+  it("álbum: o aviso da Meta some quando as mídias chegam e não conta como mensagem", async () => {
+    const marker = { type: "unsupported", unsupported: { type: "album", raw_type: "album" }, errors: [{ code: 131051, title: "Message type unknown" }] };
+    const from = "5511900001111";
+    await customer(from, marker, "Álbum");
+    let { conv } = await convOf(from);
+    expect(conv).toMatchObject({ unreadCount: 1, lastMessagePreview: "📷 Álbum" });
+    const shown = async () => (await M.q.messagesOf(conv.id)).rows.filter((m) => m.direction === "IN").map((m) => m.type);
+    expect(await shown()).toEqual([]);
+    await customer(from, { type: "image", image: { id: "alb1", mime_type: "image/jpeg" } });
+    await customer(from, { type: "video", video: { id: "alb2", mime_type: "video/mp4" } });
+    ({ conv } = await convOf(from));
+    expect(conv).toMatchObject({ unreadCount: 2, lastMessagePreview: "🎥 Vídeo" });
+    expect(await shown()).toEqual(["image", "video"]);
+
+    // fora de ordem: a foto antes do aviso
+    const other = "5511900002222";
+    await customer(other, { type: "image", image: { id: "alb3", mime_type: "image/jpeg" } }, "Fora de ordem");
+    await customer(other, marker);
+    ({ conv } = await convOf(other));
+    expect(conv).toMatchObject({ unreadCount: 1, lastMessagePreview: "📷 Foto" });
+    expect(await shown()).toEqual(["image"]);
+  });
+
   it("recebe texto de contato novo: cria contato, abre conversa e conta não lidas (sem duplicar)", async () => {
     const { id } = await text(
       "5511987654321",

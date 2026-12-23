@@ -26,7 +26,7 @@ import {
 } from "@/server/db/whatsapp-schema";
 import { addTag, onCrmTrigger, removeTag, setField, setOptOut, setStage } from "./crm";
 import { addNote, assign, closeConversation, ensureConversation, sendMessage, storeInboundMedia, SYSTEM, type Actor, type InboundResult } from "./inbox";
-import { evalCondition, isWithinHours, keywordTrigger, matchesKeyword, nextOpening, renderVars, windowOpen } from "./rules";
+import { ALBUM_PREVIEW, evalCondition, isAlbumMarker, isWithinHours, keywordTrigger, matchesKeyword, nextOpening, renderVars, windowOpen } from "./rules";
 import { WaError } from "./store";
 
 export type TriggerEvent =
@@ -576,7 +576,7 @@ export async function afterInbound(r: InboundResult): Promise<void> {
   if (r.conversationOpened) await fireTrigger(ctx, { type: "CONVERSATION_OPENED", isNewContact: !!r.firstConversation });
   if (text) await fireTrigger(ctx, { type: "KEYWORD", text });
   if (aiWill) await scheduleAi(conversation.id);
-  else await pushInbound(conversation.id, message.type, message.body).catch(() => null);
+  else await pushInbound(conversation.id, message.type, isAlbumMarker(message.type, message.payload) ? ALBUM_PREVIEW : message.body).catch(() => null);
 }
 
 /** Avisa as automações de "conversa fechada". */
