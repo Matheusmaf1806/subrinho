@@ -3,10 +3,10 @@
  * Domínio próprio verificado > subdomínio da plataforma (com STORE_ROOT_DOMAIN) > /loja/<slug>.
  */
 import { revalidatePath } from "next/cache";
-import { domainConfig, storeOrigin, type StoreAddress } from "@/lib/store-domains";
+import { domainConfig, platformUrl, storeOrigin, type StoreAddress } from "@/lib/store-domains";
 
 export function appUrl() {
-  return (process.env.APP_URL ?? "http://localhost:3000").replace(/\/+$/, "");
+  return platformUrl();
 }
 
 /** URL absoluta da loja (com o caminho, ex.: "/carrinho/<token>"). */

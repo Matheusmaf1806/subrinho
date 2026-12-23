@@ -164,7 +164,8 @@ function readMessage(m: Any, phoneNumberId: string, profile: string | null, echo
       break;
     default: {
       const err = Array.isArray(m.errors) ? m.errors[0] : null;
-      payload = { original: type, error: err ? { code: err.code, title: err.title, detail: err.error_data?.details ?? err.message ?? null } : null };
+      // unsupported.type diz o que era (album, poll_creation, edit…)
+      payload = { original: type, unsupported: m.unsupported?.type ? String(m.unsupported.type) : null, error: err ? { code: err.code, title: err.title, detail: err.error_data?.details ?? err.message ?? null } : null };
       body = null;
     }
   }

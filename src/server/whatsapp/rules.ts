@@ -312,6 +312,39 @@ export function plainPreview(type: string, body: string | null | undefined): str
   return stripWaFormatting(previewOf(type, body)).slice(0, 180);
 }
 
+// ───────────── Álbum (fotos e vídeos mandados juntos) ─────────────
+// A Meta manda antes um aviso "unsupported" do tipo album, sem conteúdo, e depois cada mídia como mensagem
+// normal. O aviso só interessa se as mídias não chegarem.
+
+export const ALBUM_PREVIEW = "📷 Álbum";
+export const ALBUM_WINDOW_MS = 2 * 60_000;
+const ALBUM_WAIT_MS = 60_000;
+
+export const isAlbumMedia = (type: string) => type === "image" || type === "video";
+
+export function isAlbumMarker(type: string, payload: unknown): boolean {
+  return type === "unsupported" && (payload as { unsupported?: unknown } | null)?.unsupported === "album";
+}
+
+/** Avisos gravados antes de guardarmos o tipo: só o código 131051, que também vale para outros casos. */
+function maybeAlbumMarker(type: string, payload: unknown): boolean {
+  const p = payload as { unsupported?: unknown; error?: { code?: unknown } | null } | null;
+  return type === "unsupported" && !!p && !("unsupported" in p) && Number(p.error?.code) === 131051;
+}
+
+/** Tira da conversa os avisos de álbum cujas mídias chegaram (ou ainda podem estar chegando). */
+export function withoutAlbumMarkers<T extends { direction: string; type: string; payload: unknown; at: Date | string }>(rows: T[], now = Date.now()): T[] {
+  const time = (r: T) => new Date(r.at).getTime();
+  return rows.filter((m) => {
+    if (m.direction !== "IN") return true;
+    const album = isAlbumMarker(m.type, m.payload);
+    if (!album && !maybeAlbumMarker(m.type, m.payload)) return true;
+    if ((m.payload as { albumArrived?: boolean }).albumArrived) return false;
+    if (album && now - time(m) < ALBUM_WAIT_MS) return false;
+    return !rows.some((x) => x.direction === "IN" && isAlbumMedia(x.type) && Math.abs(time(x) - time(m)) <= ALBUM_WINDOW_MS);
+  });
+}
+
 /** Prévia curta para a lista de conversas. */
 export function previewOf(type: string, body: string | null | undefined, extra?: { filename?: string | null; emoji?: string | null }): string {
   const t = (body ?? "").replace(/\s+/g, " ").trim();

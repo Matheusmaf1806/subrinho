@@ -172,14 +172,14 @@ export async function runAi(conversationId: string, stamp: Date): Promise<AiOutc
   const actor = { id: null, name: account.aiName };
 
   const recent = await db
-    .select({ direction: waMessages.direction, type: waMessages.type, body: waMessages.body, media: waMessages.media, waMessageId: waMessages.waMessageId, createdAt: waMessages.createdAt })
+    .select({ direction: waMessages.direction, type: waMessages.type, body: waMessages.body, payload: waMessages.payload, media: waMessages.media, waMessageId: waMessages.waMessageId, createdAt: waMessages.createdAt })
     .from(waMessages)
     .where(and(eq(waMessages.conversationId, claimed.id), inArray(waMessages.direction, ["IN", "OUT"])))
     .orderBy(desc(waMessages.createdAt))
     .limit(40);
   recent.reverse();
   const lastIn = [...recent].reverse().find((m) => m.direction === "IN");
-  const turns = buildTurns(recent.map((m) => ({ direction: m.direction, type: m.type, body: m.body, filename: (m.media as { filename?: string } | null)?.filename ?? null })));
+  const turns = buildTurns(recent.filter((m) => !(m.payload as { albumArrived?: boolean } | null)?.albumArrived).map((m) => ({ direction: m.direction, type: m.type, body: m.body, filename: (m.media as { filename?: string } | null)?.filename ?? null })));
   if (!turns.length || turns[turns.length - 1].role !== "user") return "skipped";
 
   // pedido explícito de pessoa ou limite de respostas: passa sem chamar o modelo

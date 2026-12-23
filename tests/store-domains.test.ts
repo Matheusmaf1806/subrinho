@@ -1,11 +1,29 @@
 /** Loja no próprio endereço: reconhecimento do domínio, validação e o proxy (reescrita sem /loja/<slug>). */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
-import { checkCustomDomain, checkSubdomain, classifyHost, domainConfig, isApexDomain, normalizeHost, storeOrigin, STORE_HOST_HEADER } from "@/lib/store-domains";
+import { checkCustomDomain, checkSubdomain, classifyHost, domainConfig, isApexDomain, normalizeHost, platformUrl, storeOrigin, STORE_HOST_HEADER } from "@/lib/store-domains";
 import { proxy } from "@/proxy";
 
 const env = (e: Record<string, string>) => e as unknown as NodeJS.ProcessEnv;
 const CFG = domainConfig(env({ STORE_ROOT_DOMAIN: "subrinho.com.br", APP_URL: "https://subrinho.vercel.app" }));
+
+describe("endereço da plataforma nos links", () => {
+  it("usa APP_URL quando existe, sem barra no fim", () => {
+    expect(platformUrl(env({ APP_URL: "https://app.exemplo.com.br/", VERCEL_ENV: "production" }))).toBe("https://app.exemplo.com.br");
+  });
+  it("no site publicado nunca devolve localhost", () => {
+    for (const APP_URL of ["", "http://localhost:3000", "http://127.0.0.1:3000/"]) {
+      expect(platformUrl(env({ APP_URL, VERCEL_ENV: "production" }))).toBe("https://subrinho.vercel.app");
+      expect(platformUrl(env({ APP_URL, VERCEL_ENV: "preview", VERCEL_URL: "subrinho-abc.vercel.app" }))).toBe("https://subrinho-abc.vercel.app");
+    }
+    // o domínio de uma agência ligado ao projeto não vira o endereço da plataforma
+    expect(platformUrl(env({ VERCEL_ENV: "production", VERCEL_PROJECT_PRODUCTION_URL: "arcanu.com.br" }))).toBe("https://subrinho.vercel.app");
+  });
+  it("no computador de quem desenvolve continua localhost", () => {
+    expect(platformUrl(env({}))).toBe("http://localhost:3000");
+    expect(platformUrl(env({ APP_URL: "http://localhost:3100" }))).toBe("http://localhost:3100");
+  });
+});
 
 describe("endereços", () => {
   it("normaliza o que vem no cabeçalho ou é colado no painel", () => {

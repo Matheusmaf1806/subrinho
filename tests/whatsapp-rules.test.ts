@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { brVariants, evalCondition, formatPhone, hhmmToMinutes, isWithinHours, matchesKeyword, mediaKindFor, nextOpening, normalizeWaId, previewOf, renderVars, windowOpen, windowRemaining } from "@/server/whatsapp/rules";
+import { brVariants, evalCondition, formatPhone, hhmmToMinutes, isWithinHours, matchesKeyword, mediaKindFor, nextOpening, normalizeWaId, previewOf, renderVars, windowOpen, windowRemaining, withoutAlbumMarkers } from "@/server/whatsapp/rules";
 import { signBody, verifySignature } from "@/server/whatsapp/signature";
 import { parseWebhook } from "@/server/whatsapp/parse";
 import { buildTemplate, placeholders, TemplateParamError, templateName, templateShape } from "@/server/whatsapp/template-build";
@@ -122,6 +122,28 @@ describe("mídia", () => {
   });
 });
 
+describe("álbum de fotos e vídeos", () => {
+  const t0 = Date.parse("2026-12-23T12:00:00Z");
+  const row = (id: string, type: string, sec: number, payload: unknown = null, direction = "IN") => ({ id, type, direction, payload, at: new Date(t0 + sec * 1000).toISOString() });
+  const ids = (rows: { id: string; type: string; direction: string; payload: unknown; at: string }[], sec: number) => withoutAlbumMarkers(rows, t0 + sec * 1000).map((r) => r.id);
+  const album = { unsupported: "album", error: { code: 131051 } };
+  const old = { original: "unsupported", error: { code: 131051 } };
+  it("some quando as mídias chegam, inclusive nos avisos antigos sem o tipo", () => {
+    expect(ids([row("a", "unsupported", 0, album), row("f", "image", 1), row("v", "video", 2)], 600)).toEqual(["f", "v"]);
+    expect(ids([row("a", "unsupported", 0, old), row("d", "document", 0), row("f", "image", 1)], 600)).toEqual(["d", "f"]);
+    expect(ids([row("a", "unsupported", 0, { ...album, albumArrived: true })], 600)).toEqual([]);
+  });
+  it("espera um pouco e só avisa se as mídias não chegarem", () => {
+    expect(ids([row("a", "unsupported", 0, album)], 10)).toEqual([]);
+    expect(ids([row("a", "unsupported", 0, album), row("x", "text", 5), row("s", "image", 5, null, "OUT")], 600)).toEqual(["a", "x", "s"]);
+    expect(ids([row("a", "unsupported", 0, album), row("f", "image", 500)], 600)).toEqual(["a", "f"]);
+  });
+  it("não esconde outros tipos sem suporte", () => {
+    expect(ids([row("p", "unsupported", 0, { unsupported: "poll_creation", error: { code: 131051 } }), row("f", "image", 1)], 600)).toEqual(["p", "f"]);
+    expect(ids([row("n", "unsupported", 0, { unsupported: null, error: { code: 131051 } }), row("f", "image", 1)], 600)).toEqual(["n", "f"]);
+  });
+});
+
 describe("leitura do webhook", () => {
   const env = (value: Record<string, unknown>, field = "messages") => ({ object: "whatsapp_business_account", entry: [{ id: "WABA", changes: [{ field, value: { messaging_product: "whatsapp", metadata: { phone_number_id: "PN" }, ...value } }] }] });
   it("lê todos os tipos de mensagem", () => {
@@ -138,7 +160,7 @@ describe("leitura do webhook", () => {
           { from: "5511987654321", id: "w7", timestamp: "1766318400", type: "reaction", reaction: { message_id: "wOUT", emoji: "❤️" } },
           { from: "5511987654321", id: "w8", timestamp: "1766318400", type: "interactive", interactive: { type: "button_reply", button_reply: { id: "b1", title: "Sim, vamos" } } },
           { from: "5511987654321", id: "w9", timestamp: "1766318400", type: "text", text: { body: "respondendo" }, context: { from: "PN", id: "wOUT" } },
-          { from: "5511987654321", id: "w10", timestamp: "1766318400", type: "unsupported", errors: [{ code: 131051, title: "Message type unknown" }] },
+          { from: "5511987654321", id: "w10", timestamp: "1766318400", type: "unsupported", unsupported: { type: "album", raw_type: "album" }, errors: [{ code: 131051, title: "Message type unknown" }] },
           { from: "5511987654321", id: "w11", timestamp: "1766318400", type: "sticker", sticker: { id: "m4", mime_type: "image/webp", animated: true } },
           { from: "5511987654321", id: "w12", timestamp: "1766318400", type: "button", button: { text: "Agora não", payload: "x" } },
         ],
@@ -156,7 +178,7 @@ describe("leitura do webhook", () => {
     expect(by.w7).toMatchObject({ type: "reaction", reaction: { messageId: "wOUT", emoji: "❤️" } });
     expect(by.w8).toMatchObject({ type: "interactive", body: "Sim, vamos" });
     expect(by.w9).toMatchObject({ replyToWaId: "wOUT" });
-    expect(by.w10).toMatchObject({ type: "unsupported", payload: { error: { code: 131051 } } });
+    expect(by.w10).toMatchObject({ type: "unsupported", payload: { unsupported: "album", error: { code: 131051 } } });
     expect(by.w11).toMatchObject({ type: "sticker", media: { animated: true } });
     expect(by.w12).toMatchObject({ type: "button", body: "Agora não" });
   });

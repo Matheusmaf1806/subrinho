@@ -26,7 +26,7 @@ import {
 import { CLOSE_CATEGORIES, type Bootstrap, type ConversationDetail, type ConversationRow, type Counts, type MessageRow } from "@/lib/whatsapp-types";
 import { visibleConversations, type WaCtx } from "./access";
 import { ensureDefaults } from "./crm";
-import { brVariants, formatPhone } from "./rules";
+import { brVariants, formatPhone, withoutAlbumMarkers } from "./rules";
 import { feedHead } from "./store";
 
 const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
@@ -206,7 +206,7 @@ export async function messagesOf(conversationId: string, opts: { before?: string
   const replyIds = [...new Set(page.map((m) => m.replyToWaId).filter((x): x is string => !!x))];
   const replies = replyIds.length ? await db.select().from(waMessages).where(inArray(waMessages.waMessageId, replyIds)) : [];
   const map = new Map(replies.map((r) => [r.waMessageId!, r]));
-  return { rows: page.map((m) => toMessageRow(m, map)), hasMore: list.length > limit };
+  return { rows: withoutAlbumMarkers(page.map((m) => toMessageRow(m, map))), hasMore: list.length > limit };
 }
 
 export async function conversationDetail(ctx: WaCtx, conversationId: string): Promise<ConversationDetail | null> {

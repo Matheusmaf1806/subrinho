@@ -46,6 +46,23 @@ export function domainConfig(env: NodeJS.ProcessEnv = process.env): DomainConfig
   return { root, platformHosts: [...new Set(hosts)] };
 }
 
+/** Endereço público da plataforma quando APP_URL não está configurada na Vercel. */
+const PRODUCTION_URL = "https://subrinho.vercel.app";
+
+/**
+ * Endereço da plataforma para montar links: APP_URL quando existe. Sem ela (ou com localhost por engano),
+ * o site publicado usa o endereço da Vercel; localhost só vale no computador de quem desenvolve.
+ */
+export function platformUrl(env: NodeJS.ProcessEnv = process.env): string {
+  const app = env.APP_URL?.trim().replace(/\/+$/, "") ?? "";
+  const local = !app || ["localhost", "127.0.0.1"].includes(hostOf(app));
+  if (!local) return app;
+  // VERCEL_PROJECT_PRODUCTION_URL não serve: vira o domínio de uma agência assim que ela liga o próprio
+  if (env.VERCEL_ENV === "production") return PRODUCTION_URL;
+  if (env.VERCEL_ENV === "preview" && env.VERCEL_URL) return `https://${normalizeHost(env.VERCEL_URL)}`;
+  return app || "http://localhost:3000";
+}
+
 /** Subdomínios que nunca viram loja (ficam com a plataforma). */
 export const RESERVED_SUBDOMAINS = new Set([
   "www", "app", "api", "admin", "painel", "afiliado", "afiliados", "subrinho", "loja", "lojas", "mail", "email", "smtp", "imap", "pop",

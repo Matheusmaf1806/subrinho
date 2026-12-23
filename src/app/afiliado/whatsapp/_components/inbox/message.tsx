@@ -433,16 +433,25 @@ function Content({ m, out, onImage, onStartChat }: { m: MessageRow; out: boolean
       );
     }
     default: {
-      const err = (p.error as { title?: string } | null)?.title;
       return (
         <p className="text-[13px] italic opacity-75">
-          {m.type === "order" ? "Pedido do catálogo (veja no celular)" : "Este tipo de mensagem não aparece aqui. Veja no celular."}
-          {err ? ` (${err})` : ""}
+          {m.type === "order" ? "Pedido do catálogo (veja no celular)" : (UNSUPPORTED[String(p.unsupported ?? "")] ?? "O WhatsApp não entregou o conteúdo desta mensagem. Peça para o cliente enviar de outro jeito.")}
         </p>
       );
     }
   }
 }
+
+/** O que o cliente mandou, quando a Meta avisa mas não entrega o conteúdo. */
+const UNSUPPORTED: Record<string, string> = {
+  album: "O cliente enviou um álbum, mas as fotos e os vídeos não chegaram. Peça para enviar de novo.",
+  edit: "O cliente editou uma mensagem. O WhatsApp não mostra aqui o texto novo.",
+  pin: "O cliente fixou uma mensagem na conversa.",
+  poll_creation: "O cliente enviou uma enquete, que o WhatsApp não mostra aqui.",
+  poll_update: "O cliente votou em uma enquete, que o WhatsApp não mostra aqui.",
+  group_invite: "O cliente enviou um convite de grupo, que o WhatsApp não mostra aqui.",
+  gif: "O cliente enviou um GIF, que o WhatsApp não mostra aqui.",
+};
 
 // ───────────── Bolha ─────────────
 

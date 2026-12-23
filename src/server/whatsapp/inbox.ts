@@ -2,7 +2,7 @@
  * Núcleo da caixa de entrada: mensagens que chegam (webhook), status de entrega, envio pela Cloud API e
  * o ciclo da conversa (abrir, atribuir, adiar, fechar). Toda mudança publica no wa_feed (tempo real).
  */
-import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
 import { db, type Tx } from "@/server/db";
 import { affiliates, affiliateUsers, files } from "@/server/db/schema";
 import {
@@ -26,7 +26,7 @@ import { originFromReferral, originFromText, stampOrigin } from "./entry-links";
 import { GraphError } from "./graph";
 import type { InboundMessage, StatusUpdate } from "./parse";
 import { STATUS_RANK } from "./parse";
-import { brVariants, formatPhone, previewOf, readCsatReply, windowOpen, type ContactVars } from "./rules";
+import { ALBUM_PREVIEW, ALBUM_WINDOW_MS, brVariants, formatPhone, isAlbumMarker, isAlbumMedia, previewOf, readCsatReply, windowOpen, type ContactVars } from "./rules";
 import { clientFor, fileMeta, publish, saveFile, WaError } from "./store";
 import { buildTemplate, TemplateParamError } from "./template-build";
 
@@ -226,6 +226,35 @@ export async function ingestInbound(ev: InboundMessage, account?: WaAccount | nu
     conv = await openConversation(tx, conv, "CONTACT");
 
     const media: WaMedia | null = ev.media ? { waMediaId: ev.media.id, mime: ev.media.mime, sha256: ev.media.sha256, filename: ev.media.filename, voice: ev.media.voice, animated: ev.media.animated, state: "PENDING" } : null;
+    // álbum: o aviso da Meta e a primeira mídia contam como uma mensagem só, em qualquer ordem de chegada
+    const marker = isAlbumMarker(ev.type, ev.payload);
+    let albumPair = false;
+    if (marker || isAlbumMedia(ev.type)) {
+      const near = await tx
+        .select({ id: waMessages.id, type: waMessages.type, payload: waMessages.payload })
+        .from(waMessages)
+        .where(
+          and(
+            eq(waMessages.conversationId, conv.id),
+            eq(waMessages.direction, "IN"),
+            inArray(waMessages.type, marker ? ["image", "video"] : ["unsupported"]),
+            gte(waMessages.waTimestamp, new Date(ev.timestamp.getTime() - (marker ? 0 : ALBUM_WINDOW_MS))),
+            lte(waMessages.waTimestamp, new Date(ev.timestamp.getTime() + (marker ? ALBUM_WINDOW_MS : 0))),
+          ),
+        )
+        .orderBy(desc(waMessages.waTimestamp));
+      if (marker) albumPair = near.length > 0;
+      else {
+        const open = near.find((m) => isAlbumMarker(m.type, m.payload) && !(m.payload as { albumArrived?: boolean }).albumArrived);
+        if (open) {
+          albumPair = true;
+          await tx.update(waMessages).set({ payload: { ...(open.payload ?? {}), albumArrived: true } }).where(eq(waMessages.id, open.id));
+        }
+      }
+    }
+    if (marker && albumPair) ev = { ...ev, payload: { ...ev.payload, albumArrived: true } };
+    const preview = marker ? ALBUM_PREVIEW : previewOf(ev.type, ev.body, { filename: ev.media?.filename });
+
     const payload: Record<string, unknown> | null = ev.payload || ev.forwarded || ev.referral ? { ...(ev.payload ?? {}), ...(ev.forwarded ? { forwarded: true } : {}), ...(ev.referral ? { referral: ev.referral } : {}) } : null;
     const [msg] = await tx
       .insert(waMessages)
@@ -257,10 +286,10 @@ export async function ingestInbound(ev: InboundMessage, account?: WaAccount | nu
         // a Meta pode entregar fora de ordem: o resumo e a janela de 24 h nunca andam para trás
         lastMessageAt: sql`greatest(coalesce(${waConversations.lastMessageAt}, '-infinity'::timestamptz), ${at})`,
         lastInboundAt: sql`greatest(coalesce(${waConversations.lastInboundAt}, '-infinity'::timestamptz), ${at})`,
-        lastMessagePreview: sql`case when ${waConversations.lastMessageAt} is null or ${waConversations.lastMessageAt} <= ${at} then ${previewOf(ev.type, ev.body, { filename: ev.media?.filename })} else ${waConversations.lastMessagePreview} end`,
+        lastMessagePreview: sql`case when ${waConversations.lastMessageAt} is null or ${waConversations.lastMessageAt} <= ${at} then ${marker && albumPair ? sql`${waConversations.lastMessagePreview}` : preview} else ${waConversations.lastMessagePreview} end`,
         lastMessageDirection: sql`case when ${waConversations.lastMessageAt} is null or ${waConversations.lastMessageAt} <= ${at} then 'IN' else ${waConversations.lastMessageDirection} end`,
         awaitingReply: true,
-        unreadCount: sql`${waConversations.unreadCount} + 1`,
+        unreadCount: albumPair ? sql`greatest(${waConversations.unreadCount}, 1)` : sql`${waConversations.unreadCount} + 1`,
         updatedAt: new Date(),
       })
       .where(eq(waConversations.id, conv.id))
@@ -268,7 +297,7 @@ export async function ingestInbound(ev: InboundMessage, account?: WaAccount | nu
     if (updated.cycleId)
       await tx
         .update(waCycles)
-        .set({ firstInboundAt: sql`coalesce(${waCycles.firstInboundAt}, ${at})`, inboundCount: sql`${waCycles.inboundCount} + 1` })
+        .set({ firstInboundAt: sql`coalesce(${waCycles.firstInboundAt}, ${at})`, inboundCount: sql`${waCycles.inboundCount} + ${albumPair ? 0 : 1}` })
         .where(eq(waCycles.id, updated.cycleId));
     await tx.update(waContacts).set({ lastInboundAt: sql`greatest(coalesce(${waContacts.lastInboundAt}, '-infinity'::timestamptz), ${at})`, updatedAt: new Date() }).where(eq(waContacts.id, contact.id));
 
