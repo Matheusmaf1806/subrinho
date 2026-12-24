@@ -51,7 +51,6 @@ export function CrossSellBlock({ slug, data, pixAvailable, onNavigate }: { slug:
                   <span className="text-[14px] font-semibold text-ink tabular">{fmt(pixAvailable ? s.pix : s.installment)}</span>
                   <span className="block text-[11px] text-muted">{s.per === "adult" ? "por adulto" : "total da estadia"}</span>
                   {s.commission && <span className="block text-[11px] font-semibold text-emerald-700 tabular">comissão {fmt(s.commission)}</span>}
-                  {s.supplier && <span className="mt-0.5 inline-block rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-semibold text-violet-900">{s.supplier}</span>}
                 </p>
                 <QuickAdd ctx={ctx} productRef={s.ref} category={s.category} title={s.title} destination={data.destination} href={s.href} size="sm" className="shrink-0" />
               </div>

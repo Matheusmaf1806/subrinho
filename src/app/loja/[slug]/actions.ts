@@ -56,7 +56,7 @@ import { parseSearch, supplierParams } from "./_components/search-params";
 const userError = (e: unknown): string | null => {
   if (e instanceof SupplierIntegrationError) {
     console.error("[loja] fornecedor:", e.message, e.detail ?? "");
-    return "Não conseguimos consultar o fornecedor agora. Tente novamente em instantes.";
+    return "Não conseguimos confirmar o preço agora. Tente novamente em instantes.";
   }
   return e instanceof CartError || e instanceof CheckoutError || e instanceof SupplierError || e instanceof PricingError ? e.message : null;
 };
@@ -144,7 +144,6 @@ export type MiniCartItem = {
   pix: string;
   installment: string;
   /** Só para quem pode ver (ver _lib/insight.ts). */
-  supplier?: string;
   commission?: string;
 };
 export type MiniCart = { token: string; items: MiniCartItem[]; pix: string; installment: string; planCount: number; planInstallment: string; discount: string; removed: number; commission?: string };
@@ -171,7 +170,6 @@ export async function miniCartAction(slug: string): Promise<MiniCart | null> {
       pax: paxSummary(i.pax),
       pix: i.pix,
       installment: i.installment,
-      ...(i.reveal.supplier ? { supplier: i.reveal.supplier } : {}),
       ...(i.reveal.commission ? { commission: i.reveal.commission.amount } : {}),
     })),
     pix: t.pix,
@@ -216,7 +214,7 @@ export async function changePaxAction(slug: string, token: string, _prev: Action
     throw e;
   }
   await refreshCart(slug, token);
-  return { ok: true, message: "Quantidades atualizadas com o preço do fornecedor" };
+  return { ok: true, message: "Quantidades e preço atualizados" };
 }
 
 export async function applyCouponAction(slug: string, token: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
@@ -660,7 +658,7 @@ export type QuickOption = {
   childPix?: string | null;
   /** Total para as datas e pessoas escolhidas (null = não deu para calcular aqui; o carrinho confirma). */
   total: QuickPrice | null;
-  /** false = o total não inclui as crianças (o fornecedor não informa o preço delas antes de cotar). */
+  /** false = o total não inclui as crianças (a API não informa o preço delas antes de cotar). */
   totalComplete: boolean;
   freeCancel: boolean;
   available: boolean;

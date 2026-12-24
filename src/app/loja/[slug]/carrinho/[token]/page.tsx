@@ -62,7 +62,7 @@ export default async function CartPage({ params, searchParams }: { params: Promi
       </div>
 
       <div className="mt-8 space-y-3">
-        {sp.adicionado && open && <Alert tone="success">Item adicionado com o preço confirmado pelo fornecedor.</Alert>}
+        {sp.adicionado && open && <Alert tone="success">Item adicionado com o preço confirmado.</Alert>}
         {view.removedNotices.length > 0 && (
           <Alert tone="warning" title="Removemos itens cuja data já passou">
             <ul className="mt-1 list-disc pl-5">

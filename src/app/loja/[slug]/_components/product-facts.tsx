@@ -1,0 +1,82 @@
+/**
+ * Informações rápidas do produto (duração, entrada, cancelamento, quartos…): uma faixa única logo abaixo
+ * das fotos, antes da descrição. O texto do cancelamento é longo, então ele ganha a coluna mais larga.
+ */
+import { Bath, BedDouble, Building2, CalendarCheck, Check, Clock, DoorOpen, Info, LogIn, LogOut, MapPin, Moon, Ruler, Ticket, Users, type LucideIcon } from "lucide-react";
+import { cn } from "@/components/ui";
+
+const ICONS: [RegExp, LucideIcon][] = [
+  [/^dura/i, Clock],
+  [/^entrada/i, Ticket],
+  [/^cancel/i, CalendarCheck],
+  [/^quarto/i, BedDouble],
+  [/^banheiro/i, Bath],
+  [/^capacidade/i, Users],
+  [/^(área|area)/i, Ruler],
+  [/^condom/i, Building2],
+  [/^endere/i, MapPin],
+  [/^check-?in/i, LogIn],
+  [/^check-?out/i, LogOut],
+  [/^estadia/i, Moon],
+  [/^tipo/i, DoorOpen],
+];
+
+/** "Cancelamento grátis até 21/01/2027; depois, com multa" → destaque + complemento. */
+export function splitFact(value: string): [string, string | null] {
+  const [head, ...rest] = value.split(/;\s*/);
+  const tail = rest.join("; ").trim();
+  return [head.trim(), tail ? tail.charAt(0).toUpperCase() + tail.slice(1) : null];
+}
+
+export function FactsBar({ items }: { items: { label: string; value: string }[] }) {
+  if (!items.length) return null;
+  const few = items.length <= 3;
+  return (
+    <dl className={cn("overflow-hidden rounded-[1.75rem] bg-surface", few ? "flex flex-col sm:flex-row" : "grid grid-cols-2 sm:grid-cols-3")}>
+      {items.map((i, k) => {
+        const Icon = ICONS.find(([re]) => re.test(i.label))?.[1] ?? Info;
+        const [head, tail] = splitFact(i.value);
+        const free = /^cancel/i.test(i.label) && /gr[áa]tis/i.test(head);
+        return (
+          <div key={i.label} className={cn("flex min-w-0 gap-3.5 p-5", few && "sm:flex-1", few && i.value.length > 32 && "sm:flex-[1.7]", few && k > 0 && "border-line max-sm:border-t sm:border-l")}>
+            <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white", free ? "text-success" : "text-accent-ink")} aria-hidden>
+              <Icon className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <dt className="text-[13px] text-muted">{i.label}</dt>
+              <dd className="mt-0.5 text-[15px] font-semibold leading-snug text-ink [overflow-wrap:anywhere]">
+                {head}
+                {tail && <span className="mt-0.5 block text-[13px] font-normal text-muted">{tail}</span>}
+              </dd>
+            </div>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
+
+const FIRST = 6;
+
+/** Destaques: os primeiros à vista, o resto sob demanda (alguns ingressos trazem dezenas). */
+export function Highlights({ items }: { items: string[] }) {
+  const list = [...new Set(items.map((h) => h.trim().replace(/(?<!\.)\.$/, "")).filter(Boolean))];
+  if (!list.length) return null;
+  const row = (h: string) => (
+    <li key={h} className="flex items-start gap-3 text-[15px] leading-snug text-ink">
+      <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent-ink" strokeWidth={3} aria-hidden /> {h}
+    </li>
+  );
+  return (
+    <section aria-label="Destaques">
+      <h2 className="text-[17px] font-semibold tracking-[-0.02em] text-ink">Destaques</h2>
+      <ul className="mt-4 space-y-3">{list.slice(0, FIRST).map(row)}</ul>
+      {list.length > FIRST && (
+        <details className="group">
+          <summary className="mt-3 inline-flex cursor-pointer list-none text-[14px] font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink group-open:hidden">Ver mais {list.length - FIRST}</summary>
+          <ul className="mt-3 space-y-3">{list.slice(FIRST).map(row)}</ul>
+        </details>
+      )}
+    </section>
+  );
+}

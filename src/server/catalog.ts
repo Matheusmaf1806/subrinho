@@ -16,14 +16,13 @@ export type DisplayPrice = { pix: Decimal; installment: Decimal; plan: Installme
 
 /**
  * O que a loja mostra a mais para quem está logado com permissão (decidido no servidor, ver
- * storeInsight): fornecedor de cada oferta (equipe Subrinho) e comissão da agência (ADMIN dela).
- * Sem permissão, os campos nem entram nos dados da página.
+ * storeInsight): a comissão da agência (ADMIN dela). Sem permissão, o campo nem entra nos dados da página.
+ * O nome do fornecedor nunca sai daqui: só o Painel Subrinho mostra quem fornece.
  */
-export type Reveal = { supplier: boolean; commission: boolean };
-const NO_REVEAL: Reveal = { supplier: false, commission: false };
-/** revealSupplier: nome do fornecedor, só quando Reveal.supplier (equipe Subrinho). */
-export type PricedSummary = ProductSummary & { price: DisplayPrice; offers: number; revealSupplier?: string };
-export type PricedOption = OfferOption & { supplierCode: string; productId: string; price: DisplayPrice | null; revealSupplier?: string };
+export type Reveal = { commission: boolean };
+const NO_REVEAL: Reveal = { commission: false };
+export type PricedSummary = ProductSummary & { price: DisplayPrice; offers: number };
+export type PricedOption = OfferOption & { supplierCode: string; productId: string; price: DisplayPrice | null };
 /** price = null quando o produto existe mas não há disponibilidade para os parâmetros (ex.: hotel lotado). */
 export type PricedDetail = Omit<ProductDetail, "options"> & { price: DisplayPrice | null; options: PricedOption[] };
 
@@ -64,7 +63,7 @@ export async function searchCatalog(
   for (const s of results.flat()) {
     const price = priceOf(ctx, s, null, s, reveal);
     // sem tarifa (preço zero) não dá para vender: fica fora da vitrine e da busca
-    if (price && price.pix.gt(0)) priced.push({ ...s, price, offers: 1, ...(reveal.supplier ? { revealSupplier: s.supplierName } : {}) });
+    if (price && price.pix.gt(0)) priced.push({ ...s, price, offers: 1 });
   }
   // Mesmo hotel em vários fornecedores → mostra o menor preço.
   const grouped = new Map<string, PricedSummary>();
@@ -90,7 +89,6 @@ export async function getProductDetail(
   opts: { reveal?: Reveal } = {},
 ): Promise<PricedDetail | null> {
   const reveal = opts.reveal ?? NO_REVEAL;
-  const supplierLabel = (code: string) => (reveal.supplier ? { revealSupplier: getAdapter(code).name } : {});
   const active = await activeSupplierCodes(tx);
   if (!active.has(supplierCode)) return null;
   const adapter = getAdapter(supplierCode);
@@ -105,7 +103,6 @@ export async function getProductDetail(
     supplierCode,
     productId: detail.productId,
     price: priceOf(ctx, detail, o.optionId, o, reveal),
-    ...supplierLabel(supplierCode),
   }));
 
   // Hotel vendido por outros fornecedores: junta as opções e mantém a mais barata por quarto/regime.
@@ -118,7 +115,7 @@ export async function getProductDetail(
       const od = await other.getProduct(twin.productId, params).catch(() => null);
       if (!od) continue;
       options.push(
-        ...od.options.map((o) => ({ ...o, supplierCode: other.code, productId: od.productId, price: priceOf(ctx, od, o.optionId, o, reveal), ...supplierLabel(other.code) })),
+        ...od.options.map((o) => ({ ...o, supplierCode: other.code, productId: od.productId, price: priceOf(ctx, od, o.optionId, o, reveal) })),
       );
     }
     const byTitle = new Map<string, PricedOption>();

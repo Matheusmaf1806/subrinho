@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { Check, ImageOff, MapPin, ShieldCheck, Star } from "lucide-react";
+import { ImageOff, MapPin, ShieldCheck, Star } from "lucide-react";
 import { cn } from "@/components/ui";
 import type { PricedDetail } from "@/server/catalog";
+import { FactsBar, Highlights } from "./product-facts";
 import { CATEGORY_PHOTO, galleryFor, photo } from "@/lib/images";
 
 /** Fotos da página: as reais do fornecedor (nunca misturadas com fotos ilustrativas). */
@@ -17,6 +18,9 @@ export function ProductHero({ p, back, cta }: { p: PricedDetail; back: { href: s
   const photos = photosOf(p);
   const paragraphs = p.description.split(/\n{2,}/).map((x) => x.trim()).filter(Boolean);
   const info = p.info.filter((i) => !/fornecedor/i.test(i.label));
+  // etiquetas que só repetem a faixa de informações (duração, cancelamento) saem
+  const facts = new Set(info.map((i) => i.value.trim().toLowerCase()));
+  const tags = p.tags.filter((t) => !facts.has(t.trim().toLowerCase()) && !(/^cancel/i.test(t) && info.some((i) => /^cancel/i.test(i.label)))).slice(0, 5);
   return (
     <div className="min-w-0 space-y-10">
       <div>
@@ -51,14 +55,14 @@ export function ProductHero({ p, back, cta }: { p: PricedDetail; back: { href: s
         <div className="grid h-[220px] place-items-center rounded-[2rem] bg-surface text-muted sm:h-[300px]">
           <div className="flex flex-col items-center gap-2 text-center">
             <ImageOff className="h-8 w-8" />
-            <p className="text-[14px] font-semibold">O fornecedor ainda não enviou fotos deste local.</p>
+            <p className="text-[14px] font-semibold">Ainda não temos fotos deste local.</p>
           </div>
         </div>
       ) : (
         <div className={`grid h-[300px] gap-3 sm:h-[460px] ${photos.length >= 3 ? "grid-cols-3 grid-rows-2" : photos.length === 2 ? "grid-cols-2" : "grid-cols-1"}`}>
           {photos.map((src, i) => (
             <div
-              key={src}
+              key={`${i}:${src}`}
               data-enter
               style={{ "--d": `${80 + i * 90}ms` } as React.CSSProperties}
               className={cn(
@@ -74,7 +78,9 @@ export function ProductHero({ p, back, cta }: { p: PricedDetail; back: { href: s
         </div>
       )}
 
-      <div className="grid gap-10 border-t border-line pt-10 lg:grid-cols-[1.4fr_1fr]">
+      <FactsBar items={info} />
+
+      <div className={cn("grid gap-10", p.highlights.length > 0 && "xl:grid-cols-[1.35fr_1fr] xl:gap-14")}>
         <div>
           <div className="space-y-4">
             {paragraphs.slice(0, 3).map((t, i) => (
@@ -98,40 +104,17 @@ export function ProductHero({ p, back, cta }: { p: PricedDetail; back: { href: s
               </details>
             )}
           </div>
-          {p.tags.length > 0 && (
-            <div className="mt-6 flex flex-wrap gap-2">
-              {p.tags.slice(0, 5).map((t) => (
-                <span key={t} className="rounded-full bg-surface px-3.5 py-2 text-[13px] font-semibold text-ink">
+          {tags.length > 0 && (
+            <ul className="mt-6 flex flex-wrap gap-2">
+              {tags.map((t) => (
+                <li key={t} className="rounded-full bg-surface px-3.5 py-2 text-[13px] font-semibold text-ink">
                   {t}
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-        <div className="space-y-6">
-          {p.highlights.length > 0 && (
-            <ul className="space-y-3">
-              {p.highlights.map((h) => (
-                <li key={h} className="flex items-start gap-3 text-[15px] text-ink" data-reveal>
-                  <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-accent text-accent-fg shadow-[0_6px_14px_-6px_var(--color-accent)]">
-                    <Check className="h-3.5 w-3.5" strokeWidth={3} />
-                  </span>
-                  {h}
                 </li>
               ))}
             </ul>
           )}
-          {info.length > 0 && (
-            <dl className="grid grid-cols-2 gap-3">
-              {info.map((i) => (
-                <div key={i.label} className="rounded-2xl border border-dashed border-ink/15 bg-white p-4" data-reveal>
-                  <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{i.label}</dt>
-                  <dd className="mt-1 text-[15px] font-semibold text-ink">{i.value}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
         </div>
+        <Highlights items={p.highlights} />
       </div>
     </div>
   );

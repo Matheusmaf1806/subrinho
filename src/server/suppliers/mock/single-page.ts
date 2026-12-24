@@ -20,15 +20,15 @@ type InsurancePlan = {
 export const INSURANCE_REGIONS = ["Europa", "América do Norte", "América do Sul", "Mundo"];
 
 export const INTERMAC_PLANS: InsurancePlan[] = [
-  { id: "im-60", name: "Intermac 60", medical: "USD 60.000", luggage: "USD 1.200", covid: true, perDay: 14.9, regions: ["Europa", "América do Sul", "Mundo"] },
-  { id: "im-150", name: "Intermac 150", medical: "USD 150.000", luggage: "USD 1.500", covid: true, perDay: 21.9, regions: INSURANCE_REGIONS },
-  { id: "im-1mm", name: "Intermac 1 Milhão", medical: "USD 1.000.000", luggage: "USD 2.000", covid: true, perDay: 39.9, regions: INSURANCE_REGIONS },
+  { id: "im-60", name: "Essencial 60", medical: "USD 60.000", luggage: "USD 1.200", covid: true, perDay: 14.9, regions: ["Europa", "América do Sul", "Mundo"] },
+  { id: "im-150", name: "Completo 150", medical: "USD 150.000", luggage: "USD 1.500", covid: true, perDay: 21.9, regions: INSURANCE_REGIONS },
+  { id: "im-1mm", name: "Premium 1 Milhão", medical: "USD 1.000.000", luggage: "USD 2.000", covid: true, perDay: 39.9, regions: INSURANCE_REGIONS },
 ];
 
 export const HERO_PLANS: InsurancePlan[] = [
-  { id: "hero-basic", name: "Hero Essencial", medical: "USD 40.000", luggage: "USD 800", covid: true, perDay: 2.1, regions: ["América do Sul", "Europa"] },
-  { id: "hero-plus", name: "Hero Plus", medical: "USD 100.000", luggage: "USD 1.500", covid: true, perDay: 3.6, regions: INSURANCE_REGIONS },
-  { id: "hero-max", name: "Hero Max", medical: "USD 500.000", luggage: "USD 2.500", covid: true, perDay: 6.4, regions: INSURANCE_REGIONS },
+  { id: "hero-basic", name: "Básico 40", medical: "USD 40.000", luggage: "USD 800", covid: true, perDay: 2.1, regions: ["América do Sul", "Europa"] },
+  { id: "hero-plus", name: "Plus 100", medical: "USD 100.000", luggage: "USD 1.500", covid: true, perDay: 3.6, regions: INSURANCE_REGIONS },
+  { id: "hero-max", name: "Max 500", medical: "USD 500.000", luggage: "USD 2.500", covid: true, perDay: 6.4, regions: INSURANCE_REGIONS },
 ];
 
 const INSURANCE_PAX: PaxRule[] = [
@@ -139,7 +139,9 @@ export function createInsuranceMock(cfg: { code: string; name: string; currency:
 
 // ───────────────────────── Chip / eSIM ─────────────────────────
 
-type EsimPlan = { id: string; region: string; data: string; days: number; usd: number; countries: string[] };
+type EsimPlan = { id: string; region: string; data: string; days: number; usd: number; countries: string[]; daily?: boolean };
+
+const EUROPE = ["Itália", "França", "Portugal", "Espanha", "Alemanha"];
 
 export const ESIMX_PLANS: EsimPlan[] = [
   { id: "eu-5", region: "Europa", data: "5 GB", days: 10, usd: 12, countries: ["Itália", "França", "Portugal", "Espanha", "Alemanha"] },
@@ -147,6 +149,9 @@ export const ESIMX_PLANS: EsimPlan[] = [
   { id: "eu-20", region: "Europa", data: "20 GB", days: 30, usd: 29, countries: ["Itália", "França", "Portugal", "Espanha", "Alemanha"] },
   { id: "us-10", region: "Estados Unidos", data: "10 GB", days: 15, usd: 17, countries: ["Estados Unidos"] },
   { id: "us-unl", region: "Estados Unidos", data: "Ilimitado", days: 30, usd: 45, countries: ["Estados Unidos"] },
+  // volume parecido com o do catálogo real: várias validades, franquias pequenas e planos por dia
+  ...[7, 15, 30].flatMap((days) => [1, 3, 50].map((n) => ({ id: `eu-${n}-${days}`, region: "Europa", data: `${n} GB`, days, usd: Math.round(4 + n * 0.9 + days * 0.25), countries: EUROPE }))),
+  ...[3, 7, 10].flatMap((days) => [1, 2].map((n) => ({ id: `eu-d${n}-${days}`, region: "Europa", data: `${n} GB`, days, usd: Math.round(days * n * 1.1 + 2), countries: EUROPE, daily: true }))),
   { id: "gl-5", region: "Global", data: "5 GB", days: 15, usd: 32, countries: ["+120 países"] },
 ];
 
@@ -172,7 +177,7 @@ export function createEsimMock(cfg: { code: string; name: string; currency: Curr
     chip: {
       dataMb: /ilimitado/i.test(p.data) ? 51200 : Number(p.data.replace(/\D/g, "")) * 1024,
       days: p.days,
-      daily: false,
+      daily: !!p.daily,
       network: "5G",
       tethering: true,
       topup: false,

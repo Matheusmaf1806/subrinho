@@ -65,8 +65,8 @@ function PaxForm({ item, action, onDone }: { item: ItemVM; action: (prev: Action
       </div>
       {childRule && <ChildAgesPicker ages={ages} onChange={setAges} />}
       {missing && <p className="mt-2 text-[13px] font-medium text-muted">Informe a idade de cada criança para consultar o preço.</p>}
-      <p className="mt-3 text-xs text-muted">Ao salvar, consultamos o fornecedor para trazer o preço correto para a nova quantidade.</p>
-      <SubmitButton variant="accent" className="mt-4 w-full" pendingText="Consultando o fornecedor…" disabled={missing}>
+      <p className="mt-3 text-xs text-muted">Ao salvar, buscamos o preço correto para a nova quantidade.</p>
+      <SubmitButton variant="accent" className="mt-4 w-full" pendingText="Confirmando o preço…" disabled={missing}>
         Atualizar
       </SubmitButton>
     </ActionForm>

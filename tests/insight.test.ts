@@ -1,4 +1,4 @@
-/** Quem vê o fornecedor e a comissão na loja (decidido no servidor). */
+/** Quem vê a comissão na loja, e que o fornecedor nunca aparece nela (decidido no servidor). */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
@@ -24,33 +24,25 @@ describe("storeInsight", () => {
   });
 
   it("visitante e cliente: nada", async () => {
-    expect(await storeInsight(STORE)).toEqual({ supplier: false, commission: false });
+    expect(await storeInsight(STORE)).toEqual({ commission: false });
     sess.viewer = { kind: "CUSTOMER", sessionId: "s", customer: {} };
-    expect(await storeInsight(STORE)).toEqual({ supplier: false, commission: false });
+    expect(await storeInsight(STORE)).toEqual({ commission: false });
   });
 
-  it("equipe Subrinho: só o super admin (OWNER) vê o fornecedor", async () => {
-    for (const [role, ok] of [["OWNER", true], ["ADMIN", false], ["FINANCE", false], ["SUPPORT", false]] as const) {
+  it("fornecedor nunca aparece na loja, nem para o super admin da Subrinho", async () => {
+    for (const role of ["OWNER", "ADMIN", "FINANCE", "SUPPORT"]) {
       sess.sub = { id: "u", role, active: true };
-      expect((await storeInsight(STORE)).supplier).toBe(ok);
-      expect((await storeInsight(STORE)).commission).toBe(false);
+      expect(await storeInsight(STORE)).toEqual({ commission: false });
     }
-  });
-
-  it("super admin navegando também como agência no mesmo navegador: não vê o fornecedor", async () => {
-    sess.sub = { id: "u", role: "OWNER", active: true };
     sess.viewer = { kind: "AFFILIATE", sessionId: "s", user: { role: "ADMIN" }, adminMode: true, canAdmin: true };
-    expect(await storeInsight(STORE)).toEqual({ supplier: false, commission: true });
-    sess.viewer = null;
-    sess.panel = { user: { role: "AGENT" }, affiliate: { id: OTHER } };
-    expect((await storeInsight(STORE)).supplier).toBe(false);
+    expect(await storeInsight(STORE)).toEqual({ commission: true });
   });
 
   it("agência: comissão só para o ADMIN da própria loja", async () => {
     sess.viewer = { kind: "AFFILIATE", sessionId: "s", user: { role: "AGENT" }, adminMode: false, canAdmin: false };
     expect((await storeInsight(STORE)).commission).toBe(false);
     sess.viewer = { kind: "AFFILIATE", sessionId: "s", user: { role: "ADMIN" }, adminMode: false, canAdmin: true };
-    expect(await storeInsight(STORE)).toEqual({ supplier: false, commission: true });
+    expect(await storeInsight(STORE)).toEqual({ commission: true });
   });
 
   it("agência logada só no painel: comissão só na loja dela e se for ADMIN", async () => {

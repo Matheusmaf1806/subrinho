@@ -62,7 +62,6 @@ export default async function TicketDetail({
         childPix,
         available: o.available && !!o.price,
         // só para quem pode ver (o componente roda no navegador: sem permissão, nem vai na página)
-        ...(o.revealSupplier ? { supplier: o.revealSupplier } : {}),
         ...(o.price?.commission ? { adultCommission: Number(o.price.commission.amount.toString()), childCommission, commissionPct: Number(o.price.commission.pct.toString()) } : {}),
       };
     }),

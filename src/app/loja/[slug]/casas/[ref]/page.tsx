@@ -10,7 +10,6 @@ import { brl, date } from "@/lib/format";
 import { addDays, daysBetween } from "@/lib/tz";
 import { getStore, getStorePricing, storeBase } from "../../_lib/store";
 import { storeInsight } from "../../_lib/insight";
-import { SupplierTag } from "../../_components/reveal";
 import { parseSearch, supplierParams, toQuery } from "../../_components/search-params";
 import { BookingPanel, ProductHero } from "../../_components/product-hero";
 import { RelatedProducts } from "../../_components/related";
@@ -84,7 +83,6 @@ export default async function HouseDetail({
             <button className="col-span-2 h-10 rounded-full bg-surface text-[13px] font-semibold text-ink hover:bg-surface-2">Atualizar datas</button>
           </form>
 
-          <SupplierTag name={o?.revealSupplier} className="mb-3" />
           {available && o.price ? (
             <PriceTag
               pix={o.price.pix}

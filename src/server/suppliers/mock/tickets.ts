@@ -271,6 +271,7 @@ export function createTicketsMock(cfg: { code: string; name: string; currency: C
         paxRules: paxRulesFor(p),
         info: [
           { label: "Duração", value: p.duration },
+          ...(p.id === "colosseo" ? [{ label: "Entrada", value: "Entrada a qualquer hora no período" }, { label: "Cancelamento", value: "Cancelamento grátis até 21/01/2027; depois, com multa" }] : []),
         ],
       };
     },

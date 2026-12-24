@@ -82,7 +82,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ slug:
 
       <div className="grid gap-6 lg:grid-cols-[1fr_420px] xl:gap-10">
         <div className="space-y-4">
-          <Step n={1} title="Seus itens" subtitle={items.some((i) => i.paxRules.length) ? "Ajuste as quantidades aqui mesmo: o preço é recalculado com o fornecedor." : "Confira o que você está reservando."}>
+          <Step n={1} title="Seus itens" subtitle={items.some((i) => i.paxRules.length) ? "Ajuste as quantidades aqui mesmo: o preço é recalculado na hora." : "Confira o que você está reservando."}>
             <div className="space-y-3">
               {adminMode && <Alert tone="info">Modo ADMIN ativo: você pode alterar a margem da agência em cada item (somente neste carrinho, nunca abaixo de 0%).</Alert>}
               {items.map((item) => (
@@ -177,7 +177,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ slug:
                   {provider.cardCheckout === "paypal" ? "Continuar para o pagamento →" : "Pagar e concluir →"}
                 </SubmitButton>
                 <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-muted">
-                  <ShieldCheck className="h-4 w-4" /> Antes de cobrar, confirmamos preço e disponibilidade com cada fornecedor.
+                  <ShieldCheck className="h-4 w-4" /> Antes de cobrar, confirmamos o preço e a disponibilidade de cada item.
                 </p>
               </Step>
             </ActionForm>
