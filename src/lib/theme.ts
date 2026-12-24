@@ -8,11 +8,11 @@ import { contrast, HEX_RE, mix, NEAR_BLACK, readableOn, textSafe, WHITE } from "
 
 /** `display`: letra dos títulos da loja (sem ela, a mesma do texto). `paper`: fundo da loja. */
 export const FONT_OPTIONS: readonly { id: string; label: string; sample: string; family: string; tracking: string; display?: string; paper?: string }[] = [
-  { id: "inter-tight", label: "Moderna", sample: "Inter Tight", family: '"Inter Tight Variable"', tracking: "-0.045em" },
-  { id: "manrope", label: "Geométrica", sample: "Manrope", family: '"Manrope Variable"', tracking: "-0.04em" },
-  { id: "nunito", label: "Arredondada", sample: "Nunito", family: '"Nunito Variable"', tracking: "-0.035em" },
-  { id: "fraunces", label: "Elegante", sample: "Fraunces", family: '"Fraunces Variable"', tracking: "-0.03em" },
-  { id: "instrument-serif", label: "Editorial", sample: "Instrument Serif", family: '"Inter Tight Variable"', tracking: "-0.025em", display: '"Loja Serif"', paper: "#FBF1E4" },
+  { id: "inter-tight", label: "Moderna", sample: "Inter Tight", family: '"Inter Tight Variable", "Inter Tight Reserva"', tracking: "-0.045em" },
+  { id: "manrope", label: "Geométrica", sample: "Manrope", family: '"Manrope Variable", "Manrope Reserva"', tracking: "-0.04em" },
+  { id: "nunito", label: "Arredondada", sample: "Nunito", family: '"Nunito Variable", "Nunito Reserva"', tracking: "-0.035em" },
+  { id: "fraunces", label: "Elegante", sample: "Fraunces", family: '"Fraunces Variable", "Fraunces Reserva"', tracking: "-0.03em" },
+  { id: "instrument-serif", label: "Editorial", sample: "Instrument Serif", family: '"Inter Tight Variable", "Inter Tight Reserva"', tracking: "-0.025em", display: '"Loja Serif", "Loja Serif Reserva"', paper: "#FBF1E4" },
 ];
 
 export const DEFAULT_THEME = { brandColor: "#E4113F", darkColor: "#0A0A0B", fontFamily: "inter-tight" };

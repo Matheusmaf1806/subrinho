@@ -23,7 +23,7 @@ export function CartSummary({
   const k = pix || !Number(t.pix) ? 1 : Number(t.installment) / Number(t.pix);
   return (
     <div className="rounded-card bg-ink p-6 text-white sm:p-7">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/50">Resumo</p>
+      <h2 className="text-[1.6rem] font-semibold leading-none tracking-[-0.03em]">Resumo</h2>
       <dl className="mt-5 space-y-2.5 text-[15px]">
         <div className="flex justify-between">
           <dt className="text-white/60">Subtotal</dt>

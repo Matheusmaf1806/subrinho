@@ -88,7 +88,7 @@ export default async function TicketsPage({ params, searchParams }: Props) {
     <main>
       <JsonLd graph={[breadcrumbLd(store, [{ name: "Ingressos", path: "/ingressos" }, ...(knownCity(d.destino) ? [{ name: knownCity(d.destino)!, path: `/ingressos?destino=${encodeURIComponent(knownCity(d.destino)!)}` }] : [])]), ...(shown.length ? [listLd(store, "Ingressos e passeios", "ingressos", shown)] : [])]} />
       {searched ? (
-        <ListingHeader compact title={d.destino ? `Ingressos em ${d.destino.split(",")[0]}` : "Ingressos e experiências"}>
+        <ListingHeader compact crumb={{ href: `${sb}/ingressos`, label: "Ingressos" }} title={d.destino ? `Ingressos em ${d.destino.split(",")[0]}` : "Ingressos e experiências"}>
           <MobileSearchToggle summary={d.destino || "Ingressos"} detail={`visita em ${date(d.data)} · ${d.adultos + d.criancas} pessoa(s)`}>
             {search}
           </MobileSearchToggle>

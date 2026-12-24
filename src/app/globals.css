@@ -102,8 +102,92 @@
   size-adjust: 118%;
 }
 
+/* Letra reserva com a mesma largura e altura da definitiva: o texto não muda de lugar quando ela chega. */
+@font-face {
+  font-family: "Inter Tight Reserva";
+  src: local("Arial"), local("Roboto");
+  font-weight: 100 500;
+  size-adjust: 95.6%;
+  ascent-override: 101.5%;
+  descent-override: 25.1%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Inter Tight Reserva";
+  src: local("Arial Bold"), local("Roboto Bold");
+  font-weight: 501 900;
+  size-adjust: 93.1%;
+  ascent-override: 104.2%;
+  descent-override: 25.8%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Manrope Reserva";
+  src: local("Arial"), local("Roboto");
+  font-weight: 100 500;
+  size-adjust: 101.3%;
+  ascent-override: 105.6%;
+  descent-override: 29.6%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Manrope Reserva";
+  src: local("Arial Bold"), local("Roboto Bold");
+  font-weight: 501 900;
+  size-adjust: 97.8%;
+  ascent-override: 109.4%;
+  descent-override: 30.7%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Nunito Reserva";
+  src: local("Arial"), local("Roboto");
+  font-weight: 100 500;
+  size-adjust: 98.8%;
+  ascent-override: 102.2%;
+  descent-override: 35.4%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Nunito Reserva";
+  src: local("Arial Bold"), local("Roboto Bold");
+  font-weight: 501 900;
+  size-adjust: 93.9%;
+  ascent-override: 107.5%;
+  descent-override: 37.3%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Fraunces Reserva";
+  src: local("Arial"), local("Roboto");
+  font-weight: 100 500;
+  size-adjust: 102.8%;
+  ascent-override: 95.3%;
+  descent-override: 25.3%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Fraunces Reserva";
+  src: local("Arial Bold"), local("Roboto Bold");
+  font-weight: 501 900;
+  size-adjust: 98.9%;
+  ascent-override: 99.1%;
+  descent-override: 26.3%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Loja Serif Reserva";
+  src: local("Arial"), local("Roboto");
+  font-weight: 100 900;
+  size-adjust: 87.0%;
+  ascent-override: 134.3%;
+  descent-override: 42.0%;
+  line-gap-override: 0%;
+}
+
 /* ───────── Loja: papel, cinzas tingidos pela marca e letra de título ───────── */
-.store-root {
+.store-root,
+.store-portal {
   --top0: 124px;
   --tint: var(--theme-paper, #fff);
   --color-surface: color-mix(in oklab, var(--theme-ink, #0a0a0b) 5%, var(--theme-paper, #fff));
@@ -116,7 +200,20 @@
     --top0: 72px;
   }
 }
-.store-root[data-serif] :is(h1, h2, .display, .serif) {
+/* cartões do pedido e da conta e janelas comuns, no mesmo desenho do resto da loja */
+.store-root :is([data-page] .ui-card, dialog, [data-checkout] .ui-input) {
+  border-radius: var(--radius-card);
+}
+.store-root [data-page] .ui-card h2 {
+  font-size: 1.6rem;
+  line-height: 1.1;
+}
+/* janelas, gaveta e calendário abrem direto no <body>, fora da .store-root */
+body:has(.store-root) {
+  --store-radius: var(--radius-card);
+}
+.store-root[data-serif] :is(h1, h2, .display, .serif),
+body:has(.store-root[data-serif]) .store-portal :is(h1, h2, .display, .serif) {
   font-family: var(--font-display);
   letter-spacing: var(--theme-display-tracking);
   font-weight: 400;
@@ -707,10 +804,26 @@ dialog::backdrop {
 [data-cover] {
   margin-top: calc(var(--store-top, var(--top0)) * -1);
 }
+/* sombra só atrás do topo: o menu fica legível até sobre céu e parede brancos */
+[data-cover] {
+  isolation: isolate;
+}
+[data-cover]::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  height: calc(var(--store-top, var(--top0)) + 88px);
+  background: linear-gradient(rgb(0 0 0 / 0.56), rgb(0 0 0 / 0.5) 52%, transparent);
+  pointer-events: none;
+}
+/* finalizar compra: o topo fica só com a marca, a conta e o carrinho */
+.store-root:has([data-checkout]) :is(.store-nav, .store-tabs) {
+  display: none;
+}
 html:not([data-scrolled]) .store-root:has([data-cover]) .store-header {
   background-color: transparent;
   backdrop-filter: none;
-  -webkit-backdrop-filter: none;
   color: #fff;
   --color-line: rgb(255 255 255 / 0.3);
 }
@@ -724,7 +837,7 @@ html:not([data-scrolled]) .store-root:has([data-cover]) .store-header {
   transform-origin: left;
   transition: scale 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.nav-link:hover::after {
+.nav-link:is(:hover, [aria-current])::after {
   scale: 1 1;
 }
 .logo-dark {
@@ -929,27 +1042,32 @@ html:not([data-scrolled]) .store-root:has([data-cover]) .logo-light:has(~ .logo-
 /* foto do topo das categorias: um zoom lento, uma vez só */
 /* nome do lugar sobre a foto: um sai antes de o outro entrar */
 .scene {
+  visibility: hidden;
   opacity: 0;
   animation: scene-in 24s linear infinite;
   animation-delay: var(--slide-delay, 0s);
 }
 .scene:first-child {
+  visibility: visible;
   opacity: 1;
   animation-delay: -0.6s;
 }
 @keyframes scene-in {
   0% {
+    visibility: hidden;
     opacity: 0;
     transform: translateY(28px);
   }
   2.5%,
   22.5% {
+    visibility: visible;
     opacity: 1;
     transform: none;
     animation-timing-function: ease-in;
   }
   24.5%,
   100% {
+    visibility: hidden;
     opacity: 0;
     transform: none;
   }

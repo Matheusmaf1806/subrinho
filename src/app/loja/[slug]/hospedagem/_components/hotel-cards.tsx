@@ -62,11 +62,6 @@ function Photo({ h, className, children, eager, sizes }: { h: HotelVM; className
           <BedDouble className="h-9 w-9 opacity-40" aria-hidden />
         </span>
       )}
-      {h.rating ? (
-        <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-ink/80 px-2.5 py-1.5 text-xs font-semibold text-white backdrop-blur">
-          <Star className="h-3 w-3 fill-current" aria-hidden /> {h.rating.toFixed(1)}
-        </span>
-      ) : null}
       {children}
     </div>
   );

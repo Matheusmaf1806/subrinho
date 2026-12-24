@@ -8,7 +8,12 @@ export function PauseScope({ children, label, ...rest }: ComponentProps<"section
   const [paused, setPaused] = useState(false);
   const Icon = paused ? Play : Pause;
   return (
-    <section {...rest} data-paused={paused ? "" : undefined}>
+    <section
+      {...rest}
+      data-paused={paused ? "" : undefined}
+      // foco do teclado no nome do lugar: a cena para, para o link não sumir debaixo da pessoa
+      onFocusCapture={(e) => (e.target as HTMLElement).matches(".scene:focus-visible") && setPaused(true)}
+    >
       {children}
       <button
         type="button"

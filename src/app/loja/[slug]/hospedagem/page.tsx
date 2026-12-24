@@ -106,7 +106,7 @@ export default async function LodgingPage({ params, searchParams }: { params: Pr
     <main>
       <JsonLd graph={[breadcrumbLd(store, [{ name: "Hospedagem", path: "/hospedagem" }, ...(known(raw) ? [{ name: known(raw)!.name, path: placePath(known(raw)!) }] : [])]), ...(results.length ? [listLd(store, "Hotéis", "hospedagem", results.slice(0, 24))] : [])]} />
       {searched ? (
-        <ListingHeader compact title={d.destino ? `Hotéis em ${d.destino.split(",")[0]}` : "Hotéis"}>
+        <ListingHeader compact crumb={{ href: `${sb}/hospedagem`, label: "Hospedagem" }} title={d.destino ? `Hotéis em ${d.destino.split(",")[0]}` : "Hotéis"}>
           <MobileSearchToggle summary={d.destino || "Hotéis"} detail={`${shortDate(d.checkin)} – ${shortDate(d.checkout)} · ${note}`}>
             <LodgingSearch action={base} d={d} destinations={destinations} minDate={minDate} />
           </MobileSearchToggle>

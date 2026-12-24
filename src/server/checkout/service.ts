@@ -28,6 +28,8 @@ import { needsControlledIssue } from "@/server/bookings/service";
 export class CheckoutError extends Error {}
 
 export type Customer = typeof customers.$inferSelect;
+/** Quem compra: a conta da loja ou, sem entrar, só os dados digitados (`id` nulo: pedido avulso). */
+export type CheckoutCustomer = Pick<Customer, "affiliateId" | "name" | "email" | "phone" | "document" | "birthDate"> & { id: string | null };
 export type Order = typeof orders.$inferSelect;
 
 /** Encontra/cria a conta do cliente na loja (usado quando a agência finaliza pelo cliente). */
@@ -108,7 +110,7 @@ async function revalidateItems(tx: Tx, cart: Cart) {
 
 export type PlaceOrderInput = {
   cart: Cart;
-  customer: Customer;
+  customer: CheckoutCustomer;
   payer: PersonData;
   travelers: PersonData[];
   paymentMethod: PaymentMethod;

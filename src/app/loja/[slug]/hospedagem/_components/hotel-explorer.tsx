@@ -6,6 +6,7 @@
  */
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useModal } from "@/components/use-modal";
 import { createPortal } from "react-dom";
 import { ChevronDown, LayoutGrid, List, Map as MapIcon, SlidersHorizontal, X } from "lucide-react";
 import { cn } from "@/components/ui";
@@ -35,6 +36,8 @@ export function HotelExplorer({ hotels, initial, landmarks, nights, pix, quick, 
   const [hover, setHover] = useState<string | null>(null);
   const [area, setArea] = useState<Box | null>(null);
   const [fit, setFit] = useState({ n: 0, all: false });
+  const sheetBox = useRef<HTMLDivElement>(null);
+  useModal(sheetBox, sheet);
   const top = useRef<HTMLDivElement>(null);
   const column = useRef<HTMLDivElement>(null);
 
@@ -246,10 +249,10 @@ export function HotelExplorer({ hotels, initial, landmarks, nights, pix, quick, 
 
       {sheet &&
         createPortal(
-          <div className="fixed inset-0 z-[90] flex items-end bg-black/45 sm:justify-end" onMouseDown={(e) => e.target === e.currentTarget && setSheet(false)}>
-            <div role="dialog" aria-modal="true" aria-label="Filtros" className="flex max-h-[90dvh] w-full flex-col rounded-t-[1.75rem] bg-white sm:h-full sm:max-h-none sm:max-w-[420px] sm:rounded-none sm:rounded-l-[1.75rem]">
+          <div className="store-portal fixed inset-0 z-[90] flex items-end bg-black/45 sm:justify-end" onMouseDown={(e) => e.target === e.currentTarget && setSheet(false)}>
+            <div ref={sheetBox} role="dialog" aria-modal="true" aria-label="Filtros" className="flex max-h-[90dvh] w-full flex-col rounded-t-card bg-paper sm:h-full sm:max-h-none sm:max-w-[420px] sm:rounded-none sm:rounded-l-card">
               <div className="flex items-center justify-between px-5 pb-3 pt-5">
-                <p className="text-[21px] font-semibold tracking-[-0.03em] text-ink">Filtros</p>
+                <p className="serif text-[1.7rem] font-semibold leading-none tracking-[-0.03em] text-ink">Filtros</p>
                 <button type="button" autoFocus onClick={() => setSheet(false)} aria-label="Fechar filtros" className="grid h-10 w-10 place-items-center rounded-full bg-surface text-ink hover:bg-surface-2">
                   <X className="h-4 w-4" />
                 </button>

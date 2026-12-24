@@ -19,6 +19,7 @@ import type { ActionState } from "@/components/ui-client";
 import { cn } from "@/components/ui";
 import type { QuickDefaults } from "../_lib/quick-defaults";
 import type { QuickInput, QuickOption } from "../actions";
+import { useModal } from "@/components/use-modal";
 import { PaxStepper } from "./pax-stepper";
 import { GuestsField } from "./guests-field";
 import { openCartDrawer } from "./cart-events";
@@ -93,9 +94,8 @@ function QuickDialog({ ctx, productRef, category, title, destination, href, onCl
   const isLodging = category === "LODGING";
   const confirmed = isTicket ? !!d.confirmed?.date : !!d.confirmed?.stay;
   const box = useRef<HTMLDivElement>(null);
+  useModal(box);
   const [trip, setTrip] = useState<Trip>({ date: d.date, checkin: d.checkin, checkout: d.checkout, rooms: d.rooms, adults: d.adults, children: d.children, ages: isLodging ? [...d.ages] : [] });
-  // preços automáticos: já de cara com datas escolhidas pelo cliente; senão, depois de confirmar
-  const [armed, setArmed] = useState(confirmed);
   const [loading, setLoading] = useState(false);
   const [options, setOptions] = useState<QuickOption[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
@@ -144,13 +144,13 @@ function QuickDialog({ ctx, productRef, category, title, destination, href, onCl
     }
   }, [ctx, productRef, input, key, problem]);
 
-  // recalcula sozinho a cada mudança (com uma pausa curta para não consultar a cada clique)
+  // abre já com os preços (datas sugeridas levam o aviso "Confira as datas") e recalcula sozinho a cada mudança (com uma pausa curta para não consultar a cada clique)
   useEffect(() => {
-    if (!armed || problem) return;
+    if (problem) return;
     const t = setTimeout(() => void load(), loadedFor === null ? 0 : 350);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [armed, key, problem]);
+  }, [key, problem]);
 
   // trava a rolagem da página, foco na janela, Esc fecha (menos quando o calendário/hóspedes está aberto)
   useEffect(() => {
@@ -169,9 +169,10 @@ function QuickDialog({ ctx, productRef, category, title, destination, href, onCl
     };
   }, [onClose]);
 
+  const [touched, setTouched] = useState(false);
   const update = (patch: Partial<Trip>, dates = false) => {
     setTrip((t) => ({ ...t, ...patch }));
-    if (dates) setArmed(true);
+    if (dates) setTouched(true);
   };
 
   const stale = loadedFor !== key;
@@ -182,7 +183,7 @@ function QuickDialog({ ctx, productRef, category, title, destination, href, onCl
     ? [plural(trip.rooms, "quarto", "quartos"), plural(trip.adults, "adulto", "adultos"), children ? plural(children, "criança", "crianças") : null].filter(Boolean).join(", ")
     : [trip.adults ? plural(trip.adults, "adulto", "adultos") : null, children ? plural(children, "criança", "crianças") : null].filter(Boolean).join(" e ");
   const when = isTicket ? (trip.date ? day(trip.date) : "") : trip.checkin && trip.checkout ? `${day(trip.checkin)} a ${day(trip.checkout)} · ${plural(nights, "noite", "noites")}` : "";
-  const source = d.fromCart ? "Datas e pessoas do seu carrinho" : confirmed ? "Datas e pessoas da sua busca" : null;
+  const source = d.fromCart ? "Datas e pessoas do seu carrinho" : confirmed ? "Datas e pessoas da sua busca" : touched ? "Datas escolhidas" : null;
 
   const add = async () => {
     if (!picked) return;
@@ -218,14 +219,14 @@ function QuickDialog({ ctx, productRef, category, title, destination, href, onCl
   const optionLabel = isLodging ? "Escolha o quarto" : isTicket ? "Escolha o ingresso" : "Confira a opção";
 
   return createPortal(
-    <div data-quick-dialog className="fixed inset-0 z-[90] flex items-end justify-center bg-black/45 sm:items-center sm:p-6" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div data-quick-dialog className="store-portal fixed inset-0 z-[90] flex items-end justify-center bg-black/45 sm:items-center sm:p-6" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div
         ref={box}
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={`Adicionar ${title} ao carrinho`}
-        className="flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[1.75rem] bg-white shadow-2xl outline-none sm:max-w-xl sm:rounded-card"
+        className="flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-card bg-paper shadow-2xl outline-none sm:max-w-xl sm:rounded-card"
       >
         {/* cabeçalho */}
         <div className="flex shrink-0 items-start justify-between gap-4 px-5 pb-3 pt-5 sm:px-6 sm:pt-6">
@@ -278,11 +279,10 @@ function QuickDialog({ ctx, productRef, category, title, destination, href, onCl
                 )}
               </div>
             )}
-            {problem && armed && <p className="mt-2 px-1 text-[13px] font-medium text-amber-800">{problem}</p>}
+            {problem && <p className="mt-2 px-1 text-[13px] font-medium text-amber-800">{problem}</p>}
           </section>
 
           {/* opções */}
-          {armed && (
             <section className="mt-5" aria-label={optionLabel} aria-busy={loading}>
               <div className="mb-2 flex items-center justify-between gap-3">
                 <h3 className="text-[15px] font-semibold text-ink">{optionLabel}</h3>
@@ -348,18 +348,12 @@ function QuickDialog({ ctx, productRef, category, title, destination, href, onCl
                 </ul>
               )}
             </section>
-          )}
         </div>
 
         {/* rodapé fixo: total + resumo + botão */}
-        <div className="shrink-0 border-t border-line bg-white px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pb-5">
+        <div className="shrink-0 border-t border-line bg-paper px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pb-5">
           {error && <p className="mb-2 text-[13px] font-medium text-red-600">{error}</p>}
-          {armed && (when || people) && <p className="mb-1.5 text-[12px] font-medium text-ink/80">{[when, people].filter(Boolean).join(" · ")}</p>}
-          {!armed ? (
-            <button type="button" onClick={() => setArmed(true)} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-accent text-[15px] font-semibold text-accent-fg transition hover:opacity-90">
-              {isLodging ? "Ver quartos e preços" : "Ver preços"}
-            </button>
-          ) : (
+          {(when || people) && <p className="mb-1.5 text-[12px] font-medium text-ink/80">{[when, people].filter(Boolean).join(" · ")}</p>}
             <div className="flex items-center gap-4">
               <div className="min-w-0 flex-1 leading-tight" aria-live="polite">
                 {picked?.total ? (
@@ -385,7 +379,6 @@ function QuickDialog({ ctx, productRef, category, title, destination, href, onCl
                 {adding ? "Adicionando…" : "Adicionar"}
               </button>
             </div>
-          )}
           <p className="mt-2 text-center text-[11px] text-muted">O preço final é confirmado na hora de adicionar.</p>
         </div>
       </div>

@@ -99,7 +99,7 @@ export default async function DestinationPage({ params }: Params) {
           { "@type": "TouristDestination", name: p.name, description: g.intro, url: storePublicUrl(store, `/destinos/${id}`), image: photo(p.image, 1200, 630), geo: { "@type": "GeoCoordinates", latitude: p.lat, longitude: p.lng }, containedInPlace: { "@type": "Country", name: p.country }, includesAttraction: g.see.map((name) => ({ "@type": "TouristAttraction", name })) },
         ]}
       />
-      <section data-cover="">
+      <section data-cover="" className="relative">
         <div className="relative isolate flex min-h-[min(92svh,860px)] flex-col justify-end overflow-hidden bg-ink px-4 pb-10 pt-[calc(var(--store-top,var(--top0))+16px)] text-white sm:px-8 sm:pb-14">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img {...fit(photo(p.image, 1600, 1000), "100vw")} alt={`${p.name}, ${p.country}`} fetchPriority="high" className="absolute inset-0 -z-20 h-full w-full object-cover" />

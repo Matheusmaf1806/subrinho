@@ -1,7 +1,7 @@
 import { and, eq, or } from "drizzle-orm";
 import { db } from "@/server/db";
 import { files, invoices, orders } from "@/server/db/schema";
-import { validOrderAccessKey } from "@/server/order-access";
+import { orderKeyFor } from "../../../../_lib/order-access";
 import { getStore, viewerFor } from "../../../../_lib/store";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +14,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   const k = new URL(req.url).searchParams.get("k");
   const viewer = await viewerFor(store);
   const [o] = await db.select({ customerId: orders.customerId }).from(orders).where(and(eq(orders.id, id), eq(orders.affiliateId, store.id)));
-  const allowed = !!o && (validOrderAccessKey(id, k) || (viewer?.kind === "CUSTOMER" && o.customerId === viewer.customer.id) || viewer?.kind === "AFFILIATE");
+  const allowed = !!o && (!!(await orderKeyFor(id, k)) || (viewer?.kind === "CUSTOMER" && o.customerId === viewer.customer.id) || viewer?.kind === "AFFILIATE");
   if (!allowed) return new Response("Não encontrado", { status: 404 });
   const [inv] = await db
     .select({ id: invoices.id })

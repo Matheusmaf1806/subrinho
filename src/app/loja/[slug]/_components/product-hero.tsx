@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ImageOff, MapPin, Star } from "lucide-react";
+import { ImageOff, MapPin } from "lucide-react";
 import { cn } from "@/components/ui";
 import type { PricedDetail } from "@/server/catalog";
 import { FactsBar, Highlights } from "./product-facts";
@@ -37,11 +37,6 @@ export function ProductHero({ p, back, cta }: { p: PricedDetail; back: { href: s
           <span className="inline-flex items-center gap-1.5">
             <MapPin className="h-4 w-4" /> {p.location}
           </span>
-          {p.rating ? (
-            <span className="inline-flex items-center gap-1 font-semibold text-ink">
-              <Star className="h-4 w-4 fill-current" /> {p.rating.toFixed(1)}
-            </span>
-          ) : null}
         </div>
         <h1 data-enter className={cn("display mt-3 text-balance text-ink", p.title.length > 38 ? "text-[clamp(2.5rem,4.6vw,4.4rem)]" : "text-[clamp(3rem,6.4vw,6rem)]")}>
           {p.title}

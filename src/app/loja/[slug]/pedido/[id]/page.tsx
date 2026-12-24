@@ -1,6 +1,5 @@
 import { TrackEvent } from "../../_components/tracking";
 import { isManualSupplier } from "@/server/suppliers/manual/adapter";
-import { validOrderAccessKey } from "@/server/order-access";
 import { invoicesForOrder } from "@/server/invoices";
 import { and, eq } from "drizzle-orm";
 import { notFound, redirect } from "next/navigation";
@@ -14,11 +13,13 @@ import { isMockPayments, paymentProvider } from "@/server/payments/provider";
 import { paypalConfig } from "@/server/payments/paypal";
 import { syncPaypalOrder, type PaypalData } from "@/server/payments/paypal-checkout";
 import { autoIssueOrder, refreshItemBooking } from "@/server/bookings/service";
-import { Alert, Badge, Button, Card, CardBody, CardHeader, statusTone } from "@/components/ui";
+import { Alert, Badge, Button, buttonClass, Card, CardBody, CardHeader, statusTone } from "@/components/ui";
 import { CopyButton } from "@/components/ui-client";
 import { brl, date, dateTime, ORDER_STATUS_LABEL, orderNumber, paxSummary } from "@/lib/format";
 import { formatDocument } from "@/lib/br";
-import { getStore, storeBase, viewerFor } from "../../_lib/store";
+import { getStore, storeBase, storeUrl, viewerFor } from "../../_lib/store";
+import { HelpLine } from "../../_components/help-line";
+import { orderKeyFor } from "../../_lib/order-access";
 import { AutoRefresh } from "../../_components/auto-refresh";
 import { categoryLabel } from "../../_components/category";
 import { PaypalButtons } from "../../_components/paypal-buttons";
@@ -34,11 +35,12 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   const sb = await storeBase(store);
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const viewer = await viewerFor(store);
-  // link do e-mail (?k=): abre este pedido sem login
-  const linkKey = validOrderAccessKey(id, k) ? k! : null;
-  if (!viewer && !linkKey) redirect(`${sb}/entrar?next=${encodeURIComponent(`${sb}/pedido/${id}`)}`);
+  // link do e-mail (?k=) ou compra feita neste aparelho: abre este pedido sem login
+  const access = await orderKeyFor(id, k);
+  const linkKey = access && access === k ? access : null;
+  if (!viewer && !access) redirect(`${sb}/entrar?next=${encodeURIComponent(`${sb}/pedido/${id}`)}`);
   let [order] = await db.select().from(orders).where(and(eq(orders.id, id), eq(orders.affiliateId, store.id)));
-  if (!order || (!linkKey && viewer?.kind === "CUSTOMER" && order.customerId !== viewer.customer.id)) notFound();
+  if (!order || (!access && viewer?.kind === "CUSTOMER" && order.customerId !== viewer.customer.id)) notFound();
   const keyQs = linkKey ? `?k=${encodeURIComponent(linkKey)}` : "";
   // PayPal: confere o pedido no PayPal (cliente aprovou e fechou a janela antes da confirmação)
   const paypalInfo = (order.paymentData as { paypal?: PaypalData } | null)?.paypal ?? null;
@@ -73,8 +75,21 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   const pixExpired = pix ? new Date(pix.expiresAt) < new Date() : false;
   const qrSvg = pending && pix && !pixExpired ? await QRCode.toString(pix.brCode, { type: "svg", margin: 1, width: 240, color: { dark: "#2A0A1F", light: "#FFFFFF" } }) : null;
 
+  // quem comprou sem conta volta por este link; antes de pagar, ele fica depois do pagamento
+  const saveLink = access && !linkKey && (
+        <Card>
+          <CardBody className="flex flex-wrap items-center justify-between gap-4 pt-6">
+            <div className="max-w-xl">
+              <p className="text-[16px] font-semibold text-ink">Guarde o link deste pedido</p>
+              <p className="mt-1 text-[14px] text-muted">É por ele que você volta aqui de qualquer aparelho para ver os vouchers. Quem tem o link vê o pedido: não publique.</p>
+            </div>
+            <CopyButton text={await storeUrl(store, `/pedido/${order.id}?k=${encodeURIComponent(access)}`)} label="Copiar link" className={buttonClass("dark", "md")} />
+          </CardBody>
+        </Card>
+      );
+
   return (
-    <main className="mx-auto max-w-[1100px] space-y-4 px-4 py-10 sm:px-8">
+    <main data-page="" className="mx-auto max-w-[1100px] space-y-4 px-4 py-10 sm:px-8">
       {order.status === "PAID" && <TrackEvent name="purchase" once={`purchase-${order.id}`} params={{ value: Number(order.amountCharged), id: String(order.number), items: items.length }} />}
       {pending && pix && !pixExpired && <AutoRefresh seconds={5} />}
       {pending && paypalInfo?.status === "PENDING" && <AutoRefresh seconds={15} />}
@@ -82,7 +97,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       <div className="flex flex-wrap items-end justify-between gap-4 pb-4">
         <div>
           <p className="text-[13px] font-semibold text-muted">Pedido {orderNumber(order.number)}</p>
-          <h1 data-enter className="display mt-3 max-w-3xl text-[clamp(2.75rem,6vw,5.25rem)] text-ink">
+          <h1 data-enter className="display mt-3 max-w-3xl text-balance text-[clamp(2.75rem,6vw,5.25rem)] text-ink">
             {order.status === "PAID" ? "Pagamento confirmado!" : pending ? "Falta pouco: conclua o pagamento" : ORDER_STATUS_LABEL[order.status]}
           </h1>
         </div>
@@ -102,9 +117,11 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         </Alert>
       )}
 
+      {!pending && saveLink}
+
       {orderInvoices.length > 0 && (
         <Card>
-          <CardHeader title="Nota fiscal" />
+          <CardHeader heading="h2" title="Nota fiscal" />
           <CardBody>
             <ul className="flex flex-wrap gap-2">
               {orderInvoices.map((inv) => (
@@ -135,6 +152,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       {pending && order.paymentMethod === "CARD" && order.paymentProvider === "paypal" && (
         <Card>
           <CardHeader
+            heading="h2"
             title={<span className="inline-flex items-center gap-2"><CreditCard className="h-5 w-5 text-accent-ink" /> Pague com cartão ou PayPal</span>}
             subtitle={`Valor: ${brl(order.amountCharged)} · em até ${order.installments}x no cartão`}
           />
@@ -153,7 +171,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
 
       {pending && order.paymentMethod === "PIX" && pix && (
         <Card>
-          <CardHeader title={<span className="inline-flex items-center gap-2"><QrCode className="h-5 w-5 text-accent-ink" /> Pague com Pix</span>} subtitle={`Valor: ${brl(order.amountCharged)}`} />
+          <CardHeader heading="h2" title={<span className="inline-flex items-center gap-2"><QrCode className="h-5 w-5 text-accent-ink" /> Pague com Pix</span>} subtitle={`Valor: ${brl(order.amountCharged)}`} />
           <CardBody>
             {pixExpired ? (
               <Alert tone="warning" title="Este Pix expirou">
@@ -164,10 +182,10 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               </Alert>
             ) : (
               <div className="grid gap-5 sm:grid-cols-[240px_1fr] sm:items-center">
-                <div className="mx-auto overflow-hidden rounded-2xl border border-line" dangerouslySetInnerHTML={{ __html: qrSvg ?? "" }} />
+                <div className="mx-auto overflow-hidden rounded-card border border-line bg-white" dangerouslySetInnerHTML={{ __html: qrSvg ?? "" }} />
                 <div className="space-y-3">
                   <p className="text-sm text-muted">Abra o app do seu banco, escolha Pix → Ler QR Code, ou use o código copia e cola:</p>
-                  <textarea readOnly value={pix.brCode} className="h-24 w-full rounded-xl border border-line bg-surface p-3 font-mono text-xs" aria-label="Pix copia e cola" />
+                  <textarea readOnly value={pix.brCode} className="h-24 w-full rounded-card border border-line bg-surface p-3 font-mono text-xs" aria-label="Pix copia e cola" />
                   <div className="flex flex-wrap items-center gap-2">
                     <CopyButton text={pix.brCode} label="Copiar código Pix" />
                     <span className="inline-flex items-center gap-1 text-xs text-muted">
@@ -191,14 +209,16 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         </Card>
       )}
 
+      {pending && saveLink}
+
       <Card>
-        <CardHeader title="Itens" />
+        <CardHeader heading="h2" title="Itens" />
         <ul className="divide-y divide-line">
           {items.map((i) => (
-            <li key={i.id} className="flex flex-wrap items-start justify-between gap-3 px-5 py-4">
+            <li key={i.id} className="flex items-start justify-between gap-4 px-6 py-5">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted">{categoryLabel(i.category)}</p>
-                <p className="font-semibold text-ink">{i.title}</p>
+                <p className="serif text-[1.35rem] font-semibold leading-tight tracking-[-0.02em] text-ink">{i.title}</p>
                 {i.subtitle && <p className="text-sm text-muted">{i.subtitle}</p>}
                 <p className="text-xs text-muted">
                   {i.serviceDate ? `${date(i.serviceDate)}${i.serviceEndDate ? ` a ${date(i.serviceEndDate)}` : ""} · ` : ""}
@@ -208,7 +228,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                   <p className="mt-1 flex flex-wrap items-center gap-2 text-xs font-semibold text-success">
                     Reserva confirmada · localizador {i.supplierBookingRef}
                     {(i.category === "LODGING" || i.category === "HOUSES" || i.category === "TICKETS" || i.category === "CHIP" || isManualSupplier(i.supplierCode)) && (
-                      <a href={`${sb}/pedido/${order.id}/voucher/${i.id}${keyQs}`} className="rounded-full bg-ink px-3 py-1 text-[11px] font-semibold text-white hover:bg-ink-2">
+                      <a href={`${sb}/pedido/${order.id}/voucher/${i.id}${keyQs}`} className="rounded-full bg-ink px-4 py-2 text-[13px] font-semibold text-white hover:bg-ink-2">
                         {i.category === "CHIP" ? "Ver QR Code do eSIM" : "Ver voucher"}
                       </a>
                     )}
@@ -227,7 +247,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             </li>
           ))}
         </ul>
-        <div className="border-t border-line px-5 py-4 text-sm">
+        <div className="border-t border-line px-6 py-5 text-sm">
           {Number(order.totalSubrinhoDiscount) + Number(order.totalAffiliateDiscount) > 0 && (
             <div className="flex justify-between text-success">
               <span>Descontos</span>
@@ -245,16 +265,16 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         </div>
       </Card>
 
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         <Card>
-          <CardHeader title="Titular da conta" />
+          <CardHeader heading="h2" title="Quem comprou" />
           <CardBody className="text-sm">
             <p className="font-semibold">{order.customerData.name}</p>
             <p className="text-muted">{order.customerData.email}</p>
           </CardBody>
         </Card>
         <Card>
-          <CardHeader title="Pagador" />
+          <CardHeader heading="h2" title="Pagador" />
           <CardBody className="text-sm">
             <p className="font-semibold">{order.payerData.name}</p>
             <p className="text-muted">
@@ -265,7 +285,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       </div>
       {order.travelers.length > 0 && (
         <Card>
-          <CardHeader title="Viajantes" />
+          <CardHeader heading="h2" title="Viajantes" />
           <CardBody className="text-sm">
             <ul className="space-y-1">
               {order.travelers.map((t, i) => (
@@ -283,6 +303,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           </CardBody>
         </Card>
       )}
+      <HelpLine store={store} text={`Olá! Preciso de ajuda com o pedido ${orderNumber(order.number)} na ${store.name}.`} />
     </main>
   );
 }

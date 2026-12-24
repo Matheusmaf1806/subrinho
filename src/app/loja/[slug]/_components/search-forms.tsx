@@ -30,7 +30,7 @@ export type SearchDefaults = {
 const field = "mt-0.5 block w-full min-w-0 border-0 bg-transparent p-0 text-[15px] font-semibold text-ink outline-none placeholder:font-medium placeholder:text-muted/70 focus:ring-0";
 
 /** Célula da barra; no celular ganha fundo cinza claro para parecer campo (também usada pelos campos de destino e hóspedes). */
-export const barCell = "relative block rounded-card px-5 py-3 transition hover:bg-surface focus-within:bg-surface sm:max-lg:px-3 max-sm:bg-surface/70 max-sm:px-4 max-sm:py-2.5";
+export const barCell = "relative block rounded-card px-5 py-3 transition hover:bg-surface focus-within:bg-surface has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-inset has-[:focus-visible]:ring-ink sm:max-lg:px-3 max-sm:bg-surface/70 max-sm:px-4 max-sm:py-2.5";
 const divided = "sm:after:absolute sm:after:inset-y-3 sm:after:right-0 sm:after:w-px sm:after:bg-line";
 
 /** Barra segmentada; no celular vira grade de 2 colunas (destino e botão na linha toda). */

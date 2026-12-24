@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Star } from "lucide-react";
 import type { PricedSummary } from "@/server/catalog";
 import { cn } from "@/components/ui";
 import { brl } from "@/lib/format";
@@ -34,13 +33,6 @@ export function ProductCard({ p, href, note, nights, quick, compact = false, eag
         sizes={compact ? "(max-width: 639px) 128px, (max-width: 1023px) 50vw, (max-width: 1279px) 33vw, 340px" : undefined}
         rounded="rounded-[0.35rem]"
         className={cn(compact ? "aspect-[1/1]" : "aspect-[4/5]", compact && "max-sm:aspect-auto max-sm:min-h-36 max-sm:w-32 max-sm:shrink-0 max-sm:self-stretch")}
-        overlay={
-          p.rating ? (
-            <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-ink/80 px-2.5 py-1.5 text-xs font-semibold text-white backdrop-blur">
-              <Star className="h-3 w-3 fill-current" /> {p.rating.toFixed(1)}
-            </span>
-          ) : null
-        }
       />
       <div className={cn("flex min-w-0 flex-1 flex-col pt-4", compact && "max-sm:px-0 max-sm:pt-0")}>
         <h3 className={cn("serif text-[1.45rem] font-semibold leading-[1.08] tracking-[-0.03em] text-ink decoration-1 underline-offset-4 group-hover:underline", compact && "max-sm:line-clamp-3 max-sm:text-[1.2rem]")}>

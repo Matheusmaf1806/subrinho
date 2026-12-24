@@ -52,8 +52,9 @@ export function agencyLd(store: Store): Json[] {
       name: store.name,
       url,
       slogan: brand.tagline,
-      image: abs(brand.heroImage),
-      ...(store.logoUrl ? { logo: abs(store.logoUrl) } : {}),
+      // foto que a agência escolheu ou o símbolo dela: nunca uma foto de banco de imagens
+      image: abs(store.heroImageUrl || store.faviconUrl?.replace(/^data:.*/, "") || storePublicUrl(store, "/icone")),
+      ...(store.logoUrl && !store.logoUrl.startsWith("data:") ? { logo: abs(store.logoUrl) } : {}),
       ...(store.legalName ? { legalName: store.legalName } : {}),
       ...(store.document ? { taxID: store.document } : {}),
       ...(store.email ? { email: store.email } : {}),

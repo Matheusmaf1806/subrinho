@@ -138,7 +138,7 @@ export default async function StoreHome({ params }: { params: Promise<{ slug: st
     <main>
       <JsonLd graph={agencyLd(store)} />
       {/* ───────── Topo: banner de fotos + busca ───────── */}
-      <StoreHero name={store.name} lines={brand.heroLines} tabs={tabs} pixAvailable={pixAvailable} maxInstallments={settings.maxInstallments} />
+      <StoreHero base={sb} name={store.name} lines={brand.heroLines} tabs={tabs} pixAvailable={pixAvailable} maxInstallments={settings.maxInstallments} />
 
       {/* ───────── Convite ───────── */}
       <section className="mx-auto max-w-[1440px] px-4 py-24 sm:px-8 sm:py-36">

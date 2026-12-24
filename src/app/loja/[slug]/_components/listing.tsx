@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { SearchX } from "lucide-react";
 import { cn, EmptyState } from "@/components/ui";
@@ -20,12 +21,32 @@ const FRAME: Partial<Record<PhotoKey, { wide: string; tall: string }>> = {
   infinityPool: { wide: "&crop=focalpoint&fp-x=.3&fp-y=.55&fp-z=1.55", tall: "&crop=focalpoint&fp-x=.45&fp-y=.8&fp-z=1.3" },
 };
 
+/** Onde a pessoa está, com o caminho de volta. */
+export function Crumbs({ items, here }: { items: { href: string; label: string }[]; here: string }) {
+  return (
+    <nav aria-label="Você está em" className="mb-2 flex min-w-0 items-center gap-2 text-[14px] text-muted">
+      {items.map((c) => (
+        <span key={c.href} className="flex shrink-0 items-center gap-2">
+          <Link href={c.href} className="inline-flex min-h-9 items-center underline-offset-4 hover:text-ink hover:underline">
+            {c.label}
+          </Link>
+          <span aria-hidden>/</span>
+        </span>
+      ))}
+      <span aria-current="page" className="truncate text-ink">
+        {here}
+      </span>
+    </nav>
+  );
+}
+
 /** Topo das listagens: foto de ponta a ponta com o título sobre ela e a busca encaixada na base. `compact` (com resultados) é só título e busca. */
-export function ListingHeader({ title, subtitle, children, image, compact }: { title: string; subtitle?: string; children?: ReactNode; image?: PhotoKey; compact?: boolean }) {
+export function ListingHeader({ title, subtitle, children, image, compact, crumb }: { title: string; subtitle?: string; children?: ReactNode; image?: PhotoKey; compact?: boolean; /** Só no topo curto: a categoria de onde a pessoa veio. */ crumb?: { href: string; label: string } }) {
   if (compact)
     return (
       <section className="relative isolate z-[35] overflow-x-clip">
-        <div className="mx-auto max-w-[1440px] px-4 pb-4 pt-6 sm:px-8 sm:pt-9">
+        <div className="mx-auto max-w-[1440px] px-4 pb-4 pt-4 sm:px-8 sm:pt-6">
+          {crumb && <Crumbs items={[crumb]} here={title} />}
           <h1 data-enter className="text-[clamp(2.4rem,5.4vw,4.75rem)] font-semibold leading-[0.95] tracking-[-0.045em] text-ink">
             <ListingTitle title={title} />
           </h1>

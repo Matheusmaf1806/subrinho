@@ -7,6 +7,7 @@ import type { AgencyView } from "../_lib/insight";
 import type { StoreCategory } from "../_lib/categories";
 import { StoreMark } from "./store-mark";
 import { CartDrawer } from "./cart-drawer";
+import { NavLinks } from "./nav-links";
 
 export function StoreHeader({
   store,
@@ -30,6 +31,7 @@ export function StoreHeader({
   pixAvailable: boolean;
 }) {
   const pill = "inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-semibold";
+  const links = categories.map((c) => ({ slug: c.slug, short: c.short }));
   const asClient = !!agency?.asClient;
   const fromPanel = agency?.via === "painel" && !asClient;
   return (
@@ -112,12 +114,8 @@ export function StoreHeader({
             </span>
           )}
         </Link>
-        <nav aria-label="Categorias" className="hidden items-center gap-7 lg:flex print:hidden">
-          {categories.map((c) => (
-            <Link key={c.slug} href={`${base}/${c.slug}`} className="nav-link relative whitespace-nowrap py-2 text-[16px] font-medium">
-              {c.short}
-            </Link>
-          ))}
+        <nav aria-label="Categorias" className="store-nav hidden items-center gap-7 lg:flex print:hidden">
+          <NavLinks base={base} categories={links} />
         </nav>
         {/* o orçamento põe aqui as partes da viagem */}
         <div data-header-slot className="contents" />
@@ -146,15 +144,11 @@ export function StoreHeader({
               <User className="h-4 w-4" aria-hidden /> <span className="hidden sm:inline">Entrar</span>
             </Link>
           )}
-          <CartDrawer slug={store.slug} base={base} count={cartCount} cartHref={cartHref} pixAvailable={pixAvailable} categories={categories.map((c) => ({ slug: c.slug, short: c.short }))} />
+          <CartDrawer slug={store.slug} base={base} count={cartCount} cartHref={cartHref} pixAvailable={pixAvailable} categories={links} />
         </div>
       </div>
-      <nav aria-label="Categorias" className="no-scrollbar flex gap-6 overflow-x-auto px-4 pb-2 lg:hidden print:hidden">
-        {categories.map((c) => (
-          <Link key={c.slug} href={`${base}/${c.slug}`} className="inline-flex h-11 shrink-0 items-center text-[16px] font-medium">
-            {c.short}
-          </Link>
-        ))}
+      <nav aria-label="Categorias" className="store-tabs no-scrollbar flex justify-between gap-3 overflow-x-auto px-4 pb-2 sm:justify-start sm:gap-7 lg:hidden print:hidden">
+        <NavLinks base={base} categories={links} phone />
       </nav>
     </header>
   );

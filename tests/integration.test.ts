@@ -227,6 +227,18 @@ describe.skipIf(!url)("fluxo completo (integração)", () => {
     expect(updated.lines.map((l) => l.type)).toEqual(["ADULT", "CHILD"]);
   });
 
+  it("compra sem conta: pedido avulso, com o que foi digitado, mesmo se o e-mail já tiver conta", async () => {
+    await findOrCreateCustomer(db, affiliateId, { name: "Dona da Conta", email: "dona@conta.com", phone: "11900000000", document: "52998224725", password: "12345678" });
+    const cart = await createCart(db, affiliateId, { type: "ANONYMOUS" });
+    await addQuoteToCart(db, cart, specQuote());
+    const guest = { id: null, affiliateId, name: "Visitante", email: "dona@conta.com", phone: "11911111111", document: "11144477735", birthDate: null };
+    const { order } = await placeOrder(db, { cart, customer: guest, payer: { name: guest.name, document: guest.document, email: guest.email }, travelers: [{ name: guest.name }], paymentMethod: "PIX", installments: 1, revalidate: false });
+    expect(order.customerId).toBeNull();
+    expect(order.customerData).toMatchObject({ name: "Visitante", phone: "11911111111", document: "11144477735" });
+    expect(JSON.stringify(order)).not.toContain("Dona da Conta");
+    await expect(placeOrder(db, { cart, customer: { ...guest, affiliateId: "00000000-0000-0000-0000-000000000000" }, payer: { name: "X" }, travelers: [], paymentMethod: "PIX", installments: 1, revalidate: false })).rejects.toThrow("inválida para esta loja");
+  });
+
   it("pedido pago → repasse agendado → afiliado não vê custo/margem Subrinho", async () => {
     const { customer } = await findOrCreateCustomer(db, affiliateId, { name: "Cliente", email: "c@c.com", document: "52998224725", password: "12345678" });
     const cart = await createCart(db, affiliateId, { type: "CUSTOMER", id: customer.id });

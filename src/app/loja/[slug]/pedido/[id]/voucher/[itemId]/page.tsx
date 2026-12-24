@@ -3,7 +3,7 @@
  * do mercado). Mostra hotel, hóspedes por quarto, localizadores, datas, quarto, regime, observações
  * da tarifa e, na Hotelbeds, o texto "Payable through…". Sem preço (recomendação do fornecedor).
  */
-import { validOrderAccessKey } from "@/server/order-access";
+import { orderKeyFor } from "../../../../_lib/order-access";
 import { and, eq } from "drizzle-orm";
 import { notFound, redirect } from "next/navigation";
 import { db } from "@/server/db";
@@ -90,10 +90,11 @@ export default async function VoucherPage({ params, searchParams }: { params: Pr
   const sb = await storeBase(store);
   const viewer = await viewerFor(store);
   // link do e-mail (?k=): abre os vouchers deste pedido sem login
-  const linkKey = validOrderAccessKey(id, k) ? k! : null;
-  if (!viewer && !linkKey) redirect(`${sb}/entrar?next=${encodeURIComponent(`${sb}/pedido/${id}/voucher/${itemId}`)}`);
+  const access = await orderKeyFor(id, k);
+  const linkKey = access && access === k ? access : null;
+  if (!viewer && !access) redirect(`${sb}/entrar?next=${encodeURIComponent(`${sb}/pedido/${id}/voucher/${itemId}`)}`);
   const [order] = await db.select().from(orders).where(and(eq(orders.id, id), eq(orders.affiliateId, store.id)));
-  if (!order || (!linkKey && viewer?.kind === "CUSTOMER" && order.customerId !== viewer.customer.id)) notFound();
+  if (!order || (!access && viewer?.kind === "CUSTOMER" && order.customerId !== viewer.customer.id)) notFound();
   const keyQs = linkKey ? `?k=${encodeURIComponent(linkKey)}` : "";
   const all = await db.select({ id: orderItems.id }).from(orderItems).where(eq(orderItems.orderId, id)).orderBy(orderItems.id);
   const [item] = await db.select().from(orderItems).where(and(eq(orderItems.id, itemId), eq(orderItems.orderId, id)));
@@ -114,13 +115,13 @@ export default async function VoucherPage({ params, searchParams }: { params: Pr
   // nada que identifique o fornecedor para o cliente (frases com o nome dele saem)
   const remarks = [d.remarks, p.voucher?.remarks].map(stripSupplierMentions).filter(Boolean).join("\n\n");
   const notes = stripSupplierMentionsList(d.notes);
-  const access = p.voucher?.access;
-  const accessRows = access
+  const door = p.voucher?.access;
+  const accessRows = door
     ? ([
-        ["Código da porta", access.doorCode],
-        ["Código do portão", access.gateCode],
-        ["Wi-Fi", access.wifiName],
-        ["Senha do Wi-Fi", access.wifiPassword],
+        ["Código da porta", door.doorCode],
+        ["Código do portão", door.gateCode],
+        ["Wi-Fi", door.wifiName],
+        ["Senha do Wi-Fi", door.wifiPassword],
       ].filter(([, v]) => !!v?.trim()) as [string, string][])
     : [];
 

@@ -12,8 +12,8 @@ export function PayerFields({ defaultSame = true, sameLabel }: { defaultSame?: b
   const [same, setSame] = useState(defaultSame);
   return (
     <div className="space-y-3">
-      <label className="flex cursor-pointer items-center gap-3 rounded-2xl bg-surface px-4 py-3.5 text-[15px] font-semibold text-ink">
-        <input type="checkbox" name="payerSame" checked={same} onChange={(e) => setSame(e.target.checked)} className="h-5 w-5 accent-brand" />
+      <label className="flex cursor-pointer items-center gap-3 rounded-card bg-surface px-4 py-3.5 text-[15px] font-semibold text-ink">
+        <input type="checkbox" name="payerSame" checked={same} onChange={(e) => setSame(e.target.checked)} className="h-5 w-5 shrink-0 accent-brand" />
         {sameLabel}
       </label>
       {!same && (
@@ -36,7 +36,7 @@ export function PayerFields({ defaultSame = true, sameLabel }: { defaultSame?: b
           </label>
         </div>
       )}
-      <details className="group rounded-2xl bg-surface px-4 py-3.5 [&_input]:bg-white">
+      <details className="group rounded-card bg-surface px-4 py-3.5 [&_input]:bg-white">
         <summary className="cursor-pointer list-none text-[15px] font-semibold text-ink">
           <span className="mr-2 inline-block transition group-open:rotate-90">›</span>Endereço de cobrança (opcional)
         </summary>
@@ -195,9 +195,9 @@ export function TravelerFields({
         const label = r.type === "CHILD" ? `Criança ${r.i + 1}${r.age === null ? "" : ` · ${r.age === 0 ? "menos de 1 ano" : `${r.age} ano${(r.age ?? 0) > 1 ? "s" : ""}`}`}` : lead ? "Viajante principal" : `Adulto ${r.i + 1}`;
         const flies = !!flight && r.i < (r.type === "CHILD" ? flight.children : flight.adults);
         const fullName = hotel || flies;
-        const optional = hotel && !flies;
+        const optional = !flies;
         return (
-          <div key={k} className={cn("grid gap-3 rounded-card bg-surface p-4 [&_input]:bg-white [&_select]:bg-white", flight ? "sm:grid-cols-[7rem_1fr_minmax(11rem,1fr)]" : hotel && r.type === "ADULT" ? "sm:grid-cols-[0.7fr_2fr_1fr_1fr]" : "sm:grid-cols-[2fr_1fr_1fr]")}>
+          <div key={k} className={cn("grid gap-3 rounded-card bg-surface p-4 [&_input]:bg-white [&_select]:bg-white [&_button.ui-input]:bg-white", flight ? "sm:grid-cols-[7rem_1fr_minmax(11rem,1fr)]" : hotel && r.type === "ADULT" ? "sm:grid-cols-[0.7fr_2fr_1fr_1fr]" : "sm:grid-cols-[2fr_1fr_1fr]")}>
             <input type="hidden" name="travelerType" value={r.type} />
             <input type="hidden" name="travelerAge" value={r.age ?? ""} />
             {hotel && r.type === "ADULT" ? (
@@ -213,7 +213,7 @@ export function TravelerFields({
             )}
             {/* com voo, documento e nascimento são obrigatórios: ganham uma linha só deles */}
             <label className={cn("block", flight && (hotel && r.type === "ADULT" ? "sm:col-span-2" : "sm:col-span-3"))}>
-              <span className={lab}>{label}</span>
+              <span className={lab}>{label}{!lead && !fullName && <span className="font-normal"> · opcional</span>}</span>
               <Input
                 name="travelerName"
                 required={lead || fullName}

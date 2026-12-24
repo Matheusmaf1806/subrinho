@@ -99,7 +99,7 @@ export default async function HousesPage({ params, searchParams }: { params: Pro
     <main>
       <JsonLd graph={[breadcrumbLd(store, [{ name: "Casas", path: "/casas" }]), ...(shown.length ? [listLd(store, "Casas de temporada", "casas", shown)] : [])]} />
       {searched ? (
-        <ListingHeader compact title={d.destino ? `Casas em ${d.destino.split(",")[0]}` : "Casas de temporada"}>
+        <ListingHeader compact crumb={{ href: `${sb}/casas`, label: "Casas" }} title={d.destino ? `Casas em ${d.destino.split(",")[0]}` : "Casas de temporada"}>
           <MobileSearchToggle summary={d.destino || "Casas de temporada"} detail={`${shortDate(d.checkin)} – ${shortDate(d.checkout)} · ${note}`}>
             {search}
           </MobileSearchToggle>
