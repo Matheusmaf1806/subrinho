@@ -6,19 +6,10 @@ import { mediaUrl } from "@/server/media";
 import { CATEGORY_PHOTO, photo } from "@/lib/images";
 import { isManualSupplier } from "@/server/suppliers/manual/adapter";
 import { noEmDash } from "@/lib/text";
-import { getAdapter } from "@/server/suppliers/registry";
 import type { Reveal } from "@/server/catalog";
 import { stripSupplierMentions, stripSupplierMentionsList } from "@/lib/supplier-names";
 
 type View = NonNullable<Awaited<ReturnType<typeof loadCartView>>>;
-
-const supplierName = (code: string) => {
-  try {
-    return getAdapter(code).name;
-  } catch {
-    return code;
-  }
-};
 
 /** Modelo serializável dos itens do carrinho (sem custo/câmbio/margem Subrinho). */
 export function toItemVMs(view: View, opts: { adminMode: boolean; reveal?: Reveal }) {
@@ -46,7 +37,6 @@ export function toItemVMs(view: View, opts: { adminMode: boolean; reveal?: Revea
       discount: money(f.subrinhoDiscount.plus(f.affiliateDiscount)),
       // Só para quem pode ver (ver _lib/insight.ts): sem permissão, nem entra nos dados.
       reveal: {
-        supplier: opts.reveal?.supplier ? supplierName(i.supplierCode) : null,
         commission: opts.reveal?.commission ? { amount: money(f.affiliateCommission), pct: p.affiliateMargin.pct.toString() } : null,
       },
       // Somente para o ADMIN da agência (modo ADMIN):

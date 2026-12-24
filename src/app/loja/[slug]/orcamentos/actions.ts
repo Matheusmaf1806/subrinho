@@ -226,7 +226,7 @@ export async function searchQuoteCatalogAction(slug: string, kind: CatalogKind, 
     if (!d.destino) return { hits: [], error: "Informe o destino" };
     const [ctx, reveal] = await Promise.all([getStorePricing(store.id), storeInsight(store.id)]);
     let failed = false;
-    const list = await searchCatalog(db, ctx, KIND_CATEGORY[kind], supplierParams(d, kind), { reveal: { ...reveal, supplier: false }, onError: () => (failed = true) });
+    const list = await searchCatalog(db, ctx, KIND_CATEGORY[kind], supplierParams(d, kind), { reveal, onError: () => (failed = true) });
     return {
       query: { destino: d.destino, data: d.data, checkin: d.checkin, checkout: d.checkout, ida: d.ida, volta: d.volta, adultos: d.adultos, criancas: d.criancas, idades: d.idades, quartos: d.quartos, seniores: d.seniores },
       hits: list.slice(0, 40).map((p) => ({

@@ -6,7 +6,7 @@ export default function LoadingHotel() {
       <div className="space-y-3">
         <div className="h-4 w-64 animate-pulse rounded-full bg-surface-2" />
         <div className="h-14 w-2/3 animate-pulse rounded-2xl bg-surface-2" />
-        <p className="text-[15px] text-muted">Consultando quartos e preços no fornecedor…</p>
+        <p className="text-[15px] text-muted">Consultando quartos e preços…</p>
       </div>
       <div className="grid h-[300px] grid-cols-3 grid-rows-2 gap-3 sm:h-[460px]">
         <div className="col-span-2 row-span-2 animate-pulse rounded-[2rem] bg-surface-2" />

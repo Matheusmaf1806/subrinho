@@ -4,7 +4,7 @@ import type { PricedSummary } from "@/server/catalog";
 import { brl } from "@/lib/format";
 import { productRef } from "@/server/suppliers/refs";
 import { Cover } from "./cover";
-import { RevealTags } from "./reveal";
+import { CommissionTag } from "./reveal";
 import { QuickAdd, type QuickCtx } from "./quick-add";
 
 function bathroomsLabel(n: number) {
@@ -83,7 +83,7 @@ export function ProductCard({ p, href, note, nights, quick }: { p: PricedSummary
               {note ? ` · ${note}` : ""}
             </p>
             {perNight !== null && <p className="text-xs text-muted tabular">≈ {brl(perNight)} por noite</p>}
-            <RevealTags supplier={p.revealSupplier} commission={p.price.commission} className="mt-2" />
+            <CommissionTag c={p.price.commission} className="mt-2" />
           </div>
           {!quickable && (
             <span className="mb-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface text-ink transition duration-300 group-hover:-rotate-45 group-hover:bg-accent group-hover:text-accent-fg" aria-hidden>

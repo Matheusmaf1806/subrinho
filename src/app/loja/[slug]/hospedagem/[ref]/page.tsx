@@ -12,7 +12,6 @@ import { brl, date, paxSummary } from "@/lib/format";
 import { daysBetween } from "@/lib/tz";
 import { getStore, getStorePricing, storeBase } from "../../_lib/store";
 import { storeInsight } from "../../_lib/insight";
-import { SupplierTag } from "../../_components/reveal";
 import { RelatedProducts } from "../../_components/related";
 import { CompleteTrip } from "../../_components/complete-trip";
 import { explicitFrom, quickContext } from "../../_lib/quick";
@@ -223,7 +222,6 @@ export default async function HotelDetail({
                     >
                       {photo && <RoomPhoto src={photo} own={own.length > 0} count={own.length} urls={own} />}
                       <div className="min-w-0 p-5 sm:p-6">
-                        <SupplierTag name={o.revealSupplier} className="mb-2" />
                         <p className="text-xl font-semibold tracking-[-0.03em] text-ink">{o.title}</p>
                         <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] text-ink/75">
                           <span className="inline-flex items-center gap-1.5">
@@ -305,7 +303,7 @@ export default async function HotelDetail({
               </ul>
             </RoomFilters>
           )}
-          <p className="mt-6 text-[13px] text-muted">Preços para a estadia completa. Ao reservar, consultamos o fornecedor de novo para garantir o valor final.</p>
+          <p className="mt-6 text-[13px] text-muted">Preços para a estadia completa. Ao reservar, consultamos o preço de novo para garantir o valor final.</p>
         </section>
 
         <HotelAmenities h={h} />

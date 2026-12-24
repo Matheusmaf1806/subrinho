@@ -177,7 +177,7 @@ export default async function VoucherPage({ params, searchParams }: { params: Pr
             {d.nights ? <Row label="Noites">{d.nights}</Row> : null}
             {!house && <Row label="Quarto">{(d.rooms ?? []).join(" + ") || item.subtitle || "-"}</Row>}
             {!house && <Row label="Regime">{d.board ?? "-"}</Row>}
-            <Row label="Localizador do fornecedor">
+            <Row label="Localizador da reserva">
               <span className="font-mono">{item.supplierBookingRef}</span>
               {p.goReference ? <span className="text-muted"> · {p.goReference}</span> : null}
             </Row>

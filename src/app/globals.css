@@ -666,6 +666,110 @@ dialog::backdrop {
 .hard-shadow {
   box-shadow: var(--hx, 8px) var(--hy, 8px) 0 0 var(--hs, var(--color-ink));
 }
+/* foto em papel: sombra em camadas, curta e macia (acompanha a inclinação sem virar mancha) */
+.polaroid {
+  box-shadow:
+    0 0 0 1px rgba(10, 10, 20, 0.05),
+    0 2px 4px -1px rgba(10, 10, 20, 0.08),
+    0 14px 26px -12px rgba(10, 10, 20, 0.22);
+}
+.polaroid:hover {
+  box-shadow:
+    0 0 0 1px rgba(10, 10, 20, 0.05),
+    0 6px 12px -4px rgba(10, 10, 20, 0.12),
+    0 26px 40px -16px rgba(10, 10, 20, 0.3);
+}
+/* ondas de sinal (bloco e página do chip) */
+@keyframes signal-ring {
+  0%,
+  100% {
+    stroke-width: 18;
+  }
+  50% {
+    stroke-width: 25;
+  }
+}
+.signal-ring {
+  animation: signal-ring 2.8s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .signal-ring {
+    animation: none;
+  }
+}
+/* página do chip: o celular "acorda" com sinal quando o globo chega ao destino */
+@keyframes phone-notice {
+  from {
+    opacity: 0;
+    transform: translateY(26px) scale(0.94);
+  }
+}
+@keyframes phone-photo {
+  from {
+    opacity: 0;
+    transform: scale(1.12);
+  }
+}
+@keyframes phone-bar {
+  0%,
+  55% {
+    opacity: 0.3;
+  }
+  75%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes scan-line {
+  50% {
+    transform: translateY(210px);
+  }
+}
+@keyframes install-bar {
+  from {
+    width: 4%;
+  }
+  to {
+    width: 86%;
+  }
+}
+@keyframes screen-in {
+  from {
+    opacity: 0;
+    transform: translateX(22px);
+  }
+}
+.phone-notice {
+  animation: phone-notice 0.6s cubic-bezier(0.2, 1.2, 0.4, 1) var(--d, 0ms) backwards;
+}
+.phone-photo {
+  animation: phone-photo 1.1s ease-out backwards;
+}
+.phone-bar {
+  animation: phone-bar 1.6s ease-out backwards;
+}
+.scan-line {
+  animation: scan-line 2.6s ease-in-out infinite;
+}
+.install-bar {
+  width: 86%;
+  animation: install-bar 2.4s ease-out backwards;
+}
+.screen-in,
+.price-in {
+  animation: screen-in 0.45s ease-out backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .phone-notice,
+  .phone-photo,
+  .phone-bar,
+  .scan-line,
+  .install-bar,
+  .screen-in,
+  .price-in {
+    animation: none;
+  }
+}
 /* marca-texto retangular atrás do texto */
 .marker {
   background-image: linear-gradient(transparent 58%, var(--marker, var(--color-brand-100)) 58%, var(--marker, var(--color-brand-100)) 92%, transparent 92%);

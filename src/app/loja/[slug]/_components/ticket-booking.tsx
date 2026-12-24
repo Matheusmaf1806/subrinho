@@ -15,8 +15,7 @@ type Opt = {
   adultPix: number;
   childPix: number | null;
   available: boolean;
-  /** Só vêm quando quem vê pode (decidido no servidor): fornecedor (Subrinho) e comissão (ADMIN da agência). */
-  supplier?: string;
+  /** Só vem quando quem vê pode (decidido no servidor): comissão (ADMIN da agência). */
   adultCommission?: number;
   childCommission?: number | null;
   commissionPct?: number;
@@ -96,7 +95,6 @@ export function TicketBooking({
               <span className="flex-1">
                 <span className="block text-[15px] font-semibold text-ink">{o.title}</span>
                 {o.description && <span className="block text-xs text-muted">{o.description}</span>}
-                {o.supplier && <span className="mt-1 inline-block rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-semibold text-violet-900">{o.supplier}</span>}
               </span>
               <span className="flex shrink-0 flex-col items-end text-right text-xs leading-tight text-muted tabular">
                 <span className="text-[15px] font-semibold text-ink">{fmt(o.adultPix)}</span>
@@ -122,7 +120,7 @@ export function TicketBooking({
           <span className="text-[13px] font-medium text-white/60">Total estimado</span>
           <span className="text-[1.75rem] font-semibold tracking-[-0.04em] tabular">{fmt(total)} <span className="text-xs font-semibold tracking-normal text-white/60">Pix</span></span>
         </div>
-        <p className="mt-1 text-xs text-white/50">Confirmado com o fornecedor ao adicionar. Também em 10x sem juros.</p>
+        <p className="mt-1 text-xs text-white/50">Preço confirmado ao adicionar. Também em 10x sem juros.</p>
         {commission !== null && (
           <p className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-emerald-500 px-3.5 py-2.5 text-white tabular">
             <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-white/80">Sua comissão</span>
@@ -133,7 +131,7 @@ export function TicketBooking({
           </p>
         )}
       </div>
-      <SubmitButton variant="accent" size="lg" className="w-full" pendingText="Consultando o fornecedor…" disabled={adults + children === 0 || !current?.available}>
+      <SubmitButton variant="accent" size="lg" className="w-full" pendingText="Confirmando o preço…" disabled={adults + children === 0 || !current?.available}>
         Adicionar ao carrinho
       </SubmitButton>
     </ActionForm>

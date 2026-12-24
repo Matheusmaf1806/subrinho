@@ -37,7 +37,6 @@ export type CrossSellItem = {
   href: string;
   /** Só para quem pode ver (ver insight.ts). */
   commission?: string;
-  supplier?: string;
 };
 
 export type CrossSell = {
@@ -178,7 +177,6 @@ export async function crossSellFor(store: Store): Promise<CrossSell | null> {
       per: category === "TICKETS" ? "adult" : "stay",
       href: `${b}/${path}/${productRef(p.supplierCode, p.productId)}?${query}`,
       ...(p.price.commission ? { commission: p.price.commission.amount.toString() } : {}),
-      ...(p.revealSupplier ? { supplier: p.revealSupplier } : {}),
     })),
     more: { href: `${b}/${path}?${query}`, label: category === "TICKETS" ? `Ver todas as experiências em ${destination}` : category === "LODGING" ? `Ver todos os hotéis em ${destination}` : `Ver todas as casas em ${destination}` },
     defaults,

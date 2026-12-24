@@ -1,7 +1,7 @@
 /**
  * "Você também pode gostar": produtos parecidos do mesmo destino (preço e estrelas mais próximos do
  * atual). Com `order="best"`, outra categoria no mesmo destino ("Complete sua viagem"). Carrega em paralelo (Suspense): a página do produto aparece antes, sem esperar a busca.
- * Respeita o que o visitante pode ver (fornecedor / comissão) via `reveal`.
+ * Respeita o que o visitante pode ver (comissão) via `reveal`.
  */
 import { Suspense } from "react";
 import { db } from "@/server/db";
@@ -83,7 +83,7 @@ async function RelatedList({ ctx, reveal, category, params, current, hrefBase, q
     <Shell title={title} eyebrow={eyebrow}>
       <div className="grid grid-cols-1 gap-x-4 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
         {top.map((p) => (
-          <ProductCard key={`${p.supplierCode}-${p.productId}`} p={p} href={`${hrefBase}/${productRef(p.supplierCode, p.productId)}${query ? `?${query}` : ""}`} note={note} nights={nights} quick={quick} />
+          <ProductCard key={productRef(p.supplierCode, p.productId)} p={p} href={`${hrefBase}/${productRef(p.supplierCode, p.productId)}${query ? `?${query}` : ""}`} note={note} nights={nights} quick={quick} />
         ))}
       </div>
     </Shell>
