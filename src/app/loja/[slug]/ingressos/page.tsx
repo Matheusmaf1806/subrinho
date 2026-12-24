@@ -94,7 +94,7 @@ export default async function TicketsPage({ params, searchParams }: Props) {
           </MobileSearchToggle>
         </ListingHeader>
       ) : (
-        <ListingHeader eyebrow="Ingressos e experiências" image="colosseumArches" title="Ingressos no mundo todo." subtitle={`Parques, museus e passeios com data marcada, ${pixOn() ? "no Pix ou " : ""}em até 10x sem juros.`}>
+        <ListingHeader image="colosseumArches" title="Ingressos no mundo todo." subtitle={`Parques, museus e passeios com data marcada, ${pixOn() ? "no Pix ou " : ""}em até 10x sem juros.`}>
           {search}
         </ListingHeader>
       )}

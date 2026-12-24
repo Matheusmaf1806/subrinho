@@ -135,7 +135,7 @@ export function GuestsField({
       ref={box}
       className={cn("relative rounded-[1.25rem] transition hover:bg-surface focus-within:bg-surface", className)}
     >
-      <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)} className="block w-full px-5 py-3 text-left max-sm:px-4 max-sm:py-2.5">
+      <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)} className="block w-full px-5 py-3 text-left sm:max-lg:px-3 max-sm:px-4 max-sm:py-2.5">
         <span className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{people ? "Pessoas" : "Hóspedes"}</span>
         <span className={cn("mt-0.5 block truncate text-[15px] font-semibold", missing && error ? "text-red-600" : "text-ink")}>{people ? guestsSummary(rooms, adults, ages.length).replace(/^.*? · /, "") : guestsSummary(rooms, adults, ages.length)}</span>
       </button>
