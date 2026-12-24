@@ -6,12 +6,14 @@
 import { BadgeCheck } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import { fit, photo, type PhotoKey } from "@/lib/images";
+import { LateImage } from "./late-image";
 import { SearchTabs } from "./search-tabs";
 
 type Tab = { key: string; label: string; icon: ReactNode; content: ReactNode };
 
 /** Fotos do banner (trocam a cada 6 s; o ciclo de 24 s está em `.slide` no globals.css). */
 const SLIDES: PhotoKey[] = ["vernazza", "colosseum", "eiffel", "lisbon"];
+const pic = (key: PhotoKey) => fit(photo(key, 1600, 900), "(max-width: 639px) 100vw, 1440px");
 const delay = (i: number) => ({ "--slide-delay": `${i * 6}s` }) as CSSProperties;
 
 export function StoreHero({ name, lines, tabs, pixAvailable, maxInstallments }: { name: string; lines: string[]; tabs: Tab[]; pixAvailable: boolean; maxInstallments: number }) {
@@ -25,8 +27,12 @@ export function StoreHero({ name, lines, tabs, pixAvailable, maxInstallments }: 
       <div className="relative isolate mx-auto h-[340px] max-w-[1440px] overflow-hidden rounded-[2rem] bg-ink sm:h-[460px] sm:rounded-[2.5rem] lg:h-[min(62vh,580px)] lg:min-h-[480px]">
         {SLIDES.map((key, i) => (
           <div key={key} className="slide absolute inset-0 -z-20" style={delay(i)}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img {...fit(photo(key, 1600, 900), "(max-width: 639px) 100vw, 1440px")} alt="" className="h-full w-full object-cover" loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : undefined} />
+            {i === 0 ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img {...pic(key)} alt="" className="h-full w-full object-cover" loading="eager" fetchPriority="high" />
+            ) : (
+              <LateImage {...pic(key)} alt="" className="h-full w-full object-cover" />
+            )}
           </div>
         ))}
         {/* sombra só na base, para as abas da busca ficarem legíveis */}

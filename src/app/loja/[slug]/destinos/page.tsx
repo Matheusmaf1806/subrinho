@@ -41,7 +41,7 @@ export default async function DestinationsPage({ params }: { params: Promise<{ s
                   <li key={p.id} data-reveal style={{ "--i": i % 4 } as React.CSSProperties} className="group relative aspect-[4/5] overflow-hidden rounded-[1.75rem] bg-ink">
                     <Link href={`${sb}/destinos/${p.id}`} className="absolute inset-0 text-white">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img {...fit(photo(p.image, 800, 1000), "(max-width: 1023px) 50vw, 340px", 960)} alt="" loading="lazy" className="h-full w-full object-cover transition duration-[1.2s] ease-out group-hover:scale-[1.06]" />
+                      <img {...fit(photo(p.image, 800, 1000), "(max-width: 1023px) 50vw, 340px", 960)} alt="" loading={r === REGIONS[0] && i < 2 ? "eager" : "lazy"} fetchPriority={r === REGIONS[0] && i < 2 ? "high" : undefined} className="h-full w-full object-cover transition duration-[1.2s] ease-out group-hover:scale-[1.06]" />
                       <span aria-hidden className="absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,.78),rgba(0,0,0,.06)_60%)]" />
                       <ArrowUpRight aria-hidden className="absolute right-4 top-4 h-6 w-6 opacity-80 transition duration-300 group-hover:-translate-y-1 group-hover:translate-x-1" />
                       <span className="absolute inset-x-4 bottom-4 sm:inset-x-6 sm:bottom-6">

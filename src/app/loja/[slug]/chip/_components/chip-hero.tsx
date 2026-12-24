@@ -38,7 +38,7 @@ function LockScreen({ place, label, online }: { place: Place | null; label: stri
     <Phone time={time} className="relative h-full">
       <div key={label} className="absolute inset-0">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img {...fit(photo(place?.image ?? "planeWing", 480, 990), "240px", 640)} alt="" className="phone-photo absolute inset-0 h-full w-full object-cover" />
+        <img {...fit(photo(place?.image ?? "planeWing", 480, 990), "240px", 640)} alt="" fetchPriority="high" className="phone-photo absolute inset-0 h-full w-full object-cover" />
         <div className="absolute inset-0 bg-[linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,.05)_40%,rgba(0,0,0,.35))]" />
         <div className="absolute inset-x-0 top-[13%] text-center [text-shadow:0_2px_14px_rgba(0,0,0,.4)]">
           <p className="text-[5.1cqw] font-medium first-letter:uppercase">{date}</p>

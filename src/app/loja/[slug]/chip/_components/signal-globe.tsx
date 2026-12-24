@@ -5,7 +5,7 @@
  * Desenha só enquanto está na tela; com "menos movimento" mostra a chegada pronta, sem animar.
  */
 import { useEffect, useRef } from "react";
-import { along, landDots, toVec, type Geo } from "@/lib/globe";
+import { along, landDotsAsync, toVec, type Geo } from "@/lib/globe";
 import { visibleAccent } from "@/lib/visible-accent";
 
 const HOME: Geo = { lat: -23.5, lon: -46.6 };
@@ -31,7 +31,11 @@ export function SignalGlobe({ to, others, className }: { to: Geo | null; others:
     const ctx = cv?.getContext("2d");
     if (!cv || !ctx) return;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const dots = landDots(1.7);
+    let dots: Float32Array = new Float32Array(0);
+    const stopDots = landDotsAsync(1.7, (d) => {
+      dots = d;
+      redraw.current();
+    });
     const accent = visibleAccent(cv);
     let [w, h, frame, visible, last] = [0, 0, 0, false, 0];
     let cam: Geo = goal.current.to ? { lat: goal.current.to.lat * 0.5, lon: (goal.current.to.lon + HOME.lon) / 2 } : { lat: 12, lon: -40 };
@@ -167,6 +171,7 @@ export function SignalGlobe({ to, others, className }: { to: Geo | null; others:
     });
     io.observe(cv);
     return () => {
+      stopDots();
       ro.disconnect();
       io.disconnect();
       cancelAnimationFrame(frame);
