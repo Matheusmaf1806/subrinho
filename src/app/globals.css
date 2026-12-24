@@ -53,6 +53,7 @@
   --color-success: #0f8a4f;
   --color-warning: #b86e00;
 
+  --radius-card: 0.5rem;
   --radius-4xl: 2rem;
   --radius-5xl: 2.5rem;
 }
@@ -64,9 +65,9 @@
   --color-brand: var(--theme-brand, #e4113f);
   --color-brand-fg: var(--theme-brand-fg, #ffffff);
   --color-brand-ink: var(--theme-brand-ink, #c90e37);
-  --color-brand-50: color-mix(in oklab, var(--theme-brand, #e4113f) 7%, white);
-  --color-brand-100: color-mix(in oklab, var(--theme-brand, #e4113f) 14%, white);
-  --color-brand-200: color-mix(in oklab, var(--theme-brand, #e4113f) 30%, white);
+  --color-brand-50: color-mix(in oklab, var(--theme-brand, #e4113f) 7%, var(--tint, white));
+  --color-brand-100: color-mix(in oklab, var(--theme-brand, #e4113f) 14%, var(--tint, white));
+  --color-brand-200: color-mix(in oklab, var(--theme-brand, #e4113f) 30%, var(--tint, white));
   --color-brand-600: color-mix(in oklab, var(--theme-brand, #e4113f) 86%, black);
   --color-brand-700: color-mix(in oklab, var(--theme-brand-ink, #c90e37) 80%, black);
 
@@ -78,6 +79,56 @@
   /* Cor escura: blocos, botões escuros e texto */
   --color-ink: var(--theme-ink, #0a0a0b);
   --color-ink-2: var(--theme-ink-2, #1d1d20);
+  /* Fundo da loja (creme na letra "Editorial", branco nas outras) */
+  --color-paper: var(--theme-paper, #ffffff);
+  --font-display: var(--theme-display, var(--theme-font, "Inter Tight Variable")), Georgia, serif;
+}
+
+/* Letra dos títulos na opção "Editorial". Vale para qualquer peso, para o navegador não engrossar sozinho. */
+@font-face {
+  font-family: "Loja Serif";
+  src: url("../../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  size-adjust: 118%;
+}
+@font-face {
+  font-family: "Loja Serif";
+  src: url("../../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+  size-adjust: 118%;
+}
+
+/* ───────── Loja: papel, cinzas tingidos pela marca e letra de título ───────── */
+.store-root {
+  --top0: 124px;
+  --tint: var(--theme-paper, #fff);
+  --color-surface: color-mix(in oklab, var(--theme-ink, #0a0a0b) 5%, var(--theme-paper, #fff));
+  --color-surface-2: color-mix(in oklab, var(--theme-ink, #0a0a0b) 10%, var(--theme-paper, #fff));
+  --color-line: color-mix(in oklab, var(--theme-ink, #0a0a0b) 14%, var(--theme-paper, #fff));
+  --color-muted: color-mix(in oklab, var(--theme-ink, #0a0a0b) 68%, var(--theme-paper, #fff));
+}
+@media (min-width: 1024px) {
+  .store-root {
+    --top0: 72px;
+  }
+}
+.store-root[data-serif] :is(h1, h2, .display, .serif) {
+  font-family: var(--font-display);
+  letter-spacing: var(--theme-display-tracking);
+  font-weight: 400;
+}
+/* trecho de destaque dos títulos: itálico na letra Editorial; nas outras, só a cor da marca */
+.store-root .marker {
+  background: none;
+  padding: 0;
+  color: var(--theme-brand-ink, #c90e37);
+}
+.store-root[data-serif] .marker {
+  font-style: italic;
 }
 
 html {
@@ -216,6 +267,24 @@ dialog::backdrop {
     animation: rise linear both;
     animation-timeline: view();
     animation-range: entry calc(var(--i, 0) * 5%) entry calc(38% + var(--i, 0) * 5%);
+  }
+}
+
+/* foto que desliza um pouco enquanto a página rola */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .drift-img {
+      animation: drift-img linear both;
+      animation-timeline: view();
+    }
+  }
+}
+@keyframes drift-img {
+  from {
+    transform: scale(1.18) translateY(-5%);
+  }
+  to {
+    transform: scale(1.18) translateY(5%);
   }
 }
 
@@ -630,8 +699,72 @@ dialog::backdrop {
     background-color 0.3s ease;
 }
 [data-scrolled] .store-header {
-  background-color: rgba(255, 255, 255, 0.9);
-  box-shadow: 0 12px 34px -24px rgba(10, 10, 20, 0.45);
+  background-color: color-mix(in oklab, var(--theme-paper, #fff) 94%, transparent);
+  box-shadow: 0 1px 0 var(--color-line);
+}
+
+/* Página que abre com foto de borda a borda (data-cover): o topo fica por cima dela, claro, até a pessoa rolar */
+[data-cover] {
+  margin-top: calc(var(--store-top, var(--top0)) * -1);
+}
+html:not([data-scrolled]) .store-root:has([data-cover]) .store-header {
+  background-color: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: #fff;
+  --color-line: rgb(255 255 255 / 0.3);
+}
+.nav-link::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 4px;
+  height: 2px;
+  background: currentColor;
+  scale: 0 1;
+  transform-origin: left;
+  transition: scale 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.nav-link:hover::after {
+  scale: 1 1;
+}
+.logo-dark {
+  display: none;
+}
+html:not([data-scrolled]) .store-root:has([data-cover]) :is(.logo-dark) {
+  display: block;
+}
+html:not([data-scrolled]) .store-root:has([data-cover]) .logo-light:has(~ .logo-dark) {
+  display: none;
+}
+
+/* Painéis das categorias: o que está em foco abre, os outros dão espaço */
+.panels > li {
+  flex: 1 1 0;
+  transition: flex-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (min-width: 1024px) {
+  .panels > li:is(:hover, :focus-within),
+  .panels:not(:hover):not(:focus-within) > li:first-child {
+    flex-grow: 2.1;
+  }
+  .store-root:not([data-serif]) .panels h3 {
+    font-size: clamp(1.5rem, 2.1vw, 2.6rem);
+  }
+  .panels .more {
+    opacity: 0;
+    translate: 0 12px;
+    transition: opacity 0.35s, translate 0.5s;
+  }
+  .panels > li:is(:hover, :focus-within) .more,
+  .panels:not(:hover):not(:focus-within) > li:first-child .more {
+    opacity: 1;
+    translate: 0 0;
+    transition-delay: 0.18s;
+  }
+}
+/* banner parado no botão de pausa */
+[data-paused] :is(.slide, .slide img, .slide-bar > span) {
+  animation-play-state: paused !important;
 }
 
 /* ───────── Papel quadriculado: quadradinhos finos e claros que somem em degradê ───────── */
@@ -794,6 +927,36 @@ dialog::backdrop {
   animation: kenburns 12s ease-out infinite alternate;
 }
 /* foto do topo das categorias: um zoom lento, uma vez só */
+/* nome do lugar sobre a foto: um sai antes de o outro entrar */
+.scene {
+  opacity: 0;
+  animation: scene-in 24s linear infinite;
+  animation-delay: var(--slide-delay, 0s);
+}
+.scene:first-child {
+  opacity: 1;
+  animation-delay: -0.6s;
+}
+@keyframes scene-in {
+  0% {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  2.5%,
+  22.5% {
+    opacity: 1;
+    transform: none;
+    animation-timing-function: ease-in;
+  }
+  24.5%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+[data-paused] .scene {
+  animation-play-state: paused;
+}
 .hero-photo img {
   animation: kenburns 14s ease-out both;
 }
@@ -820,9 +983,11 @@ dialog::backdrop {
   .slide,
   .slide img,
   .hero-photo img,
+  .scene,
   .slide-bar > span {
     animation: none !important;
   }
+  .scene:not(:first-child),
   .slide:not(:first-child) {
     opacity: 0;
   }

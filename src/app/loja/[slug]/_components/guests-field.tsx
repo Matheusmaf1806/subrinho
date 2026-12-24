@@ -133,7 +133,7 @@ export function GuestsField({
   return (
     <div
       ref={box}
-      className={cn("relative rounded-[1.25rem] transition hover:bg-surface focus-within:bg-surface", className)}
+      className={cn("relative rounded-card transition hover:bg-surface focus-within:bg-surface", className)}
     >
       <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)} className="block w-full px-5 py-3 text-left sm:max-lg:px-3 max-sm:px-4 max-sm:py-2.5">
         <span className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{people ? "Pessoas" : "Hóspedes"}</span>

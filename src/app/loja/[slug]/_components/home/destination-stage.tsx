@@ -86,7 +86,7 @@ export function DestinationStage({ cities }: { cities: StageCity[] }) {
 
   return (
     <div ref={root} onMouseEnter={() => setBusy(true)} onMouseLeave={() => setBusy(false)} onFocus={() => setBusy(true)} onBlur={() => setBusy(false)} className="relative">
-      <div className="relative isolate flex min-h-[600px] flex-col justify-between overflow-hidden rounded-[2rem] bg-ink p-6 text-white sm:min-h-[min(700px,max(520px,calc(100svh-var(--store-top,72px)-28px)))] sm:rounded-[2.5rem] sm:p-10 lg:p-12">
+      <div className="relative isolate flex min-h-[600px] flex-col justify-between overflow-hidden bg-ink p-6 text-white sm:min-h-[min(860px,max(560px,calc(100svh-var(--store-top,72px))))] sm:p-10 lg:p-14">
         <div className="absolute inset-0 -z-20">
         {cities.map(
           (c, n) =>
@@ -102,7 +102,7 @@ export function DestinationStage({ cities }: { cities: StageCity[] }) {
         <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgba(0,0,0,.86)_0%,rgba(0,0,0,.42)_42%,rgba(0,0,0,.08)_70%,rgba(0,0,0,.5)_100%)]" />
 
         <div className="flex flex-wrap items-start justify-between gap-6">
-          <h2 className="text-[clamp(1.5rem,2.4vw,2.1rem)] font-semibold tracking-[-0.035em]">Para onde vamos?</h2>
+          <h2 className="text-[clamp(1.9rem,3vw,2.75rem)] font-semibold tracking-[-0.035em]">Para onde vamos?</h2>
           <div className="max-sm:hidden">
             <Flight key={city.name} city={city} />
           </div>
@@ -116,7 +116,7 @@ export function DestinationStage({ cities }: { cities: StageCity[] }) {
               </>
             )}
           </p>
-          <p key={`n${i}`} aria-live={chosen ? "polite" : "off"} className="stage-in mt-2 text-[clamp(3.4rem,10.5vw,9rem)] font-semibold leading-[0.84] tracking-[-0.065em] [--d:60ms]">
+          <p key={`n${i}`} aria-live={chosen ? "polite" : "off"} className="display stage-in mt-2 text-[clamp(4rem,12.5vw,12rem)] !leading-[0.82] [--d:60ms]">
             {city.name}
           </p>
           <p key={`c${i}`} className="stage-in mt-4 flex items-center gap-2 whitespace-nowrap text-[14px] text-white/80 sm:text-[16px] [--d:120ms]">
@@ -137,7 +137,7 @@ export function DestinationStage({ cities }: { cities: StageCity[] }) {
         </div>
       </div>
 
-      <ul className="no-scrollbar absolute inset-x-0 bottom-0 flex items-end gap-3 overflow-x-auto rounded-b-[2rem] px-6 pb-6 pt-8 sm:px-10 lg:left-auto lg:right-8 lg:gap-0 lg:overflow-visible lg:px-0 lg:pb-10">
+      <ul className="no-scrollbar absolute inset-x-0 bottom-0 flex items-end gap-3 overflow-x-auto px-6 pb-6 pt-8 sm:px-10 lg:left-auto lg:right-8 lg:gap-0 lg:overflow-visible lg:px-0 lg:pb-10">
         {cities.map((c, n) => {
           const on = n === i;
           return (

@@ -7,8 +7,7 @@ import { searchCatalog, type PricedSummary } from "@/server/catalog";
 import { brl } from "@/lib/format";
 import { adaptersFor } from "@/server/suppliers/registry";
 import { INSURANCE_REGIONS } from "@/server/suppliers/mock/single-page";
-import { cn } from "@/components/ui";
-import { photo, type PhotoKey } from "@/lib/images";
+import { fit, photo, type PhotoKey } from "@/lib/images";
 import { noEmDash } from "@/lib/text";
 import { getStore, getStorePricing, storeBase, storeBrand } from "./_lib/store";
 import { quickContext } from "./_lib/quick";
@@ -23,7 +22,7 @@ import { MessageCircle } from "lucide-react";
 import { SectionTitle } from "./_components/journal";
 import { parseSearch, supplierParams, toQuery } from "./_components/search-params";
 import { ProductCard } from "./_components/product-card";
-import { CategoryBento } from "./_components/home/category-bento";
+import { CategoryPanels } from "./_components/home/category-panels";
 import { DestinationStage, type StageCity } from "./_components/home/destination-stage";
 import { Faq } from "./_components/faq";
 import { JsonLd } from "./_components/json-ld";
@@ -34,7 +33,6 @@ import { HousesShowcase } from "./_components/home/houses-showcase";
 import { TrustBento } from "./_components/home/trust-bento";
 import { guideOf } from "@/lib/destinations";
 import { HOTEL_PLACES, kmBetween } from "@/lib/hotel-places";
-import { HowItWorks } from "./_components/home/how-it-works";
 
 /** Cidades do palco "Para onde vamos?" (nome igual ao da busca). */
 const DESTINATIONS: { name: string; image: PhotoKey; country: string; tz: string; hotel: string }[] = [
@@ -142,23 +140,25 @@ export default async function StoreHome({ params }: { params: Promise<{ slug: st
       {/* ───────── Topo: banner de fotos + busca ───────── */}
       <StoreHero name={store.name} lines={brand.heroLines} tabs={tabs} pixAvailable={pixAvailable} maxInstallments={settings.maxInstallments} />
 
-      {/* ───────── Categorias (bento) ───────── */}
-      <section className="mx-auto mt-24 max-w-[1440px] px-4 sm:px-8">
-        <SectionTitle eyebrow="Monte a viagem" title="Tudo para a viagem, em um só carrinho." mark="um só carrinho." />
-        <CategoryBento base={sb} categories={cats.live} prices={from} cities={cities} />
+      {/* ───────── Convite ───────── */}
+      <section className="mx-auto max-w-[1440px] px-4 py-24 sm:px-8 sm:py-36">
+        <p data-reveal className="display mx-auto max-w-[17ch] text-balance text-center text-[clamp(2.9rem,7.4vw,7.25rem)] !leading-[0.95] text-ink">
+          Daqui a dez anos, é <span className="marker">dessa viagem</span> que vocês vão lembrar.
+        </p>
       </section>
 
-      {/* ───────── Para onde vamos? ───────── */}
-      {stage.length > 1 && (
-        <section aria-label="Para onde vamos?" className="mx-auto mt-24 max-w-[1440px] px-4 sm:px-8">
-          <DestinationStage cities={stage} />
-        </section>
-      )}
+      {/* ───────── O que a loja vende ───────── */}
+      <section aria-labelledby="o-que-tem">
+        <h2 id="o-que-tem" className="sr-only">
+          Monte a viagem
+        </h2>
+        <CategoryPanels base={sb} categories={cats.live} prices={from} cities={cities} />
+      </section>
 
       {/* ───────── Ingressos ───────── */}
       {tickets.length > 0 && (
-        <section className="mx-auto mt-28 max-w-[1440px] px-4 sm:px-8">
-          <SectionTitle eyebrow="Para começar" title="Ingressos e experiências" mark="experiências" href={`${base}/ingressos`} />
+        <section className="mx-auto mt-28 max-w-[1440px] px-4 sm:mt-36 sm:px-8">
+          <SectionTitle title="Histórias para contar na volta." mark="contar na volta." cta="Ver todos os ingressos" href={`${base}/ingressos`} />
           <div className={ROW}>
             {iconicFirst(tickets).slice(0, 4).map((p, i) => (
               <div key={productRef(p.supplierCode, p.productId)} data-reveal style={{ "--i": i } as React.CSSProperties}>
@@ -166,6 +166,13 @@ export default async function StoreHome({ params }: { params: Promise<{ slug: st
               </div>
             ))}
           </div>
+        </section>
+      )}
+
+      {/* ───────── Para onde vamos? ───────── */}
+      {stage.length > 1 && (
+        <section aria-label="Para onde vamos?" className="mt-28 sm:mt-36">
+          <DestinationStage cities={stage} />
         </section>
       )}
 
@@ -178,8 +185,8 @@ export default async function StoreHome({ params }: { params: Promise<{ slug: st
 
       {/* ───────── Hotéis (com API real, a vitrine precisa de destino: a seção some) ───────── */}
       {hotels.length > 0 && (
-        <section className="mx-auto mt-28 max-w-[1440px] px-4 sm:px-8">
-          <SectionTitle eyebrow="Onde ficar" title="Hotéis em destaque" mark="destaque" href={`${base}/hospedagem`} />
+        <section className="mx-auto mt-28 max-w-[1440px] px-4 sm:mt-36 sm:px-8">
+          <SectionTitle title="Lugares para acordar sem pressa." mark="sem pressa." cta="Ver todos os hotéis" href={`${base}/hospedagem`} />
           <div className={ROW}>
             {hotels.slice(0, 4).map((p, i) => (
               <div key={productRef(p.supplierCode, p.productId)} data-reveal style={{ "--i": i } as React.CSSProperties}>
@@ -196,50 +203,26 @@ export default async function StoreHome({ params }: { params: Promise<{ slug: st
         <TrustBento store={store.name} max={settings.maxInstallments} pix={pixAvailable} />
       </section>
 
-      {/* ───────── Como funciona ───────── */}
-      <section className="mx-auto mt-28 max-w-[1440px] px-4 sm:px-8">
-        <SectionTitle eyebrow="Como funciona" title="Da busca ao embarque em 4 passos." mark="4 passos." />
-        <HowItWorks max={settings.maxInstallments} pix={pixAvailable} />
-      </section>
-
       {/* ───────── Dúvidas ───────── */}
       <Faq title="Antes de fazer as malas." mark="as malas." sub={`As dúvidas mais comuns de quem compra na ${store.name}.`} items={homeFaq({ base: sb, max: settings.maxInstallments, pix: pixAvailable, chip: live.has("CHIP") })} />
 
       {/* ───────── Fale com a agência ───────── */}
       {store.whatsapp && (
-        <section className="mx-auto mt-28 max-w-[1440px] px-4 sm:px-8">
-          <div data-reveal className="relative overflow-hidden rounded-[2.5rem] bg-ink px-8 py-12 text-white sm:px-14 sm:py-16">
-            <div className="grid-paper grid-paper-light pointer-events-none absolute inset-0 [--fade-at:80%_40%]" aria-hidden />
-            <div className="pointer-events-none absolute -right-20 -top-20 h-80 w-80 rounded-full bg-accent opacity-25 blur-[90px]" aria-hidden />
-            {/* fotos quadradas sobrepostas em leque */}
-            <div className="pointer-events-none absolute right-12 top-1/2 hidden h-64 w-[380px] -translate-y-1/2 lg:block xl:right-20" aria-hidden>
-              {(["vernazza", "colosseum", "eiffel"] as const).map((k, i) => (
-                <div
-                  key={k}
-                  className={cn(
-                    "absolute top-1/2 h-44 w-44 -translate-y-1/2 overflow-hidden rounded-2xl bg-white p-1.5 shadow-[0_30px_60px_-25px_rgba(0,0,0,0.8)] transition duration-500",
-                    ["left-0 -rotate-[8deg]", "left-[100px] z-10 rotate-[2deg] scale-110", "left-[205px] rotate-[9deg]"][i],
-                  )}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={photo(k, 320, 320)} alt="" className="h-full w-full rounded-xl object-cover" loading="lazy" />
-                </div>
-              ))}
-            </div>
-            <div className="relative max-w-2xl">
-              <p className="text-[13px] font-semibold uppercase tracking-[0.16em] text-white/50">Atendimento {store.name}</p>
-              <p className="mt-4 text-[clamp(2rem,4.2vw,3.5rem)] font-semibold leading-[1.02] tracking-[-0.045em]">
-                Quer ajuda para montar a viagem? <span className="text-accent">A gente monta junto.</span>
-              </p>
-              <a
-                href={`https://wa.me/${store.whatsapp.replace(/\D/g, "")}`}
-                target="_blank"
-                rel="noreferrer"
-                className="shine mt-8 inline-flex h-14 items-center gap-2 rounded-full bg-accent px-7 text-[15px] font-semibold text-accent-fg transition hover:brightness-110"
-              >
-                <MessageCircle className="h-5 w-5" aria-hidden /> Falar no WhatsApp
-              </a>
-            </div>
+        <section className="relative isolate -mb-24 mt-28 flex min-h-[min(92svh,860px)] items-center justify-center overflow-hidden bg-ink px-4 py-28 text-center text-white sm:mt-36">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img {...fit(photo("planeWing", 1600, 1000), "100vw")} alt="" loading="lazy" className="drift-img absolute inset-0 -z-20 h-full w-full object-cover" />
+          <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,rgba(0,0,0,.42),rgba(0,0,0,.5)_60%,var(--color-ink))]" />
+          <div data-reveal>
+            <h2 className="mx-auto max-w-[12ch] text-balance text-[clamp(3.4rem,10vw,9.5rem)] font-semibold leading-[0.86] tracking-[-0.055em]">Me conta: para onde?</h2>
+            <p className="mx-auto mt-7 max-w-md text-[18px] leading-relaxed">Mande o destino e as datas. A {store.name} monta a viagem com você, pelo WhatsApp.</p>
+            <a
+              href={`https://wa.me/${store.whatsapp.replace(/\D/g, "")}`}
+              target="_blank"
+              rel="noreferrer"
+              className="shine mt-9 inline-flex h-15 items-center gap-2.5 rounded-full bg-accent px-9 text-[17px] font-semibold text-accent-fg transition hover:brightness-110"
+            >
+              <MessageCircle className="h-5 w-5" aria-hidden /> Falar no WhatsApp
+            </a>
           </div>
         </section>
       )}

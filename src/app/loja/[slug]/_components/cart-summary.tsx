@@ -22,7 +22,7 @@ export function CartSummary({
   // sem Pix, subtotal e cupons acompanham o total do cartão na mesma proporção (a soma fecha)
   const k = pix || !Number(t.pix) ? 1 : Number(t.installment) / Number(t.pix);
   return (
-    <div className="rounded-[2rem] bg-ink p-6 text-white sm:p-7">
+    <div className="rounded-card bg-ink p-6 text-white sm:p-7">
       <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/50">Resumo</p>
       <dl className="mt-5 space-y-2.5 text-[15px]">
         <div className="flex justify-between">

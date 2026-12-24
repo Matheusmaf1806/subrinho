@@ -136,12 +136,12 @@ export function CartDrawer({
         onClick={() => show(false)}
         aria-haspopup="dialog"
         aria-expanded={open}
-        className="relative inline-flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-sm font-semibold text-white transition hover:bg-ink-2"
+        className="relative inline-flex h-11 items-center gap-2 rounded-full bg-accent px-5 text-[15px] font-semibold text-accent-fg transition hover:brightness-110"
       >
         <ShoppingBag className="h-4 w-4" aria-hidden />
         <span className="hidden sm:inline">Carrinho</span>
         {count > 0 && (
-          <span key={count} className="pop grid h-6 min-w-6 place-items-center rounded-full bg-accent px-1.5 text-xs font-semibold text-accent-fg">
+          <span key={count} className="pop grid h-6 min-w-6 place-items-center rounded-full bg-accent-fg px-1.5 text-xs font-semibold text-accent-ink">
             {count}
           </span>
         )}
@@ -157,13 +157,13 @@ export function CartDrawer({
           aria-modal="true"
           aria-label="Seu carrinho"
           className={cn(
-            "absolute inset-y-0 right-0 flex w-full max-w-[440px] flex-col bg-white shadow-[0_0_80px_-20px_rgba(0,0,0,0.45)] transition-transform duration-300 ease-out sm:inset-y-3 sm:right-3 sm:rounded-[2rem]",
+            "absolute inset-y-0 right-0 flex w-full max-w-[440px] flex-col bg-white shadow-[0_0_80px_-20px_rgba(0,0,0,0.45)] transition-transform duration-300 ease-out sm:inset-y-3 sm:right-3 sm:rounded-card",
             open ? "translate-x-0" : "translate-x-[105%]",
           )}
         >
           <header className="flex shrink-0 items-center justify-between gap-3 border-b border-line py-2.5 pl-5 pr-3">
-            <h2 className="flex items-baseline gap-2 text-[1.2rem] font-semibold tracking-[-0.03em] text-ink">
-              Seu carrinho <span className="text-[14px] font-medium tracking-normal text-muted">{n === 0 ? "" : n === 1 ? "1 item" : `${n} itens`}</span>
+            <h2 className="flex items-baseline gap-2 text-[1.7rem] font-semibold leading-none tracking-[-0.03em] text-ink">
+              Seu carrinho <span className="font-sans text-[14px] font-medium tracking-normal text-muted">{n === 0 ? "" : n === 1 ? "1 item" : `${n} itens`}</span>
             </h2>
             <button ref={closeRef} type="button" onClick={() => setOpen(false)} className="grid h-11 w-11 place-items-center rounded-full text-ink transition hover:bg-surface" aria-label="Fechar carrinho">
               <X className="h-5 w-5" aria-hidden />

@@ -2,8 +2,8 @@
  * Elementos visuais da loja: marca-texto retangular, título de seção com etiqueta e carimbo de
  * borracha retangular. Tudo em `currentColor` / tokens da marca (cada agência com a sua cor).
  */
-import type { ReactNode } from "react";
-import { ButtonLink, cn } from "@/components/ui";
+import Link from "next/link";
+import { cn } from "@/components/ui";
 
 /** Texto com o trecho `mark` em marca-texto retangular (cor da marca). */
 export function Marked({ text, mark }: { text: string; mark?: string }) {
@@ -12,7 +12,7 @@ export function Marked({ text, mark }: { text: string; mark?: string }) {
   return (
     <>
       {a}
-      <span className="marker whitespace-nowrap">{mark}</span>
+      <span className="marker">{mark}</span>
       {b}
     </>
   );
@@ -29,24 +29,17 @@ export function RubberStamp({ top, main, bottom, className }: { top?: string; ma
   );
 }
 
-/** Título de seção: etiqueta + título grande (com marcação) + link "ver todos". */
-export function SectionTitle({ eyebrow, title, mark, href, cta = "Ver todos", className }: { eyebrow?: ReactNode; title: string; mark?: string; href?: string; cta?: string; className?: string }) {
+/** Título de seção: frase grande (com destaque) + link "ver todos". */
+export function SectionTitle({ title, mark, href, cta = "Ver todos", className }: { title: string; mark?: string; href?: string; cta?: string; className?: string }) {
   return (
-    <div className={cn("mb-9 flex flex-wrap items-end justify-between gap-4", className)} data-reveal>
-      <div className="max-w-3xl">
-        {eyebrow && (
-          <p className="mb-4 inline-flex items-center gap-2 rounded-md bg-brand-50 px-2.5 py-1.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-accent-ink ring-1 ring-inset ring-brand-100">
-            <span className="h-2 w-2 bg-accent" aria-hidden /> {eyebrow}
-          </p>
-        )}
-        <h2 className="text-[clamp(2rem,4vw,3.25rem)] font-semibold leading-[1.02] tracking-[-0.045em] text-ink">
-          <Marked text={title} mark={mark} />
-        </h2>
-      </div>
+    <div className={cn("mb-9 flex flex-wrap items-end justify-between gap-x-8 gap-y-4 sm:mb-12", className)} data-reveal>
+      <h2 className="max-w-[18ch] text-balance text-[clamp(2.4rem,5.2vw,4.75rem)] font-semibold leading-[0.96] tracking-[-0.045em] text-ink">
+        <Marked text={title} mark={mark} />
+      </h2>
       {href && (
-        <ButtonLink href={href} variant="outline" className="group shrink-0">
-          {cta} <span className="transition group-hover:translate-x-1">→</span>
-        </ButtonLink>
+        <Link href={href} className="group inline-flex min-h-11 items-center gap-2 text-[16px] font-semibold text-ink underline decoration-accent decoration-2 underline-offset-[6px]">
+          {cta} <span aria-hidden className="transition group-hover:translate-x-1">→</span>
+        </Link>
       )}
     </div>
   );

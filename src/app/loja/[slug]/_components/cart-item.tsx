@@ -28,8 +28,8 @@ export function CartItemCard({
   // sem Pix, o preço cheio acompanha o do cartão na mesma proporção
   const list = pix || !Number(item.pix) ? Number(item.listPix) : (Number(item.listPix) * Number(item.installment)) / Number(item.pix);
   return (
-    <article className="grid gap-5 rounded-[2rem] bg-surface p-4 sm:grid-cols-[148px_1fr] sm:p-5">
-      <Cover title={item.title} category={item.category} imageUrl={item.imageUrl} className="aspect-[5/2] sm:aspect-auto sm:h-full sm:min-h-[132px]" rounded="rounded-[1.5rem]" />
+    <article className="grid gap-5 rounded-card bg-surface p-4 sm:grid-cols-[148px_1fr] sm:p-5">
+      <Cover title={item.title} category={item.category} imageUrl={item.imageUrl} className="aspect-[5/2] sm:aspect-auto sm:h-full sm:min-h-[132px]" rounded="rounded-card" />
       <div className="min-w-0 py-1 sm:pr-2">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">

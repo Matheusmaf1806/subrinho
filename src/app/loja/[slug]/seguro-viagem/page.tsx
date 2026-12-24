@@ -47,7 +47,7 @@ export default async function InsurancePage({ params, searchParams }: { params: 
         ) : (
           <div className="space-y-3">
             {results.map((p, i) => (
-              <div key={productRef(p.supplierCode, p.productId)} className={`grid gap-6 rounded-[2rem] p-6 sm:grid-cols-[1.3fr_1fr_auto] sm:items-center sm:p-8 ${i === 1 ? "bg-ink text-white" : "bg-surface"}`}>
+              <div key={productRef(p.supplierCode, p.productId)} className={`grid gap-6 rounded-card p-6 sm:grid-cols-[1.3fr_1fr_auto] sm:items-center sm:p-8 ${i === 1 ? "bg-ink text-white" : "bg-surface"}`}>
                 <div>
                   <div className="flex items-center gap-2">
                     <ShieldCheck className={`h-5 w-5 ${i === 1 ? "text-accent" : "text-accent-ink"}`} />

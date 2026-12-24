@@ -97,7 +97,7 @@ export default async function CartPage({ params, searchParams }: { params: Promi
       </div>
 
       {items.length === 0 ? (
-        <div className="mt-8 rounded-[2rem] bg-surface">
+        <div className="mt-8 rounded-card bg-surface">
           <EmptyState
             icon={<ShoppingCart className="h-10 w-10" />}
             title="Nenhum item no carrinho"
@@ -122,7 +122,7 @@ export default async function CartPage({ params, searchParams }: { params: Promi
           </div>
           <aside className="space-y-3 lg:sticky lg:top-[calc(var(--store-top,72px)+24px)] lg:self-start">
             {!open ? (
-              <div className="rounded-[2rem] bg-surface p-6 text-[15px] text-muted">
+              <div className="rounded-card bg-surface p-6 text-[15px] text-muted">
                 Os valores pagos estão no pedido{paidOrder ? ` ${orderNumber(paidOrder.number)}` : ""}. Para uma nova viagem,{" "}
                 <a className="font-semibold text-ink underline" href={(sb || "/")}>
                   monte um novo carrinho
@@ -137,7 +137,7 @@ export default async function CartPage({ params, searchParams }: { params: Promi
               </CartSummary>
             )}
             {open && (
-              <div className="rounded-[2rem] bg-surface p-6">
+              <div className="rounded-card bg-surface p-6">
                 <p className="inline-flex items-center gap-2 text-[17px] font-semibold tracking-[-0.02em] text-ink">
                   <Share2 className="h-4 w-4 text-accent-ink" /> Compartilhar carrinho
                 </p>

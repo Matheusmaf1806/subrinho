@@ -135,7 +135,7 @@ export default async function VoucherPage({ params, searchParams }: { params: Pr
         </div>
       </div>
 
-      <article className="rounded-[2rem] bg-white p-6 ring-1 ring-inset ring-black/[0.08] sm:p-10 print:rounded-none print:p-0 print:ring-0">
+      <article className="rounded-card bg-white p-6 ring-1 ring-inset ring-black/[0.08] sm:p-10 print:rounded-none print:p-0 print:ring-0">
         <header className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-6">
           <div className="flex items-center gap-3">
             <StoreMark store={store} />
@@ -292,7 +292,7 @@ async function TicketVoucher({ slug, order, item, store, keyQs }: { slug: string
         </a>
         <PrintButton />
       </div>
-      <article className="rounded-[2rem] bg-white p-6 ring-1 ring-inset ring-black/[0.08] sm:p-10 print:rounded-none print:p-0 print:ring-0">
+      <article className="rounded-card bg-white p-6 ring-1 ring-inset ring-black/[0.08] sm:p-10 print:rounded-none print:p-0 print:ring-0">
         <header className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-6">
           <div className="flex items-center gap-3">
             <StoreMark store={store} />
@@ -401,7 +401,7 @@ async function EsimVoucher({ slug, order, item, store, keyQs }: { slug: string; 
         </a>
         <PrintButton />
       </div>
-      <article className="rounded-[2rem] bg-white p-6 ring-1 ring-inset ring-black/[0.08] sm:p-10 print:rounded-none print:p-0 print:ring-0">
+      <article className="rounded-card bg-white p-6 ring-1 ring-inset ring-black/[0.08] sm:p-10 print:rounded-none print:p-0 print:ring-0">
         <header className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-6">
           <div className="flex items-center gap-3">
             <StoreMark store={store} />

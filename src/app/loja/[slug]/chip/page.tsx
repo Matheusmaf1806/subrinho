@@ -160,7 +160,7 @@ export default async function ChipPage({ params, searchParams }: { params: Promi
             <PlanPicker key={`${where}:${d.dias}`} plans={plans} countries={countries} trip={d.dias} qty={d.qtd} startDaily={raw.tipo === "diario"} destination={where} image={place?.image ?? "planeWing"} pixAvailable={pixAvailable} add={addToCartAction.bind(null, slug)} />
           </section>
         ) : failed ? (
-          <section className="mt-14 rounded-[2rem] bg-surface p-8 text-center sm:p-12" role="status">
+          <section className="mt-14 rounded-card bg-surface p-8 text-center sm:p-12" role="status">
             <Globe2 className="mx-auto h-10 w-10 text-muted" aria-hidden />
             <h2 className="mt-4 text-xl font-semibold text-ink">Não conseguimos consultar os planos agora</h2>
             <p className="mx-auto mt-1 max-w-md text-[15px] text-muted">Tente de novo em alguns minutos. Se precisar, fale com a agência pelo WhatsApp.</p>
@@ -170,7 +170,7 @@ export default async function ChipPage({ params, searchParams }: { params: Promi
             {codes.size > 0 && <p className="mt-4 text-[12px] text-muted">Código para o suporte: {[...codes].join(" ")}</p>}
           </section>
         ) : (
-          <section className="mt-14 rounded-[2rem] bg-surface p-8 text-center sm:p-12">
+          <section className="mt-14 rounded-card bg-surface p-8 text-center sm:p-12">
             <Globe2 className="mx-auto h-10 w-10 text-muted" aria-hidden />
             <h2 className="mt-4 text-xl font-semibold text-ink">Ainda não temos eSIM para “{d.destino}”</h2>
             <p className="mx-auto mt-1 max-w-md text-[15px] text-muted">Tente o país da viagem (ex.: Itália) ou a região (ex.: Europa).</p>

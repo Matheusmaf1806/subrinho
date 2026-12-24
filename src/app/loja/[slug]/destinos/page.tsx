@@ -33,12 +33,12 @@ export default async function DestinationsPage({ params }: { params: Promise<{ s
           if (!list.length) return null;
           return (
             <section key={r} aria-labelledby={`r-${r}`}>
-              <h2 id={`r-${r}`} className="text-[clamp(1.75rem,3vw,2.5rem)] font-semibold leading-none tracking-[-0.045em] text-ink">
+              <h2 id={`r-${r}`} className="text-[clamp(2.2rem,4.4vw,4rem)] font-semibold leading-none tracking-[-0.045em] text-ink">
                 {r}
               </h2>
               <ul className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
                 {list.map((p, i) => (
-                  <li key={p.id} data-reveal style={{ "--i": i % 4 } as React.CSSProperties} className="group relative aspect-[4/5] overflow-hidden rounded-[1.75rem] bg-ink">
+                  <li key={p.id} data-reveal style={{ "--i": i % 4 } as React.CSSProperties} className="group relative aspect-[4/5] overflow-hidden rounded-card bg-ink">
                     <Link href={`${sb}/destinos/${p.id}`} className="absolute inset-0 text-white">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img {...fit(photo(p.image, 800, 1000), "(max-width: 1023px) 50vw, 340px", 960)} alt="" loading="lazy" className="h-full w-full object-cover transition duration-[1.2s] ease-out group-hover:scale-[1.06]" />

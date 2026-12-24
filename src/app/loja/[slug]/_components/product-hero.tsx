@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ImageOff, MapPin, ShieldCheck, Star } from "lucide-react";
+import { ImageOff, MapPin, Star } from "lucide-react";
 import { cn } from "@/components/ui";
 import type { PricedDetail } from "@/server/catalog";
 import { FactsBar, Highlights } from "./product-facts";
@@ -43,7 +43,7 @@ export function ProductHero({ p, back, cta }: { p: PricedDetail; back: { href: s
             </span>
           ) : null}
         </div>
-        <h1 data-enter className={cn("display mt-3 text-balance text-ink", p.title.length > 38 ? "text-[clamp(2rem,3.6vw,3.4rem)]" : "text-[clamp(2.4rem,5vw,4.5rem)]")}>
+        <h1 data-enter className={cn("display mt-3 text-balance text-ink", p.title.length > 38 ? "text-[clamp(2.5rem,4.6vw,4.4rem)]" : "text-[clamp(3rem,6.4vw,6rem)]")}>
           {p.title}
         </h1>
         {(p.subtitle || p.category === "TICKETS") && (
@@ -60,7 +60,7 @@ export function ProductHero({ p, back, cta }: { p: PricedDetail; back: { href: s
       </div>
 
       {photos.length === 0 ? (
-        <div className="grid h-[220px] place-items-center rounded-[2rem] bg-surface text-muted sm:h-[300px]">
+        <div className="grid h-[220px] place-items-center rounded-card bg-surface text-muted sm:h-[300px]">
           <div className="flex flex-col items-center gap-2 text-center">
             <ImageOff className="h-8 w-8" />
             <p className="text-[14px] font-semibold">Ainda não temos fotos deste local.</p>
@@ -122,12 +122,8 @@ export function ProductHero({ p, back, cta }: { p: PricedDetail; back: { href: s
 export function BookingPanel({ title, children, id }: { title: string; children: React.ReactNode; id?: string }) {
   return (
     <aside id={id} className="scroll-mt-[calc(var(--store-top,72px)+24px)] lg:sticky lg:top-[calc(var(--store-top,72px)+24px)] lg:self-start">
-      <div data-enter style={{ "--d": "160ms" } as React.CSSProperties} className="relative overflow-hidden rounded-[2rem] bg-white p-6 ring-1 ring-inset ring-black/[0.07] shadow-[0_40px_100px_-50px_rgba(10,10,11,0.45)] sm:p-7">
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-1.5 bg-[repeating-linear-gradient(90deg,var(--color-accent)_0_18px,transparent_18px_26px)] opacity-80" />
-        <p className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-accent-ink">
-          <ShieldCheck className="h-3.5 w-3.5" aria-hidden /> Compra segura
-        </p>
-        <h2 className="mb-5 text-2xl font-semibold tracking-[-0.035em] text-ink">{title}</h2>
+      <div data-enter style={{ "--d": "160ms" } as React.CSSProperties} className="relative overflow-hidden rounded-card bg-white p-6 ring-1 ring-inset ring-black/[0.07] shadow-[0_40px_100px_-50px_rgba(10,10,11,0.45)] sm:p-7">
+        <h2 className="mb-5 text-[2rem] font-semibold leading-none tracking-[-0.035em] text-ink">{title}</h2>
         {children}
       </div>
     </aside>

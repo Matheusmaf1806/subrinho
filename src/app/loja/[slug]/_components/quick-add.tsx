@@ -225,13 +225,12 @@ function QuickDialog({ ctx, productRef, category, title, destination, href, onCl
         role="dialog"
         aria-modal="true"
         aria-label={`Adicionar ${title} ao carrinho`}
-        className="flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[1.75rem] bg-white shadow-2xl outline-none sm:max-w-xl sm:rounded-[1.75rem]"
+        className="flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[1.75rem] bg-white shadow-2xl outline-none sm:max-w-xl sm:rounded-card"
       >
         {/* cabeçalho */}
         <div className="flex shrink-0 items-start justify-between gap-4 px-5 pb-3 pt-5 sm:px-6 sm:pt-6">
           <div className="min-w-0">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-accent-ink">Adicionar ao carrinho</p>
-            <p className="mt-1 line-clamp-2 text-[19px] font-semibold leading-snug tracking-[-0.02em] text-ink">{title}</p>
+            <p className="serif line-clamp-2 text-[1.7rem] font-semibold leading-[1.08] tracking-[-0.02em] text-ink">{title}</p>
             {href && (
               <Link href={href} onClick={onClose} className="mt-1 inline-flex items-center gap-0.5 text-[13px] font-semibold text-muted underline decoration-ink/20 underline-offset-4 hover:text-ink">
                 Ver detalhes <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />

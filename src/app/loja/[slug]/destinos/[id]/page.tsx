@@ -49,7 +49,7 @@ async function Tickets({ name, slug }: { name: string; slug: string }) {
   const q = toQuery({ destino: name });
   return (
     <section className="mx-auto mt-28 max-w-[1440px] px-4 sm:px-8">
-      <SectionTitle eyebrow="O que fazer" title={`Ingressos em ${name}`} mark={name} href={`${sb}/ingressos?${q}`} />
+      <SectionTitle title={`Ingressos em ${name}`} mark={name} href={`${sb}/ingressos?${q}`} />
       <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2 sm:gap-y-12 lg:grid-cols-4">
         {iconicFirst(list).slice(0, 8).map((p) => (
           <ProductCard key={productRef(p.supplierCode, p.productId)} p={p} href={`${sb}/ingressos/${productRef(p.supplierCode, p.productId)}?${q}`} note="por adulto" quick={quick} compact />
@@ -99,18 +99,18 @@ export default async function DestinationPage({ params }: Params) {
           { "@type": "TouristDestination", name: p.name, description: g.intro, url: storePublicUrl(store, `/destinos/${id}`), image: photo(p.image, 1200, 630), geo: { "@type": "GeoCoordinates", latitude: p.lat, longitude: p.lng }, containedInPlace: { "@type": "Country", name: p.country }, includesAttraction: g.see.map((name) => ({ "@type": "TouristAttraction", name })) },
         ]}
       />
-      <section className="px-3 pt-3 sm:px-4">
-        <div className="relative isolate mx-auto flex min-h-[min(74svh,620px)] max-w-[1440px] flex-col justify-end overflow-hidden rounded-[2rem] bg-ink p-6 text-white sm:rounded-[2.5rem] sm:p-12">
+      <section data-cover="">
+        <div className="relative isolate flex min-h-[min(92svh,860px)] flex-col justify-end overflow-hidden bg-ink px-4 pb-10 pt-[calc(var(--store-top,var(--top0))+16px)] text-white sm:px-8 sm:pb-14">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img {...fit(photo(p.image, 1600, 1000), "(max-width: 1440px) 100vw, 1440px")} alt={`${p.name}, ${p.country}`} fetchPriority="high" className="absolute inset-0 -z-20 h-full w-full object-cover" />
-          <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgba(0,0,0,.86),rgba(0,0,0,.45)_45%,rgba(0,0,0,.12))]" />
+          <img {...fit(photo(p.image, 1600, 1000), "100vw")} alt={`${p.name}, ${p.country}`} fetchPriority="high" className="absolute inset-0 -z-20 h-full w-full object-cover" />
+          <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgba(0,0,0,.86),rgba(0,0,0,.3)_45%,transparent_70%,rgba(0,0,0,.45))]" />
           <nav aria-label="Você está em" className="mb-auto text-[14px] font-semibold text-white/90">
             <Link href={`${sb}/destinos`} className="inline-flex min-h-9 items-center underline-offset-4 hover:underline">
               Destinos
             </Link>{" "}
             <span aria-hidden>/</span> {p.country}
           </nav>
-          <h1 data-enter className="display mt-24 text-[clamp(3.4rem,10vw,8.5rem)]">
+          <h1 data-enter className="display mt-24 text-[clamp(4.5rem,18vw,17rem)] !leading-[0.8]">
             {p.name}
           </h1>
           <p data-enter style={{ "--d": "120ms" } as React.CSSProperties} className="mt-4 max-w-2xl text-[17px] leading-relaxed text-white/90 sm:text-[20px]">
@@ -120,7 +120,7 @@ export default async function DestinationPage({ params }: Params) {
       </section>
 
       <div className="mx-auto mt-10 max-w-[1440px] px-4 sm:px-8">
-        <dl className="grid gap-px overflow-hidden rounded-[1.75rem] bg-line ring-1 ring-line sm:grid-cols-2 lg:grid-cols-3">
+        <dl className="grid gap-px overflow-hidden rounded-card bg-line ring-1 ring-line sm:grid-cols-2 lg:grid-cols-3">
           {facts.map((f) => (
             <div key={f.label} className="bg-white p-6">
               <dt className="flex items-center gap-2.5 text-[14px] text-muted">
@@ -133,7 +133,7 @@ export default async function DestinationPage({ params }: Params) {
 
         <div className="mt-24 grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
           <section data-reveal>
-            <h2 className="text-[clamp(2rem,4vw,3.25rem)] font-semibold leading-[1.02] tracking-[-0.045em] text-ink">
+            <h2 className="text-[clamp(2.4rem,5.2vw,4.75rem)] font-semibold leading-[1.02] tracking-[-0.045em] text-ink">
               O que não <span className="marker whitespace-nowrap">perder</span>
             </h2>
             <ol className="mt-8 border-t border-line">
@@ -146,13 +146,13 @@ export default async function DestinationPage({ params }: Params) {
                 </li>
               ))}
             </ol>
-            <p className="mt-7 flex gap-3.5 rounded-[1.5rem] bg-brand-50 p-5 text-[16px] leading-relaxed text-ink">
+            <p className="mt-7 flex gap-3.5 rounded-card bg-brand-50 p-5 text-[16px] leading-relaxed text-ink">
               <Lightbulb className="mt-0.5 h-5 w-5 shrink-0 text-accent-ink" aria-hidden /> {g.tip}
             </p>
           </section>
           {buy.length > 0 && (
-            <section data-reveal style={{ "--i": 1 } as React.CSSProperties} className="self-start rounded-[2rem] bg-ink p-6 text-white sm:p-8">
-              <h2 className="text-[1.75rem] font-semibold leading-tight tracking-[-0.04em]">Monte a viagem</h2>
+            <section data-reveal style={{ "--i": 1 } as React.CSSProperties} className="self-start rounded-card bg-ink p-6 text-white sm:p-8">
+              <h2 className="text-[2.3rem] font-semibold leading-tight tracking-[-0.04em]">Monte a viagem</h2>
               <ul className="mt-5">
                 {buy.map((b) => (
                   <li key={b.label} className="border-t border-white/12">
@@ -184,7 +184,7 @@ export default async function DestinationPage({ params }: Params) {
 
       {others.length > 0 && (
         <nav aria-label="Outros destinos" className="mx-auto mt-24 max-w-[1440px] px-4 sm:px-8">
-          <h2 className="text-[1.5rem] font-semibold tracking-[-0.035em] text-ink">Combina com</h2>
+          <h2 className="text-[clamp(1.9rem,3vw,2.75rem)] font-semibold tracking-[-0.035em] text-ink">Combina com</h2>
           <ul className="mt-4 flex flex-wrap gap-2">
             {others.map((o) => (
               <li key={o.id}>

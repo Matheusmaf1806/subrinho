@@ -118,7 +118,7 @@ export function HotelExplorer({ hotels, initial, landmarks, nights, pix, quick, 
     </div>
   );
   const none = (
-    <div className="rounded-[2rem] bg-surface p-10 text-center">
+    <div className="rounded-card bg-surface p-10 text-center">
       <p className="text-xl font-semibold tracking-[-0.02em] text-ink">{away > 0 ? "Nenhum hotel nesta parte do mapa." : "Nenhum hotel com esses filtros."}</p>
       <button type="button" onClick={away > 0 ? () => setFit((x) => ({ n: x.n + 1, all: true })) : clear} className="mt-4 inline-flex h-11 items-center rounded-full bg-ink px-6 text-[14px] font-semibold text-white">
         {away > 0 ? `Mostrar os ${away} no mapa` : "Limpar filtros"}
@@ -129,7 +129,7 @@ export function HotelExplorer({ hotels, initial, landmarks, nights, pix, quick, 
   return (
     <div ref={top} className={cn("scroll-mt-[var(--store-top,72px)]", onMap && "flex h-[calc(100dvh-var(--store-top,72px))] min-h-[500px] flex-col")}>
       {/* barra: quantidade, filtros, ordem e vista (sempre à mão) */}
-      <div className="sticky shrink-0 top-[var(--store-top,72px)] z-30 -mx-4 border-b border-line bg-white/92 px-4 py-3 backdrop-blur-xl sm:-mx-8 sm:px-8">
+      <div className="sticky shrink-0 top-[var(--store-top,72px)] z-30 -mx-4 border-b border-line bg-paper/95 px-4 py-3 backdrop-blur-xl sm:-mx-8 sm:px-8">
         <div className="flex items-center gap-2 sm:gap-3">
           <p className="mr-auto min-w-0 leading-tight" aria-live="polite">
             <span className="block truncate text-[17px] font-semibold tracking-[-0.03em] text-ink tabular sm:text-[19px]">

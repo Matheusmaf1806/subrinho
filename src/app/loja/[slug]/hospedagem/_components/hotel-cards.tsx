@@ -73,17 +73,17 @@ function Photo({ h, className, children, eager, sizes }: { h: HotelVM; className
 }
 
 const nightsText = (n: number) => `${n} noite${n > 1 ? "s" : ""}`;
-const cover = "after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-3xl focus-visible:after:ring-2 focus-visible:after:ring-ink focus-visible:after:ring-offset-4";
+const cover = "after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-card focus-visible:after:ring-2 focus-visible:after:ring-ink focus-visible:after:ring-offset-4";
 
 export function GridCard({ h, nights, pix, quick, near, eager }: CardProps) {
   return (
-    <article className="group relative flex h-full flex-col transition duration-300 ease-out hover:-translate-y-1.5 max-sm:flex-row max-sm:gap-4 max-sm:border-b max-sm:border-line max-sm:pb-6">
-      <Photo h={h} eager={eager} sizes="(max-width: 639px) 128px, (max-width: 1023px) 50vw, 340px" className="aspect-[4/3] rounded-3xl max-sm:aspect-auto max-sm:min-h-40 max-sm:w-32 max-sm:shrink-0 max-sm:rounded-2xl shadow-[0_20px_40px_-32px_rgba(0,0,0,0.55)] transition-shadow duration-300 group-hover:shadow-[0_34px_60px_-30px_rgba(0,0,0,0.55)]" />
-      <div className="flex min-w-0 flex-1 flex-col px-1 pt-4 max-sm:p-0">
+    <article className="group relative flex h-full flex-col max-sm:flex-row max-sm:gap-4 max-sm:border-b max-sm:border-line max-sm:pb-6">
+      <Photo h={h} eager={eager} sizes="(max-width: 639px) 128px, (max-width: 1023px) 50vw, 340px" className="aspect-square rounded-[0.35rem] max-sm:aspect-auto max-sm:min-h-40 max-sm:w-32 max-sm:shrink-0" />
+      <div className="flex min-w-0 flex-1 flex-col pt-4 max-sm:p-0">
         <p className="text-[12px] font-semibold">
           <Stars n={h.stars} />
         </p>
-        <h3 className="mt-0.5 text-[17px] font-semibold leading-snug tracking-[-0.02em] text-ink">
+        <h3 className="serif mt-1 text-[1.45rem] font-semibold leading-[1.08] tracking-[-0.02em] text-ink decoration-1 underline-offset-4 group-hover:underline max-sm:text-[1.3rem]">
           <Link href={h.href} className={cover}>
             {h.title}
           </Link>
@@ -111,7 +111,7 @@ export function GridCard({ h, nights, pix, quick, near, eager }: CardProps) {
           <Commission h={h} />
         </div>
         <div className="relative z-10 mt-auto grid grid-cols-2 gap-2 pt-4 max-sm:grid-cols-1 max-sm:pt-3">
-          <QuickAdd ctx={quick} productRef={h.ref} category="LODGING" title={h.title} destination={h.destination} href={h.href} />
+          <QuickAdd ctx={quick} productRef={h.ref} category="LODGING" title={h.title} destination={h.destination} href={h.href} className="!bg-accent !text-accent-fg hover:brightness-110" />
           <Link href={h.href} aria-label={`Ver quartos: ${h.title}`} className="inline-flex h-10 items-center justify-center rounded-full bg-surface px-4 text-[13px] font-semibold text-ink transition hover:bg-surface-2 max-sm:hidden">
             Ver quartos
           </Link>
@@ -123,13 +123,13 @@ export function GridCard({ h, nights, pix, quick, near, eager }: CardProps) {
 
 export function ListRow({ h, nights, pix, quick, near, eager }: CardProps) {
   return (
-    <article className="group relative grid gap-4 rounded-[1.75rem] bg-white p-3 ring-1 ring-inset ring-black/[0.07] transition duration-300 hover:shadow-[0_30px_60px_-40px_rgba(10,10,20,0.5)] hover:ring-black/[0.14] sm:grid-cols-[240px_minmax(0,1fr)] xl:grid-cols-[280px_minmax(0,1fr)_230px]">
-      <Photo h={h} eager={eager} sizes="(max-width: 639px) 92vw, 280px" className="aspect-[16/10] rounded-[1.25rem] sm:aspect-auto sm:min-h-[196px]" />
+    <article className="group relative grid gap-4 rounded-card bg-white p-3 ring-1 ring-inset ring-black/[0.07] transition duration-300 hover:shadow-[0_30px_60px_-40px_rgba(10,10,20,0.5)] hover:ring-black/[0.14] sm:grid-cols-[240px_minmax(0,1fr)] xl:grid-cols-[280px_minmax(0,1fr)_230px]">
+      <Photo h={h} eager={eager} sizes="(max-width: 639px) 92vw, 280px" className="aspect-[16/10] rounded-card sm:aspect-auto sm:min-h-[196px]" />
       <div className="flex min-w-0 flex-col px-1 py-1 sm:py-2.5">
         <p className="text-[13px] font-semibold">
           <Stars n={h.stars} />
         </p>
-        <h3 className="mt-1 text-[21px] font-semibold leading-[1.15] tracking-[-0.03em] text-ink">
+        <h3 className="serif mt-1 text-[1.75rem] font-semibold leading-[1.08] tracking-[-0.03em] text-ink">
           <Link href={h.href} className={cover}>
             {h.title}
           </Link>

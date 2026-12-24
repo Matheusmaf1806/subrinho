@@ -30,16 +30,16 @@ export type SearchDefaults = {
 const field = "mt-0.5 block w-full min-w-0 border-0 bg-transparent p-0 text-[15px] font-semibold text-ink outline-none placeholder:font-medium placeholder:text-muted/70 focus:ring-0";
 
 /** Célula da barra; no celular ganha fundo cinza claro para parecer campo (também usada pelos campos de destino e hóspedes). */
-export const barCell = "relative block rounded-[1.25rem] px-5 py-3 transition hover:bg-surface focus-within:bg-surface sm:max-lg:px-3 max-sm:bg-surface/70 max-sm:px-4 max-sm:py-2.5";
+export const barCell = "relative block rounded-card px-5 py-3 transition hover:bg-surface focus-within:bg-surface sm:max-lg:px-3 max-sm:bg-surface/70 max-sm:px-4 max-sm:py-2.5";
 const divided = "sm:after:absolute sm:after:inset-y-3 sm:after:right-0 sm:after:w-px sm:after:bg-line";
 
 /** Barra segmentada; no celular vira grade de 2 colunas (destino e botão na linha toda). */
 function Bar({ action, children, className, cols }: { action: string; children: ReactNode; className?: string; cols: string }) {
   return (
     // next/form: a busca troca de página sem recarregar tudo e a tela de carregamento aparece na hora
-    <Form action={action} className={cn("grid grid-cols-2 gap-1.5 rounded-[1.75rem] bg-white p-2 ring-1 ring-inset ring-black/[0.06] shadow-[0_30px_80px_-40px_rgba(10,10,11,0.45)] sm:items-center sm:gap-1", cols, className)}>
+    <Form action={action} className={cn("grid grid-cols-2 gap-1.5 rounded-card bg-white p-2 ring-1 ring-inset ring-black/[0.06] shadow-[0_30px_80px_-40px_rgba(10,10,11,0.45)] sm:items-center sm:gap-1", cols, className)}>
       {children}
-      <button type="submit" className="col-span-2 inline-flex h-14 items-center justify-center gap-2 rounded-[1.25rem] bg-ink px-7 text-[15px] font-semibold text-white transition hover:bg-ink-2 sm:col-span-1 sm:rounded-full sm:max-lg:w-14 sm:max-lg:px-0">
+      <button type="submit" className="col-span-2 inline-flex h-14 items-center justify-center gap-2 rounded-[0.3rem] bg-accent px-8 text-[16px] font-semibold text-accent-fg transition hover:brightness-110 sm:col-span-1 sm:max-lg:w-14 sm:max-lg:px-0">
         <Search className="h-4 w-4" aria-hidden /> <span className="sm:max-lg:sr-only">Buscar</span>
       </button>
     </Form>

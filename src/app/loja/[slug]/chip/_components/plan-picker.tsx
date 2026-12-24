@@ -103,7 +103,7 @@ export function PlanPicker({
               return (
                 <label key={p.ref} className="cursor-pointer">
                   <input type="radio" name="franquia-plano" className="peer sr-only" checked={on} onChange={() => setRef(p.ref)} />
-                  <span className="relative flex h-full items-center justify-between gap-3 rounded-[1.5rem] bg-surface p-5 transition duration-300 hover:bg-surface-2 peer-checked:bg-white peer-checked:shadow-[inset_0_0_0_2px_var(--color-ink),0_24px_44px_-30px_rgba(10,10,20,.5)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent">
+                  <span className="relative flex h-full items-center justify-between gap-3 rounded-card bg-surface p-5 transition duration-300 hover:bg-surface-2 peer-checked:bg-white peer-checked:shadow-[inset_0_0_0_2px_var(--color-ink),0_24px_44px_-30px_rgba(10,10,20,.5)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent">
                     <span className="min-w-0">
                       <span className="flex flex-wrap items-center gap-2">
                         <span className="text-[1.9rem] font-semibold leading-none tracking-[-0.05em] text-ink">{gb(p.dataMb)}</span>
@@ -124,7 +124,7 @@ export function PlanPicker({
       </div>
 
       <aside className="lg:sticky lg:top-[calc(var(--store-top,72px)+24px)]" aria-label="Seu eSIM">
-        <div className="overflow-hidden rounded-[2rem] bg-white shadow-[0_0_0_1px_rgba(10,10,20,.07),0_40px_80px_-44px_rgba(10,10,20,.5)]">
+        <div className="overflow-hidden rounded-card bg-white shadow-[0_0_0_1px_rgba(10,10,20,.07),0_40px_80px_-44px_rgba(10,10,20,.5)]">
           {/* o eSIM: foto do destino, recorte de chip e os números escolhidos */}
           <div className="relative isolate h-[clamp(140px,22svh,214px)] overflow-hidden text-white">
             {/* eslint-disable-next-line @next/next/no-img-element */}
