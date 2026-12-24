@@ -108,7 +108,7 @@ export function StoreHeader({
           <StoreMark store={store} />
           {!store.logoUrl && (
             <span className="min-w-0 leading-none">
-              <span className="block truncate text-[21px] font-semibold tracking-[-0.045em] text-ink">{store.name}</span>
+              <span className="block truncate pb-0.5 leading-[1.25] text-[21px] font-semibold tracking-[-0.045em] text-ink">{store.name}</span>
             </span>
           )}
         </Link>
