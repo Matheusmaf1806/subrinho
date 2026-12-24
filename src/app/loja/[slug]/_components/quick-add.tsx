@@ -9,6 +9,7 @@
  *  - rodapé fixo com o total para as pessoas escolhidas, o resumo e o botão.
  * Abre por portal no body (o topo tem desfoque, que prenderia o "fixed").
  */
+import { atWidth } from "@/lib/images";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -315,7 +316,7 @@ function QuickDialog({ ctx, productRef, category, title, destination, href, onCl
                         </span>
                         {o.photo && (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={o.photo} alt="" className="h-14 w-14 shrink-0 rounded-xl bg-surface-2 object-cover" decoding="async" onError={(e) => (e.currentTarget.style.display = "none")} />
+                          <img src={atWidth(o.photo, 160)} alt="" className="h-14 w-14 shrink-0 rounded-xl bg-surface-2 object-cover" decoding="async" onError={(e) => (e.currentTarget.style.display = "none")} />
                         )}
                         <span className="min-w-0 flex-1">
                           <span className="block text-[15px] font-semibold leading-snug text-ink">{o.title}</span>

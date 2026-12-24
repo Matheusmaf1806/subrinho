@@ -5,7 +5,7 @@
  */
 import { BadgeCheck } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
-import { photo, type PhotoKey } from "@/lib/images";
+import { fit, photo, type PhotoKey } from "@/lib/images";
 import { SearchTabs } from "./search-tabs";
 
 type Tab = { key: string; label: string; icon: ReactNode; content: ReactNode };
@@ -26,7 +26,7 @@ export function StoreHero({ name, lines, tabs, pixAvailable, maxInstallments }: 
         {SLIDES.map((key, i) => (
           <div key={key} className="slide absolute inset-0 -z-20" style={delay(i)}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photo(key, 2400, 1100)} alt="" className="h-full w-full object-cover" loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : undefined} />
+            <img {...fit(photo(key, 1600, 900), "(max-width: 639px) 100vw, 1440px")} alt="" className="h-full w-full object-cover" loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : undefined} />
           </div>
         ))}
         {/* sombra só na base, para as abas da busca ficarem legíveis */}

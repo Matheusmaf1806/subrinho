@@ -1,16 +1,16 @@
 import { TrackEvent } from "../../_components/tracking";
+import { JsonLd } from "../../_components/json-ld";
+import { loadProduct, productMeta, productSummary } from "../../_lib/product";
+import { breadcrumbLd, productLd } from "../../_lib/seo";
 import { DateRange } from "@/components/date-picker";
 import { notFound } from "next/navigation";
 import { BadgeCheck, CalendarX2, Info } from "lucide-react";
-import { db } from "@/server/db";
-import { parseProductRef, productRef } from "@/server/suppliers/refs";
-import { getProductDetail } from "@/server/catalog";
+import { productRef } from "@/server/suppliers/refs";
 import { Input } from "@/components/ui";
 import { brl, date } from "@/lib/format";
-import { addDays, daysBetween } from "@/lib/tz";
-import { getStore, getStorePricing, storeBase } from "../../_lib/store";
-import { storeInsight } from "../../_lib/insight";
-import { parseSearch, supplierParams, toQuery } from "../../_components/search-params";
+import { daysBetween } from "@/lib/tz";
+import { storeBase } from "../../_lib/store";
+import { supplierParams, toQuery } from "../../_components/search-params";
 import { BookingPanel, ProductHero } from "../../_components/product-hero";
 import { RelatedProducts } from "../../_components/related";
 import { CompleteTrip } from "../../_components/complete-trip";
@@ -25,6 +25,13 @@ import Form from "next/form";
 // Consulta o conteúdo da casa e a cotação das datas na administradora; "Reservar" cota de novo.
 export const maxDuration = 60;
 
+type Props = { params: Promise<{ slug: string; ref: string }>; searchParams: Promise<Record<string, string>> };
+
+export async function generateMetadata({ params, searchParams }: Props) {
+  const { slug, ref } = await params;
+  return productMeta(slug, ref, "houses", await searchParams);
+}
+
 export default async function HouseDetail({
   params,
   searchParams,
@@ -33,22 +40,12 @@ export default async function HouseDetail({
   searchParams: Promise<Record<string, string>>;
 }) {
   const { slug, ref } = await params;
-  const target = parseProductRef(ref);
-  if (!target) notFound();
+  const hit = await loadProduct(slug, ref, "houses", await searchParams);
+  if (!hit) notFound();
+  const { target, store, ctx, reveal, raw, d, minDate, p } = hit;
   const { supplierCode: supplier, productId } = target;
-  const store = await getStore(slug);
   const sb = await storeBase(store);
-  const ctx = await getStorePricing(store.id);
-  const reveal = await storeInsight(store.id);
-  const sp = await searchParams;
-  const parsed = parseSearch(sp);
-  const d = { ...parsed.d, checkout: sp.checkout ? parsed.d.checkout : addDays(parsed.d.checkin, 7) };
-  const p = await getProductDetail(db, ctx, supplier, productId, supplierParams(d, "houses"), { reveal }).catch((e) => {
-    console.error(`[casa] ${supplier}/${productId}:`, e);
-    return null;
-  });
-  if (!p || p.category !== "HOUSES") notFound();
-  const quick = await quickContext(store, d, parsed.minDate, explicitFrom(sp));
+  const quick = await quickContext(store, d, minDate, explicitFrom(raw));
   const o = p.options[0];
   const nights = daysBetween(d.checkin, d.checkout);
   const adultRule = p.paxRules.find((r) => r.type === "ADULT");
@@ -63,6 +60,7 @@ export default async function HouseDetail({
 
   return (
     <main className="mx-auto max-w-[1440px] px-4 py-8 sm:px-8">
+      <JsonLd graph={[breadcrumbLd(store, [{ name: "Casas", path: "/casas" }, { name: p.title, path: `/casas/${ref}` }]), productLd(store, p, `/casas/${ref}`, productSummary(p))]} />
       <TrackEvent name="view_item" params={{ name: p.title, category: "Casas", value: p.price ? Number(p.price.pix) : undefined }} />
       <div className="grid gap-10 lg:grid-cols-[1fr_440px] xl:gap-16">
       <ProductHero
@@ -78,7 +76,7 @@ export default async function HouseDetail({
       <BookingPanel title="Reserve a casa" id="reservar">
         <div className="space-y-5">
           <Form action={self} className="grid grid-cols-2 gap-2">
-            <DateRange names={["checkin", "checkout"]} labels={["Check-in", "Check-out"]} defaultValues={[d.checkin, d.checkout]} min={parsed.minDate} variant="card" />
+            <DateRange names={["checkin", "checkout"]} labels={["Check-in", "Check-out"]} defaultValues={[d.checkin, d.checkout]} min={minDate} variant="card" />
             <input type="hidden" name="adultos" value={d.adultos} />
             <input type="hidden" name="criancas" value={d.criancas} />
             {d.destino && <input type="hidden" name="destino" value={d.destino} />}
@@ -141,7 +139,7 @@ export default async function HouseDetail({
       </BookingPanel>
       </div>
       <div className="mt-16">
-        <CompleteTrip base={sb} from="stay" destination={p.destination || d.destino} d={d} minDate={parsed.minDate} ctx={ctx} reveal={reveal} quick={quick} />
+        <CompleteTrip base={sb} from="stay" destination={p.destination || d.destino} d={d} minDate={minDate} ctx={ctx} reveal={reveal} quick={quick} />
       </div>
       <div className="mt-16">
         <RelatedProducts

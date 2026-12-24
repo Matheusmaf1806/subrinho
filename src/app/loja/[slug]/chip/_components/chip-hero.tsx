@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ArrowRight, MessageCircle, Pause, Play, Signal } from "lucide-react";
 import { cn } from "@/components/ui";
-import { photo } from "@/lib/images";
+import { fit, photo } from "@/lib/images";
 import { PLACES, TOUR, type Place } from "../_lib/places";
 import { Phone } from "./phone";
 import { SignalGlobe } from "./signal-globe";
@@ -38,7 +38,7 @@ function LockScreen({ place, label, online }: { place: Place | null; label: stri
     <Phone time={time} className="relative h-full">
       <div key={label} className="absolute inset-0">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={photo(place?.image ?? "planeWing", 600, 1240)} alt="" className="phone-photo absolute inset-0 h-full w-full object-cover" />
+        <img {...fit(photo(place?.image ?? "planeWing", 480, 990), "240px", 640)} alt="" className="phone-photo absolute inset-0 h-full w-full object-cover" />
         <div className="absolute inset-0 bg-[linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,.05)_40%,rgba(0,0,0,.35))]" />
         <div className="absolute inset-x-0 top-[13%] text-center [text-shadow:0_2px_14px_rgba(0,0,0,.4)]">
           <p className="text-[5.1cqw] font-medium first-letter:uppercase">{date}</p>
@@ -109,7 +109,7 @@ export function ChipHero({ base, focus, title, subtitle, children }: { base: str
                         setI(k);
                         setPlaying(false);
                       }}
-                      className={cn("h-9 whitespace-nowrap rounded-full px-3 text-[14px] font-semibold transition", k === i ? "bg-white text-ink" : "text-white/65 hover:text-white")}
+                      className={cn("h-9 whitespace-nowrap rounded-full px-3 text-[14px] font-semibold transition", k === i ? "bg-white text-ink" : "text-white/75 hover:text-white")}
                     >
                       {p.city}
                     </button>

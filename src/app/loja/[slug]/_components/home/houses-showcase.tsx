@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Bath, BedDouble, Users, Waves } from "lucide-react";
 import { cn } from "@/components/ui";
 import { brl } from "@/lib/format";
+import { fit } from "@/lib/images";
 import { addDays } from "@/lib/tz";
 import { db } from "@/server/db";
 import { searchCatalog, type PricedSummary } from "@/server/catalog";
@@ -19,8 +20,8 @@ function House({ p, href, big }: { p: PricedSummary; href: string; big?: boolean
   return (
     <article className={cn("group relative isolate h-full min-h-[264px] overflow-hidden rounded-[2rem] bg-ink text-white", big && "min-h-[440px]")}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={p.imageUrl!} alt="" loading="lazy" className="absolute inset-0 -z-20 h-full w-full object-cover transition duration-[1.4s] ease-out group-hover:scale-[1.05]" />
-      <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgba(0,0,0,.84),rgba(0,0,0,.12)_62%)]" />
+      <img {...fit(p.imageUrl!, big ? "(max-width: 1023px) 100vw, 820px" : "(max-width: 1023px) 100vw, 580px", 1280)} alt="" loading="lazy" className="absolute inset-0 -z-20 h-full w-full object-cover transition duration-[1.4s] ease-out group-hover:scale-[1.05]" />
+      <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgba(0,0,0,.88),rgba(0,0,0,.55)_52%,rgba(0,0,0,.08)_88%)]" />
       <div className="absolute inset-x-6 bottom-6 sm:inset-x-8 sm:bottom-7">
         <h3 className={cn("line-clamp-2 font-semibold leading-[1.05] tracking-[-0.04em]", big ? "max-w-xl text-[clamp(1.7rem,3vw,2.75rem)]" : "text-[1.4rem]")}>
           <Link href={href} className="after:absolute after:inset-0 after:content-['']">

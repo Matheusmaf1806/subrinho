@@ -31,7 +31,7 @@ import {
   trackCartViewAction,
 } from "../../actions";
 
-export const metadata = { title: "Checkout" };
+export const metadata = { title: "Checkout", robots: { index: false, follow: false } };
 
 const lab = "mb-2 block text-[13px] font-medium text-muted";
 

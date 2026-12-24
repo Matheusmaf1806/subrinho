@@ -5,6 +5,7 @@
  * recente (hotel → experiências, experiência → hotéis), cada uma com o "Adicionar" já preenchido com
  * as datas e pessoas do carrinho. Os dados vêm de crossSellAction (ver _lib/cross-sell.ts).
  */
+import { atWidth } from "@/lib/images";
 import Link from "next/link";
 import { ArrowRight, MapPin, Sparkles } from "lucide-react";
 import type { ActionState } from "@/components/ui-client";
@@ -34,7 +35,7 @@ export function CrossSellBlock({ slug, data, pixAvailable, onNavigate }: { slug:
           <li key={s.ref} className="flex gap-3 rounded-2xl bg-white p-2.5 shadow-[0_8px_24px_-18px_rgba(10,10,11,0.4)]">
             <Link href={s.href} onClick={onNavigate} className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl bg-surface-2" tabIndex={-1} aria-hidden>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {s.imageUrl && <img src={s.imageUrl} alt="" className="h-full w-full object-cover" loading="lazy" />}
+              {s.imageUrl && <img src={atWidth(s.imageUrl, 320)} alt="" className="h-full w-full object-cover" loading="lazy" />}
             </Link>
             <div className="flex min-w-0 flex-1 flex-col">
               <Link href={s.href} onClick={onNavigate} className="line-clamp-2 text-[14px] font-semibold leading-snug text-ink hover:underline">
@@ -42,7 +43,7 @@ export function CrossSellBlock({ slug, data, pixAvailable, onNavigate }: { slug:
               </Link>
               {(s.stars || s.place) && (
                 <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] text-muted">
-                  {s.stars ? <span className="shrink-0 text-amber-500">{"★".repeat(Math.floor(s.stars))}</span> : <MapPin className="h-3 w-3 shrink-0" aria-hidden />}
+                  {s.stars ? <span role="img" aria-label={`${s.stars} estrelas`} className="shrink-0 text-amber-700">{"★".repeat(Math.floor(s.stars))}</span> : <MapPin className="h-3 w-3 shrink-0" aria-hidden />}
                   {s.place && <span className="truncate">{s.place}</span>}
                 </p>
               )}

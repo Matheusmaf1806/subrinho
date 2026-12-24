@@ -253,7 +253,7 @@ describe("Master Vacation Home — busca, casa e cotação", () => {
     expect(list.map((x) => x.productId)).toEqual(["398103"]);
     expect(sum(list[0].lines)).toBe("2795.30"); // e não 300 × 7 do display_nightly_rate
     expect(list[0]).toMatchObject({
-      title: "5 BD/ 4.5 BA/ Windsor Hills (398103)",
+      title: "Casa de 5 quartos em Windsor Hills (398103)",
       subtitle: "Casa · 5 quartos · 4½ banheiros · até 12 hóspedes",
       location: "Windsor Hills · Kissimmee, FL",
       destination: "Kissimmee",

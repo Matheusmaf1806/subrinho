@@ -8,6 +8,10 @@ import type { PricingContext } from "@/server/pricing/cart-pricing";
 import { paymentProvider } from "@/server/payments/provider";
 import { adaptersFor } from "@/server/suppliers/registry";
 import { failureCode } from "@/server/suppliers/failure-code";
+import { pageMeta, breadcrumbLd } from "../_lib/seo";
+import { JsonLd } from "../_components/json-ld";
+import { chipFaq } from "../_lib/faqs";
+import { getSettings } from "@/server/settings";
 import { categoryAvailable } from "../_lib/categories";
 import { ComingSoon } from "../_components/coming-soon";
 import { getStore, getStorePricing, storeBase } from "../_lib/store";
@@ -23,7 +27,14 @@ import { PlanPicker } from "./_components/plan-picker";
 import { MORE, placeFor, POPULAR } from "./_lib/places";
 import type { ChipPlan } from "./_lib/plans";
 
-export const metadata = { title: "Chip internacional", description: "eSIM com internet no exterior: escolha o destino, receba o QR Code logo depois do pagamento e pouse conectado." };
+export async function generateMetadata({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string>> }) {
+  const store = await getStore((await params).slug);
+  const asked = (await searchParams).destino?.trim().slice(0, 60);
+  const known = asked ? (/^europa$/i.test(asked) ? "Europa" : placeFor(asked)?.name) : null;
+  return known
+    ? pageMeta(store, { path: `/chip?destino=${encodeURIComponent(known)}`, title: `Chip de internet: ${known} (eSIM)`, description: `Planos de eSIM para ${known}: compare por dias e GB, receba o QR Code depois do pagamento e pouse conectado.` })
+    : pageMeta(store, { path: "/chip", title: "Chip internacional: eSIM com internet no exterior", description: "eSIM com internet no exterior: escolha o destino, receba o QR Code logo depois do pagamento e pouse conectado, sem trocar o chip do Brasil.", index: !asked });
+}
 
 /**
  * Menor preço de cada destino da vitrine, um por vez (sem rajada no fornecedor) e com teto de tempo: o que
@@ -121,6 +132,7 @@ export default async function ChipPage({ params, searchParams }: { params: Promi
 
   return (
     <main className="pb-6">
+      <JsonLd graph={[breadcrumbLd(store, [{ name: "Chip internacional", path: "/chip" }])]} />
       {!d.destino ? (
         <ChipHero base={base} title="Pousou, conectou." subtitle="Internet no celular desde o primeiro minuto da viagem. Compre agora, instale em casa e chegue com o mapa aberto.">
           {search}
@@ -175,7 +187,7 @@ export default async function ChipPage({ params, searchParams }: { params: Promi
         <section className="mt-24" aria-label="Como instalar">
           <InstallSteps />
         </section>
-        <GoodToKnow cancelHref={`${sb}/cancelamento`} />
+        <GoodToKnow faq={chipFaq({ base: sb, max: (await getSettings(db)).maxInstallments, pix: pixAvailable })} />
       </div>
     </main>
   );

@@ -56,11 +56,20 @@ const WATER: number[][] = [
   [14, 44.5, 18, 42, 19, 41, 18.5, 40.5, 14, 43],
 ];
 
+/** Caixa de cada contorno: descarta quase todos sem percorrer os pontos (a malha testa milhares). */
+const BOX = new Map<number[], [number, number, number, number]>();
+for (const p of [...LAND, ...WATER]) {
+  const [xs, ys] = [p.filter((_, i) => i % 2 === 0), p.filter((_, i) => i % 2 === 1)];
+  BOX.set(p, [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]);
+}
+
 const inside = (poly: number[], lon: number, lat: number) => {
+  const [x0, x1, y0, y1] = BOX.get(poly)!;
+  if (lon < x0 || lon > x1 || lat < y0 || lat > y1) return false;
   let hit = false;
   for (let i = 0, j = poly.length - 2; i < poly.length; j = i, i += 2) {
-    const [x1, y1, x2, y2] = [poly[i], poly[i + 1], poly[j], poly[j + 1]];
-    if (y1 > lat !== y2 > lat && lon < ((x2 - x1) * (lat - y1)) / (y2 - y1) + x1) hit = !hit;
+    const [ax, ay, bx, by] = [poly[i], poly[i + 1], poly[j], poly[j + 1]];
+    if (ay > lat !== by > lat && lon < ((bx - ax) * (lat - ay)) / (by - ay) + ax) hit = !hit;
   }
   return hit;
 };

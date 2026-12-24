@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Plane, SearchX } from "lucide-react";
 import { EmptyState } from "@/components/ui";
-import { photo, type PhotoKey } from "@/lib/images";
+import { fit, photo, type PhotoKey } from "@/lib/images";
 
 /** Fundo de papel quadriculado na cor da agência, como no topo da página inicial. */
 function Paper() {
@@ -67,7 +67,7 @@ export function ListingHeader({ title, subtitle, children, image, eyebrow, compa
             </div>
             <div className="absolute left-[6%] top-0 h-[86%] w-[80%] overflow-hidden rounded-[1.25rem] bg-surface ring-1 ring-black/5 shadow-[0_30px_60px_-35px_rgba(0,0,0,0.55)]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={photo(image, 800, 640)} alt="" className="h-full w-full object-cover" />
+              <img {...fit(photo(image, 800, 640), "(max-width: 1023px) 1px, 480px", 960)} alt="" className="h-full w-full object-cover" />
             </div>
             <span data-drop style={{ "--d": "380ms" } as React.CSSProperties} className="absolute -left-1 bottom-6 grid h-12 w-12 place-items-center rounded-xl bg-white text-ink ring-1 ring-ink/10 [--hs:var(--color-ink)] [--hx:5px] [--hy:5px] hard-shadow" aria-hidden>
               <Plane className="h-5 w-5" />

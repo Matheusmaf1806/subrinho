@@ -32,23 +32,23 @@ export function FactsBar({ items }: { items: { label: string; value: string }[] 
   if (!items.length) return null;
   const few = items.length <= 3;
   return (
-    <dl className={cn("overflow-hidden rounded-[1.75rem] bg-surface", few ? "flex flex-col sm:flex-row" : "grid grid-cols-2 sm:grid-cols-3")}>
+    <dl className={cn("overflow-hidden rounded-[1.75rem] bg-surface", few ? "flex flex-col sm:flex-row" : "grid grid-cols-1 min-[420px]:grid-cols-2 sm:grid-cols-3")}>
       {items.map((i, k) => {
         const Icon = ICONS.find(([re]) => re.test(i.label))?.[1] ?? Info;
         const [head, tail] = splitFact(i.value);
         const free = /^cancel/i.test(i.label) && /gr[áa]tis/i.test(head);
         return (
-          <div key={i.label} className={cn("flex min-w-0 gap-3.5 p-5", few && "sm:flex-1", few && i.value.length > 32 && "sm:flex-[1.7]", few && k > 0 && "border-line max-sm:border-t sm:border-l")}>
-            <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white", free ? "text-success" : "text-accent-ink")} aria-hidden>
-              <Icon className="h-5 w-5" />
-            </span>
-            <div className="min-w-0">
-              <dt className="text-[13px] text-muted">{i.label}</dt>
-              <dd className="mt-0.5 text-[15px] font-semibold leading-snug text-ink [overflow-wrap:anywhere]">
-                {head}
-                {tail && <span className="mt-0.5 block text-[13px] font-normal text-muted">{tail}</span>}
-              </dd>
-            </div>
+          <div key={i.label} className={cn("relative min-w-0 p-4 pl-[4.25rem] sm:p-5 sm:pl-[4.75rem]", few && "sm:flex-1", few && i.value.length > 32 && "sm:flex-[1.7]", few && k > 0 && "border-line max-sm:border-t sm:border-l")}>
+            <dt className="text-[13px] text-muted">
+              <span className={cn("absolute left-4 top-4 grid h-10 w-10 place-items-center rounded-xl bg-white sm:left-5 sm:top-5", free ? "text-success" : "text-accent-ink")} aria-hidden>
+                <Icon className="h-5 w-5" />
+              </span>
+              {i.label}
+            </dt>
+            <dd className="mt-0.5 break-words text-[15px] font-semibold leading-snug text-ink">
+              {head}
+              {tail && <span className="mt-0.5 block text-[13px] font-normal text-muted">{tail}</span>}
+            </dd>
           </div>
         );
       })}

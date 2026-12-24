@@ -20,11 +20,31 @@ import { storeInsight } from "../_lib/insight";
 import { LodgingSearch } from "../_components/search-forms";
 import { lodgingQuery, parseSearch, supplierParams } from "../_components/search-params";
 import { ListingHeader, NoResults } from "../_components/listing";
+import { photo } from "@/lib/images";
+import { getSettings } from "@/server/settings";
+import { Faq } from "../_components/faq";
+import { JsonLd } from "../_components/json-ld";
+import { lodgingFaq } from "../_lib/faqs";
+import { breadcrumbLd, listLd, pageMeta } from "../_lib/seo";
 import { MobileSearchToggle } from "../_components/search-toggle";
 
 const shortDate = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", timeZone: "UTC" }).replace(".", "");
 
-export const metadata = { title: "Hospedagem" };
+/** Destino do buscador: só os que conhecemos (o resto continua funcionando, sem página própria). */
+const known = (raw: Record<string, string>) => {
+  const p = raw.dest || raw.destino ? placeOf(raw.dest ?? "", raw.destino ?? "") : null;
+  return p ? (HOTEL_PLACES.find((x) => x.id === p.id) ?? null) : null;
+};
+const placePath = (p: { id: string; name: string }) => `/hospedagem?${new URLSearchParams({ destino: p.name, dest: `p:${p.id}` })}`;
+
+export async function generateMetadata({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string>> }) {
+  const store = await getStore((await params).slug);
+  const raw = await searchParams;
+  const p = known(raw);
+  return p
+    ? pageMeta(store, { path: placePath(p), title: `Hotéis em ${p.name}`, description: `Hotéis em ${p.name}, ${p.country}, com preço em reais por noite e total: mapa, filtros, distância dos pontos turísticos e pagamento parcelado.`, image: photo(p.image, 1200, 630) })
+    : pageMeta(store, { path: "/hospedagem", title: "Hotéis no mundo todo", description: "Hotéis no mundo todo com preço em reais: compare por noite e pelo total, veja no mapa, filtre por estrelas, café da manhã e cancelamento, e parcele.", image: photo("palmPool", 1200, 630), index: !(raw.dest || raw.destino) });
+}
 // Busca em vários fornecedores em paralelo (a GGT pode levar até ~15 s em destinos grandes).
 export const maxDuration = 60;
 
@@ -84,6 +104,7 @@ export default async function LodgingPage({ params, searchParams }: { params: Pr
 
   return (
     <main>
+      <JsonLd graph={[breadcrumbLd(store, [{ name: "Hospedagem", path: "/hospedagem" }, ...(known(raw) ? [{ name: known(raw)!.name, path: placePath(known(raw)!) }] : [])]), ...(results.length ? [listLd(store, "Hotéis", "hospedagem", results.slice(0, 24))] : [])]} />
       {searched ? (
         <ListingHeader eyebrow="Hospedagem" compact title={d.destino ? `Hotéis em ${d.destino.split(",")[0]}` : "Hotéis"}>
           <MobileSearchToggle summary={d.destino || "Hotéis"} detail={`${shortDate(d.checkin)} – ${shortDate(d.checkout)} · ${note}`}>
@@ -113,6 +134,7 @@ export default async function LodgingPage({ params, searchParams }: { params: Pr
           </>
         )}
       </div>
+      <Faq title="Reserve sabendo de tudo." mark="de tudo." sub="As respostas que evitam surpresa na recepção." items={lodgingFaq({ base: sb, max: (await getSettings(db)).maxInstallments, pix: pixOn() })} className="mt-20" />
     </main>
   );
 }

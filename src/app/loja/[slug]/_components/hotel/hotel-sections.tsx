@@ -32,6 +32,7 @@ import { brl, date } from "@/lib/format";
 import type { InstallmentPlan } from "@/server/pricing/engine";
 import type { Decimal } from "@/server/pricing/money";
 import { cn } from "@/components/ui";
+import { LANG_NAME, LANG_TAG, textLang } from "@/lib/text-lang";
 import { CommissionBox, type Commission } from "../reveal";
 import { amenityIcon, topAmenities } from "./amenity-icon";
 
@@ -80,7 +81,10 @@ function Collapsible({ items, max, render, className }: { items: string[]; max: 
 
 // ───────────────────────── Visão geral ─────────────────────────
 
-export function HotelOverview({ h, allAmenities }: { h: HotelContent; allAmenities: string[] }) {
+export function HotelOverview({ h, allAmenities, summary }: { h: HotelContent; allAmenities: string[]; summary?: string }) {
+  // texto do hotel em outro idioma: resumo em português primeiro e o trecho marcado com o idioma dele
+  const lang = textLang(h.about.map((a) => a.text).join(" "));
+  const tag = lang === "pt" ? undefined : LANG_TAG[lang];
   const titled = h.about.filter((a) => a.title);
   const lead = titled.length ? titled.filter((a) => /localiza|quartos/i.test(a.title!)) : h.about.slice(0, 2);
   const rest = h.about.filter((a) => !lead.includes(a));
@@ -93,10 +97,16 @@ export function HotelOverview({ h, allAmenities }: { h: HotelContent; allAmeniti
   return (
     <div className="min-w-0 space-y-8">
       <div className="space-y-5">
+        {tag && (
+          <>
+            {summary && <p className="text-[19px] leading-relaxed text-ink">{summary}</p>}
+            {h.about.length > 0 && <p className="pt-2 text-[14px] font-semibold text-muted">Descrição do hotel, em {LANG_NAME[lang]}</p>}
+          </>
+        )}
         {lead.map((a, i) => (
           <div key={i}>
             {a.title && <p className="mb-1.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{a.title}</p>}
-            <p className="text-[16px] leading-relaxed text-ink/85">{a.text}</p>
+            <p lang={tag} className="text-[16px] leading-relaxed text-ink/85">{a.text}</p>
           </div>
         ))}
         {rest.length > 0 && (
@@ -109,7 +119,7 @@ export function HotelOverview({ h, allAmenities }: { h: HotelContent; allAmeniti
               {rest.map((a, i) => (
                 <div key={i}>
                   {a.title && <p className="mb-1 text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{a.title}</p>}
-                  <p className="text-[15px] leading-relaxed text-ink/80">{a.text}</p>
+                  <p lang={tag} className="text-[15px] leading-relaxed text-ink/80">{a.text}</p>
                 </div>
               ))}
             </div>
@@ -127,8 +137,8 @@ export function HotelOverview({ h, allAmenities }: { h: HotelContent; allAmeniti
       )}
       {top.length > 0 && (
         <div>
-          <p className="mb-3 text-[16px] font-semibold text-ink">Destaques do hotel</p>
-          <ul className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
+          <h3 className="mb-3 text-[16px] font-semibold text-ink">Destaques do hotel</h3>
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-3 sm:gap-x-6">
             {top.map(({ text, Icon }) => (
               <li key={text} className="flex items-center gap-3 text-[14px] leading-snug text-ink">
                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-accent-ink">

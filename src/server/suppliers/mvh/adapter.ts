@@ -63,6 +63,7 @@ import {
   propertyTypeLabel,
   rankAmenities,
 } from "../houses/common";
+import { houseTitlePt } from "@/lib/house-title";
 import { MvhApiError, MvhClient, mvhConfig, type MvhConfig, type Transport } from "./client";
 
 export const MVH_CODE = "MASTER_VACATION_HOME";
@@ -483,7 +484,7 @@ export function createMvhAdapter(cfg: MvhConfig, opts: MvhOptions = {}) {
   }
 
   // ── Conteúdo ──
-  const titleOf = (u: MvhUnit) => (u.headline || u.name || "").trim() || "Casa de temporada";
+  const titleOf = (u: MvhUnit) => houseTitlePt((u.headline || u.name || "").trim() || "Casa de temporada", propertyTypeLabel(u.property_type));
   const maxGuestsOf = (u: MvhUnit) => int(u.sleeps);
   const pool = (u: MvhUnit) => truthy(u.private_pool);
   const subtitleOf = (u: MvhUnit) => {

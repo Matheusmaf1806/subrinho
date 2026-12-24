@@ -35,6 +35,8 @@ import {
 } from "../types";
 import { cached, cachedStale, cacheSet } from "../hotels/cache";
 import { asCurrency, ascii, brDate, money2, normalizeText, splitName, stableId, titleCase } from "../hotels/common";
+import { cityPt, countryPt } from "@/lib/place-names";
+import { notOperating, ticketTitlePt } from "./titles";
 import { TueApiError, TueClient, tueConfig, type TueConfig, type Transport } from "./client";
 
 export const TUE_CODE = "TU_EXPERIENZA";
@@ -363,7 +365,7 @@ export function createTueAdapter(cfg: TueConfig, opts: { transport?: Transport }
       }
       for (const p of out) {
         const c = venue(p)?.location_address?.city;
-        if (c) knownCities.add(titleCase(c));
+        if (c) knownCities.add(cityPt(titleCase(c)));
       }
       return out;
     });
@@ -414,13 +416,14 @@ export function createTueAdapter(cfg: TueConfig, opts: { transport?: Transport }
     if (!c) throw new SupplierIntegrationError(`Tue: moeda não suportada (${p.product_payment_detail?.product_payment_currency?.currency_code})`);
     return c;
   };
-  const titleOf = (p: TueProduct) => (p.product_content?.product_title ?? "").trim() || "Ingresso";
+  const rawTitle = (p: TueProduct) => (p.product_content?.product_title ?? "").trim();
+  const titleOf = (p: TueProduct) => ticketTitlePt(rawTitle(p)) || "Ingresso";
   const placeOf = (p: TueProduct, dest: Map<string, Destination>) => {
     const v = venue(p);
     const d = (p.product_destinations ?? []).map((id) => dest.get(id)).find(Boolean);
     const city = v?.location_address?.city || d?.destination_city || d?.destination_name || "";
     const country = v?.location_address?.country || d?.destination_country || "";
-    return { city: city ? titleCase(city) : "", country, venue: v?.location_name ?? null };
+    return { city: city ? cityPt(titleCase(city)) : "", country: countryPt(country), venue: v?.location_name ?? null, raw: `${city} ${country}` };
   };
   const imagesOf = (p: TueProduct) => {
     const imgs = (p.product_content?.product_images ?? []).filter((i) => /^https?:\/\//.test(i.image_url ?? ""));
@@ -530,9 +533,10 @@ export function createTueAdapter(cfg: TueConfig, opts: { transport?: Transport }
       const date = params.date && /^\d{4}-\d{2}-\d{2}$/.test(params.date) ? params.date : defaultDate();
       const [list, dest] = await Promise.all([catalog(), destinations()]);
       return list
+        .filter((p) => !notOperating(rawTitle(p)))
         .filter((p) => {
           const place = placeOf(p, dest);
-          const hay = [titleOf(p), place.city, place.country, place.venue, ...(p.product_destinations ?? []).map((id) => dest.get(id)?.destination_name ?? "")].join(" ");
+          const hay = [titleOf(p), rawTitle(p), place.raw, place.city, place.country, place.venue, ...(p.product_destinations ?? []).map((id) => dest.get(id)?.destination_name ?? "")].join(" ");
           return matchesTicketDestination(params.destination, hay);
         })
         .map((p) => summaryOf(p, dest, date))
@@ -817,7 +821,7 @@ export function createTueAdapter(cfg: TueConfig, opts: { transport?: Transport }
 
 /** O que dá para vender pela loja (produto simples, ativo, sem opções/ponto de encontro obrigatórios). */
 function sellable(p: TueProduct): boolean {
-  if (!p?.product_id) return false;
+  if (!p?.product_id || notOperating(p.product_content?.product_title)) return false;
   if (p.product_class && p.product_class !== "STANDARD") return false;
   if (p.product_catalogue_status && p.product_catalogue_status !== "ACTIVE") return false;
   if ((p.product_options ?? []).some((o) => o.option_mandatory)) return false;

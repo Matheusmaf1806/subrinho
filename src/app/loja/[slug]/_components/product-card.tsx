@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { MapPin, Star } from "lucide-react";
 import type { PricedSummary } from "@/server/catalog";
+import { cn } from "@/components/ui";
 import { brl } from "@/lib/format";
 import { productRef } from "@/server/suppliers/refs";
 import { Cover } from "./cover";
@@ -16,20 +17,24 @@ function bathroomsLabel(n: number) {
 
 /**
  * Card da vitrine. Com `quick`, mostra "Adicionar" (pergunta datas/pessoas e adiciona sem sair da
- * página) e "Mais detalhes"; sem ele, o card inteiro leva ao produto.
+ * página) e "Mais detalhes"; sem ele, o card inteiro leva ao produto. `compact`: no celular, foto ao lado
+ * do texto (três por tela em vez de uma). `eager`: está na primeira tela, a foto carrega antes.
  */
-export function ProductCard({ p, href, note, nights, quick }: { p: PricedSummary; href: string; note?: string; nights?: number; quick?: QuickCtx }) {
+export function ProductCard({ p, href, note, nights, quick, compact = false, eager = false }: { p: PricedSummary; href: string; note?: string; nights?: number; quick?: QuickCtx; compact?: boolean; eager?: boolean }) {
   const quickable = !!quick && (p.category === "TICKETS" || p.category === "LODGING" || p.category === "HOUSES");
   const perNight = nights && nights > 1 ? Number(shown(p.price).div(nights).toFixed(0)) : null;
   const stars = p.stars ? `${"★".repeat(Math.floor(p.stars))}${p.stars % 1 ? "½" : ""}` : null;
   return (
-    <div className="group relative flex h-full flex-col transition duration-300 ease-out hover:-translate-y-1.5">
+    <div className={cn("group relative flex h-full flex-col transition duration-300 ease-out hover:-translate-y-1.5", compact && "max-sm:flex-row max-sm:gap-4 max-sm:border-b max-sm:border-line max-sm:pb-6")}>
       <Cover
         title={p.title}
         location={p.destination}
         category={p.category}
         imageUrl={p.imageUrl}
-        className="aspect-[4/3] shadow-[0_20px_40px_-32px_rgba(0,0,0,0.55)] transition-shadow duration-300 group-hover:shadow-[0_34px_60px_-30px_rgba(0,0,0,0.55)]"
+        eager={eager}
+        sizes={compact ? "(max-width: 639px) 128px, (max-width: 1023px) 50vw, (max-width: 1279px) 33vw, 340px" : undefined}
+        badgeClass={compact ? "max-sm:hidden" : undefined}
+        className={cn("aspect-[4/3] shadow-[0_20px_40px_-32px_rgba(0,0,0,0.55)] transition-shadow duration-300 group-hover:shadow-[0_34px_60px_-30px_rgba(0,0,0,0.55)]", compact && "max-sm:aspect-auto max-sm:min-h-36 max-sm:w-32 max-sm:shrink-0 max-sm:self-stretch max-sm:!rounded-2xl")}
         overlay={
           p.rating ? (
             <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-ink/80 px-2.5 py-1.5 text-xs font-semibold text-white backdrop-blur">
@@ -38,17 +43,17 @@ export function ProductCard({ p, href, note, nights, quick }: { p: PricedSummary
           ) : null
         }
       />
-      <div className="flex flex-1 flex-col px-1 pt-4">
-        <h3 className="text-[17px] font-semibold leading-snug tracking-[-0.02em] text-ink">
+      <div className={cn("flex min-w-0 flex-1 flex-col px-1 pt-4", compact && "max-sm:px-0 max-sm:pt-0")}>
+        <h3 className={cn("text-[17px] font-semibold leading-snug tracking-[-0.02em] text-ink", compact && "max-sm:line-clamp-3 max-sm:text-[16px]")}>
           {/* o link cobre o card inteiro; os botões ficam por cima */}
-          <Link href={href} className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">
+          <Link href={href} className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-3xl focus-visible:after:ring-2 focus-visible:after:ring-ink focus-visible:after:ring-offset-4">
             {p.title}
           </Link>
         </h3>
         {(stars || p.perks) && (
           <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] font-semibold">
             {stars && (
-              <span className="text-amber-500" aria-label={`${p.stars} estrelas`}>
+              <span role="img" className="text-amber-700" aria-label={`${p.stars} estrelas`}>
                 {stars}
               </span>
             )}
@@ -62,7 +67,7 @@ export function ProductCard({ p, href, note, nights, quick }: { p: PricedSummary
           </p>
         )}
         {p.house && p.tags.length > 0 && (
-          <p className="mt-1.5 flex flex-wrap gap-1 text-[12px] font-semibold">
+          <p className={cn("mt-1.5 flex flex-wrap gap-1 text-[12px] font-semibold", compact && "max-sm:hidden")}>
             {p.tags.slice(0, 3).map((t) => (
               <span key={t} className="rounded-full bg-surface px-2 py-0.5 text-ink/80">
                 {t}
@@ -96,9 +101,9 @@ export function ProductCard({ p, href, note, nights, quick }: { p: PricedSummary
         </div>
         {quickable && (
           // mt-auto: botões sempre no rodapé do card, alinhados entre cards com títulos de tamanhos diferentes
-          <div className="relative z-10 mt-auto grid grid-cols-2 gap-2 pt-4">
+          <div className={cn("relative z-10 mt-auto grid grid-cols-2 gap-2 pt-4", compact && "max-sm:grid-cols-1 max-sm:pt-3")}>
             <QuickAdd ctx={quick!} productRef={productRef(p.supplierCode, p.productId)} category={p.category as "TICKETS" | "LODGING" | "HOUSES"} title={p.title} destination={p.destination} href={href} />
-            <Link href={href} className="inline-flex h-10 items-center justify-center rounded-full bg-surface px-4 text-[13px] font-semibold text-ink transition hover:bg-surface-2">
+            <Link href={href} aria-label={`Mais detalhes: ${p.title}`} className={cn("inline-flex h-10 items-center justify-center rounded-full bg-surface px-4 text-[13px] font-semibold text-ink transition hover:bg-surface-2", compact && "max-sm:hidden")}>
               Mais detalhes
             </Link>
           </div>

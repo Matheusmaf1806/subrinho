@@ -5,6 +5,7 @@
  * página. Abre sozinho quando um item é adicionado (openCartDrawer). Os dados vêm do servidor na hora
  * de abrir — mesmos preços da página do carrinho.
  */
+import { atWidth } from "@/lib/images";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
@@ -170,7 +171,7 @@ export function CartDrawer({
           </header>
 
           {added && cart && items.length > 0 && (
-            <p className="flex shrink-0 items-center gap-2 bg-success/10 px-5 py-2 text-[13px] font-semibold text-success" role="status">
+            <p className="flex shrink-0 items-center gap-2 bg-emerald-50 px-5 py-2 text-[13px] font-semibold text-emerald-800" role="status">
               <CircleCheck className="h-4 w-4 shrink-0" aria-hidden /> Adicionado, com o preço confirmado.
             </p>
           )}
@@ -215,7 +216,7 @@ export function CartDrawer({
                   <li key={i.id} className={cn("flex gap-3 py-3 transition-opacity", removing === i.id && "opacity-40")}>
                     <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-surface">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      {i.imageUrl && <img src={i.imageUrl} alt="" className="h-full w-full object-cover" loading="lazy" />}
+                      {i.imageUrl && <img src={atWidth(i.imageUrl, 320)} alt="" className="h-full w-full object-cover" loading="lazy" />}
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start gap-2">

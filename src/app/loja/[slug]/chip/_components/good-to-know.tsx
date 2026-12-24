@@ -1,27 +1,8 @@
 /** Dúvidas que travam a compra do chip: o número do Brasil, se o celular aceita e as perguntas comuns. */
-import Link from "next/link";
-import { ChevronDown, MessageCircle, Phone as PhoneIcon, Smartphone } from "lucide-react";
+import { Faq, type FaqItem } from "../../_components/faq";
+import { MessageCircle, Phone as PhoneIcon, Smartphone } from "lucide-react";
 
-const FAQ = (cancelHref: string) => [
-  { q: "Quando os dias começam a contar?", a: "Na primeira conexão no destino, e não na compra. Pode instalar dias antes, em casa, sem gastar nada do plano." },
-  { q: "Posso usar em mais de um celular?", a: "Cada eSIM funciona em um aparelho. Para a família, aumente a quantidade de chips. Nos planos que compartilham internet, dá para ligar o roteador do celular e conectar os outros." },
-  { q: "E se a internet acabar no meio da viagem?", a: "Compre outro plano aqui e instale por Wi-Fi. O QR Code novo chega logo depois do pagamento." },
-  { q: "Vou passar por vários países. Preciso de um chip para cada um?", a: "Não. Busque a região, como Europa, e escolha um plano que cubra todos. A lista de países aparece em cada plano." },
-  {
-    q: "Posso cancelar?",
-    a: (
-      <>
-        Depende da regra de cada plano. Veja a página de{" "}
-        <Link href={cancelHref} className="font-semibold text-ink underline underline-offset-4">
-          cancelamento e reembolso
-        </Link>{" "}
-        antes de comprar.
-      </>
-    ),
-  },
-];
-
-export function GoodToKnow({ cancelHref }: { cancelHref: string }) {
+export function GoodToKnow({ faq }: { faq: FaqItem[] }) {
   return (
     <>
       <section className="mt-24 grid gap-4 lg:grid-cols-[1.25fr_1fr]" aria-label="Antes de comprar">
@@ -39,7 +20,7 @@ export function GoodToKnow({ cancelHref }: { cancelHref: string }) {
               <dt className="flex items-center gap-2.5 text-[15px] font-semibold">
                 <MessageCircle className="h-4 w-4" aria-hidden /> eSIM da viagem
               </dt>
-              <dd className="mt-2 text-[15px] leading-relaxed opacity-90">Mapas, fotos e WhatsApp com o número de sempre, na rede de lá.</dd>
+              <dd className="mt-2 text-[15px] leading-relaxed">Mapas, fotos e WhatsApp com o número de sempre, na rede de lá.</dd>
             </div>
           </dl>
         </div>
@@ -55,20 +36,7 @@ export function GoodToKnow({ cancelHref }: { cancelHref: string }) {
         </div>
       </section>
 
-      <section className="mt-24 grid gap-8 lg:grid-cols-[1fr_1.6fr] lg:gap-16">
-        <h2 className="text-[clamp(2rem,4vw,3.25rem)] font-semibold leading-[1.02] tracking-[-0.045em] text-ink">Perguntas de quem vai viajar</h2>
-        <div className="divide-y divide-line border-y border-line">
-          {FAQ(cancelHref).map((f) => (
-            <details key={f.q} className="group">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-5 py-5 text-[18px] font-semibold tracking-[-0.02em] text-ink">
-                {f.q}
-                <ChevronDown className="h-5 w-5 shrink-0 text-muted transition group-open:rotate-180" aria-hidden />
-              </summary>
-              <p className="max-w-2xl pb-6 text-[16px] leading-relaxed text-ink/75">{f.a}</p>
-            </details>
-          ))}
-        </div>
-      </section>
+      <Faq title="Perguntas de quem vai viajar" mark="vai viajar" items={faq} className="mt-24 !px-0" />
     </>
   );
 }

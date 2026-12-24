@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense, type CSSProperties } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { cn } from "@/components/ui";
-import { photo } from "@/lib/images";
+import { fit, photo } from "@/lib/images";
 import { MORE, placeFor, POPULAR } from "../_lib/places";
 
 async function From({ price }: { price: Promise<string | null> }) {
@@ -20,7 +20,7 @@ export function DestinationTiles({ hrefOf, prices }: { hrefOf: (name: string) =>
           <li key={t.name} data-reveal style={{ "--i": i % 4 } as CSSProperties} className={cn(t.big && "col-span-2")}>
             <Link href={hrefOf(t.name)} className="group relative isolate flex h-full flex-col justify-end overflow-hidden rounded-[1.75rem] bg-ink p-4 text-white sm:p-6">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={photo(t.big ? "vernazza" : (placeFor(t.name)?.image ?? "planeWing"), t.big ? 1200 : 700)} alt="" loading="lazy" className="absolute inset-0 -z-10 h-full w-full object-cover transition duration-[1.4s] ease-out group-hover:scale-[1.07]" />
+              <img {...fit(photo(t.big ? "vernazza" : (placeFor(t.name)?.image ?? "planeWing"), t.big ? 1200 : 700), t.big ? "(max-width: 1023px) 100vw, 700px" : "(max-width: 1023px) 50vw, 345px", 1280)} alt="" loading="lazy" className="absolute inset-0 -z-10 h-full w-full object-cover transition duration-[1.4s] ease-out group-hover:scale-[1.07]" />
               <span aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgba(0,0,0,.8),rgba(0,0,0,.35)_40%,rgba(0,0,0,.05)_75%)]" />
               <ArrowUpRight aria-hidden className="absolute right-4 top-4 h-6 w-6 opacity-80 transition duration-300 group-hover:-translate-y-1 group-hover:translate-x-1 sm:right-6 sm:top-6" />
               {t.big && <span className="mb-1 text-[15px] font-semibold text-white/85">Europa</span>}

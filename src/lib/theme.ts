@@ -34,7 +34,7 @@ export function resolveTheme(t: ThemeInput) {
   return {
     brand,
     brandFg: readableOn(brand), // texto sobre a cor principal
-    brandInk: textSafe(brand, WHITE, 4.5), // cor principal usada como texto sobre branco
+    brandInk: textSafe(brand, mix(WHITE, brand, 0.08), 4.6), // cor principal como texto: legível no branco e no fundo claro da marca (brand-50)
     ink,
     ink2: mix(ink, WHITE, 0.12),
     font,

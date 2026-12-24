@@ -265,7 +265,7 @@ describe("Tu Experienza — fluxo do adaptador", () => {
     const a = createTueAdapter(cfg, { transport: f.transport });
     const list = await a.search({ destination: "Roma", date: DAY, pax: { adults: 1, children: 0 } });
     expect(list.map((x) => x.productId)).toEqual(["P-COL"]); // COMBI e ponto de encontro obrigatório ficam de fora; Paris não é Roma
-    expect(list[0]).toMatchObject({ title: "Coliseu: entrada com horário marcado", destination: "Rome", currency: "EUR", imageUrl: "https://img.test/m.jpg", lines: [{ type: "ADULT", unitCost: "16.40", quantity: 1 }] });
+    expect(list[0]).toMatchObject({ title: "Coliseu: entrada com horário marcado", destination: "Roma", currency: "EUR", imageUrl: "https://img.test/m.jpg", lines: [{ type: "ADULT", unitCost: "16.40", quantity: 1 }] });
     expect(f.calls.filter((c) => c.path.startsWith("/products?")).map((c) => new URL(`https://x${c.path}`).searchParams.get("page"))).toEqual(["1", "2"]);
     await a.search({ destination: "Paris", date: DAY, pax: { adults: 1, children: 0 } });
     expect(f.calls.filter((c) => c.path.startsWith("/products?")).length).toBe(2); // catálogo em cache

@@ -17,9 +17,9 @@ export function CustomerAuth({ login, register, agency, next, initial = "login",
   ];
   return (
     <div>
-      <div className="no-scrollbar mb-6 flex gap-1 overflow-x-auto rounded-full bg-surface p-1">
+      <div role="group" aria-label="Como entrar" className="no-scrollbar mb-6 flex gap-1 overflow-x-auto rounded-full bg-surface p-1">
         {tabs.map((t) => (
-          <button key={t.k} type="button" onClick={() => setTab(t.k)} className={cn("h-10 flex-1 whitespace-nowrap rounded-full px-4 text-[14px] font-semibold transition max-sm:px-2.5 max-sm:text-[13px]", tab === t.k ? "bg-ink text-white" : "text-muted hover:text-ink")}>
+          <button key={t.k} type="button" aria-pressed={tab === t.k} onClick={() => setTab(t.k)} className={cn("h-10 flex-1 whitespace-nowrap rounded-full px-4 text-[14px] font-semibold transition max-sm:px-2.5 max-sm:text-[13px]", tab === t.k ? "bg-ink text-white" : "text-muted hover:text-ink")}>
             {t.l}
           </button>
         ))}
@@ -40,7 +40,7 @@ export function CustomerAuth({ login, register, agency, next, initial = "login",
           </SubmitButton>
           {forgotHref && (
             <p className="text-center text-[13px]">
-              <a href={forgotHref} className="font-medium text-muted underline-offset-4 hover:text-ink hover:underline">
+              <a href={forgotHref} className="inline-flex min-h-9 items-center font-medium text-muted underline-offset-4 hover:text-ink hover:underline">
                 Esqueci minha senha
               </a>
             </p>

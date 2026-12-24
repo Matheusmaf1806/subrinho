@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, Images, X } from "lucide-react";
 import { cn } from "@/components/ui";
+import { atWidth, fit } from "@/lib/images";
 
 type Photo = { url: string; tag: string | null };
 
@@ -77,6 +78,28 @@ export function HotelGallery({ photos: all, title }: { photos: Photo[]; title: s
   // deslizar no celular
   const touch = useRef<number | null>(null);
 
+  // janela: o foco entra no "Fechar", fica preso nela e volta para a foto clicada
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const back = document.activeElement as HTMLElement | null;
+    box.current?.querySelector<HTMLElement>("[data-close]")?.focus();
+    return () => back?.focus?.();
+  }, [open]);
+  const trap = (e: React.KeyboardEvent) => {
+    if (e.key !== "Tab") return;
+    const all = [...(box.current?.querySelectorAll<HTMLElement>("button") ?? [])];
+    const [first, last] = [all[0], all[all.length - 1]];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last?.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first?.focus();
+    }
+  };
+  const label = (p: Photo, i: number) => `Abrir foto ${i + 1} de ${photos.length}${p.tag ? `: ${p.tag}` : ""}`;
+
   if (!photos.length) return null;
   const tiles = photos.slice(0, 5);
   const layout =
@@ -96,9 +119,9 @@ export function HotelGallery({ photos: all, title }: { photos: Photo[]; title: s
       <div className="relative -mx-4 sm:hidden">
         <div className="no-scrollbar flex snap-x snap-mandatory gap-2 overflow-x-auto px-4">
           {photos.slice(0, 10).map((p, i) => (
-            <button key={p.url} type="button" onClick={() => show(i)} className="relative h-64 w-[86%] shrink-0 snap-center overflow-hidden rounded-[1.5rem] bg-surface">
+            <button key={p.url} type="button" onClick={() => show(i)} aria-label={label(p, i)} className="relative h-64 w-[86%] shrink-0 snap-center overflow-hidden rounded-[1.5rem] bg-surface">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={p.url} alt={i === 0 ? title : ""} className="h-full w-full object-cover" loading={i === 0 ? "eager" : "lazy"} />
+              <img {...fit(p.url, "86vw", 960)} alt={i === 0 ? title : ""} className="h-full w-full object-cover" loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : undefined} />
             </button>
           ))}
         </div>
@@ -114,12 +137,13 @@ export function HotelGallery({ photos: all, title }: { photos: Photo[]; title: s
             key={p.url}
             type="button"
             onClick={() => show(i)}
+            aria-label={label(p, i)}
             data-enter
             style={{ "--d": `${60 + i * 70}ms` } as React.CSSProperties}
             className={cn("group relative overflow-hidden bg-surface", layout[i])}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={p.url} alt={i === 0 ? title : ""} className="h-full w-full object-cover transition duration-700 ease-out group-hover:scale-[1.04]" loading={i === 0 ? "eager" : "lazy"} />
+            <img {...fit(p.url, i === 0 ? "(max-width: 639px) 1px, 50vw" : "(max-width: 639px) 1px, 25vw", i === 0 ? 1600 : 960)} alt={i === 0 ? title : ""} className="h-full w-full object-cover transition duration-700 ease-out group-hover:scale-[1.04]" loading={i === 0 ? "eager" : "lazy"} />
             <span className="absolute inset-0 bg-black/0 transition group-hover:bg-black/10" aria-hidden />
           </button>
         ))}
@@ -133,16 +157,16 @@ export function HotelGallery({ photos: all, title }: { photos: Photo[]; title: s
       {open &&
         current &&
         createPortal(
-          <div role="dialog" aria-modal="true" aria-label={`Fotos de ${title}`} className="fixed inset-0 z-[90] flex flex-col bg-[#0b0b0d] text-white">
+          <div ref={box} onKeyDown={trap} role="dialog" aria-modal="true" aria-label={`Fotos de ${title}`} className="fixed inset-0 z-[90] flex flex-col bg-[#0b0b0d] text-white">
             <div className="flex items-center justify-between gap-4 px-4 pb-3 pt-4 sm:px-8">
               <div className="min-w-0">
                 <p className="truncate text-[15px] font-semibold">{title}</p>
-                <p className="text-[13px] text-white/55 tabular">
+                <p className="text-[13px] text-white/75 tabular" aria-live="polite">
                   {Math.min(index, list.length - 1) + 1} de {list.length}
                   {current.tag ? ` · ${current.tag}` : ""}
                 </p>
               </div>
-              <button type="button" onClick={() => setOpen(false)} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/10 transition hover:bg-white/20" aria-label="Fechar fotos">
+              <button type="button" data-close onClick={() => setOpen(false)} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/10 transition hover:bg-white/20" aria-label="Fechar fotos">
                 <X className="h-5 w-5" />
               </button>
             </div>
@@ -156,9 +180,10 @@ export function HotelGallery({ photos: all, title }: { photos: Photo[]; title: s
                       setTag(t);
                       setIndex(0);
                     }}
+                    aria-pressed={tag === t}
                     className={cn("shrink-0 rounded-full px-4 py-2 text-[13px] font-semibold transition", tag === t ? "bg-white text-ink" : "bg-white/10 text-white/80 hover:bg-white/20")}
                   >
-                    {t ?? "Todas"} <span className="opacity-60">{n}</span>
+                    {t ?? "Todas"} <span className="opacity-75">{n}</span>
                   </button>
                 ))}
               </div>
@@ -174,7 +199,7 @@ export function HotelGallery({ photos: all, title }: { photos: Photo[]; title: s
               }}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img key={current.url} src={current.url} alt="" className="max-h-full max-w-full rounded-xl object-contain" />
+              <img key={current.url} {...fit(current.url, "100vw", 1600)} alt={`Foto ${Math.min(index, list.length - 1) + 1} de ${list.length}: ${current.tag ?? title}`} className="max-h-full max-w-full rounded-xl object-contain" />
               {list.length > 1 && (
                 <>
                   <button type="button" onClick={() => step(-1)} className="absolute left-2 top-1/2 grid h-12 w-12 -translate-y-1/2 place-items-center rounded-full bg-white/10 transition hover:bg-white/25 sm:left-6" aria-label="Foto anterior">
@@ -188,9 +213,9 @@ export function HotelGallery({ photos: all, title }: { photos: Photo[]; title: s
             </div>
             <div ref={thumbs} className="no-scrollbar flex gap-2 overflow-x-auto px-4 py-4 sm:px-8">
               {list.map((p, i) => (
-                <button key={p.url} data-i={i} type="button" onClick={() => setIndex(i)} className={cn("h-16 w-24 shrink-0 overflow-hidden rounded-lg transition", i === index ? "ring-2 ring-white" : "opacity-50 hover:opacity-90")}>
+                <button key={p.url} data-i={i} type="button" onClick={() => setIndex(i)} aria-label={`Ver foto ${i + 1}`} aria-current={i === index ? "true" : undefined} className={cn("h-16 w-24 shrink-0 overflow-hidden rounded-lg transition", i === index ? "ring-2 ring-white" : "opacity-50 hover:opacity-90")}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={p.url} alt="" className="h-full w-full object-cover" loading="lazy" />
+                  <img src={atWidth(p.url, 160)} alt="" className="h-full w-full object-cover" loading="lazy" />
                 </button>
               ))}
             </div>

@@ -1,9 +1,10 @@
+import { fit } from "@/lib/images";
 import { redirect } from "next/navigation";
 import { getStore, safeNext, storeBase, storeBrand, viewerFor } from "../_lib/store";
 import { CustomerAuth } from "../_components/auth-forms";
 import { agencyLoginAction, customerLoginAction, customerRegisterAction } from "../actions";
 
-export const metadata = { title: "Entrar" };
+export const metadata = { title: "Entrar", robots: { index: false, follow: false } };
 
 export default async function LoginPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ next?: string; modo?: string }> }) {
   const { slug } = await params;
@@ -32,7 +33,7 @@ export default async function LoginPage({ params, searchParams }: { params: Prom
       </div>
       <div className="relative hidden min-h-[720px] overflow-hidden rounded-[2.5rem] bg-accent lg:block">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={brand.heroImage} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        <img {...fit(brand.heroImage, "(max-width: 1023px) 1px, 700px")} alt="" className="absolute inset-0 h-full w-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 p-12 text-white">
           <p className="display text-[clamp(3rem,5vw,5rem)]">

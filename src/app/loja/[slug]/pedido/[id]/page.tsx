@@ -25,7 +25,7 @@ import { PaypalButtons } from "../../_components/paypal-buttons";
 import { RubberStamp } from "../../_components/journal";
 import { simulatePixPaymentAction } from "../../actions";
 
-export const metadata = { title: "Pedido" };
+export const metadata = { title: "Pedido", robots: { index: false, follow: false } };
 
 export default async function OrderPage({ params, searchParams }: { params: Promise<{ slug: string; id: string }>; searchParams: Promise<{ k?: string }> }) {
   const { slug, id } = await params;

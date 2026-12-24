@@ -253,13 +253,13 @@ function specialNote(s: string | null): string | null {
 
 const HEADINGS: [RegExp, string][] = [
   [/^property location\b:?/i, "Localização:"],
-  [/^rooms\b:?/i, "Quartos:"],
-  [/^dining\b:?/i, "Restaurantes:"],
+  [/^rooms(?:\s*(?:&|and)\s*accommodations?)?\b:?/i, "Quartos:"],
+  [/^dining(?:\s*(?:&|and)\s*(?:drinks?|entertainment|restaurants?))?\b:?/i, "Restaurantes:"],
   [/^business,? other amenities\b:?/i, "Outras comodidades:"],
   [/^business amenities\b:?/i, "Comodidades para negócios:"],
   [/^amenities\b:?/i, "Comodidades:"],
   [/^attractions\b:?/i, "Atrações próximas:"],
-  [/^recreation\b:?/i, "Lazer:"],
+  [/^recreation(?:\s*(?:&|and)\s*\w+)?\b:?/i, "Lazer:"],
   [/^family friendly amenities\b:?/i, "Para a família:"],
   [/^accessibility\b:?/i, "Acessibilidade:"],
   [/^spoken languages\b:?/i, "Idiomas falados:"],
@@ -274,7 +274,7 @@ const HEADINGS: [RegExp, string][] = [
   [/^check-?in time\b:?/i, "Check-in a partir de:"],
   [/^check-?out time\b:?/i, "Check-out até:"],
   [/^pets\b:?/i, "Animais de estimação:"],
-  [/^policies\b:?/i, "Políticas:"],
+  [/^policies(?:\s*(?:&|and)\s*conditions)?\b:?/i, "Políticas:"],
 ];
 
 /**

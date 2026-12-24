@@ -5,17 +5,18 @@ import Link from "next/link";
 import { BedDouble, Coins, MapPin, Navigation, Star } from "lucide-react";
 import { cn } from "@/components/ui";
 import type { HotelVM } from "@/lib/hotel-filters";
+import { fit } from "@/lib/images";
 import { kmBetween, kmLabel, type Landmark } from "@/lib/hotel-places";
 import { QuickAdd, type QuickCtx } from "../../_components/quick-add";
 
 export const money = (n: number, cents = true) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", ...(cents ? {} : { maximumFractionDigits: 0 }) });
 
-export type CardProps = { h: HotelVM; nights: number; pix: boolean; quick: QuickCtx; near: Landmark | null };
+export type CardProps = { h: HotelVM; nights: number; pix: boolean; quick: QuickCtx; near: Landmark | null; /** primeira tela: a foto carrega antes */ eager?: boolean };
 
 function Stars({ n }: { n: number | null }) {
   if (!n) return null;
   return (
-    <span className="tracking-[0.04em] text-amber-500" aria-label={`${n} estrelas`}>
+    <span className="tracking-[0.04em] text-amber-700" role="img" aria-label={`${n} estrelas`}>
       {"★".repeat(Math.floor(n))}
       {n % 1 ? "½" : ""}
     </span>
@@ -50,12 +51,12 @@ function Commission({ h }: { h: HotelVM }) {
   );
 }
 
-function Photo({ h, className, children }: { h: HotelVM; className?: string; children?: React.ReactNode }) {
+function Photo({ h, className, children, eager, sizes }: { h: HotelVM; className?: string; children?: React.ReactNode; eager?: boolean; sizes: string }) {
   return (
     <div className={cn("relative overflow-hidden bg-surface-2", className)}>
       {h.image ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={h.image} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-[1.05]" />
+        <img {...fit(h.image, sizes, 960)} alt="" loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} decoding="async" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-[1.05]" />
       ) : (
         <span className="absolute inset-0 grid place-items-center text-muted">
           <BedDouble className="h-9 w-9 opacity-40" aria-hidden />
@@ -72,13 +73,13 @@ function Photo({ h, className, children }: { h: HotelVM; className?: string; chi
 }
 
 const nightsText = (n: number) => `${n} noite${n > 1 ? "s" : ""}`;
-const cover = "after:absolute after:inset-0 after:content-[''] focus-visible:outline-none";
+const cover = "after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-3xl focus-visible:after:ring-2 focus-visible:after:ring-ink focus-visible:after:ring-offset-4";
 
-export function GridCard({ h, nights, pix, quick, near }: CardProps) {
+export function GridCard({ h, nights, pix, quick, near, eager }: CardProps) {
   return (
-    <article className="group relative flex h-full flex-col transition duration-300 ease-out hover:-translate-y-1.5">
-      <Photo h={h} className="aspect-[4/3] rounded-3xl shadow-[0_20px_40px_-32px_rgba(0,0,0,0.55)] transition-shadow duration-300 group-hover:shadow-[0_34px_60px_-30px_rgba(0,0,0,0.55)]" />
-      <div className="flex flex-1 flex-col px-1 pt-4">
+    <article className="group relative flex h-full flex-col transition duration-300 ease-out hover:-translate-y-1.5 max-sm:flex-row max-sm:gap-4 max-sm:border-b max-sm:border-line max-sm:pb-6">
+      <Photo h={h} eager={eager} sizes="(max-width: 639px) 128px, (max-width: 1023px) 50vw, 340px" className="aspect-[4/3] rounded-3xl max-sm:aspect-auto max-sm:min-h-40 max-sm:w-32 max-sm:shrink-0 max-sm:rounded-2xl shadow-[0_20px_40px_-32px_rgba(0,0,0,0.55)] transition-shadow duration-300 group-hover:shadow-[0_34px_60px_-30px_rgba(0,0,0,0.55)]" />
+      <div className="flex min-w-0 flex-1 flex-col px-1 pt-4 max-sm:p-0">
         <p className="text-[12px] font-semibold">
           <Stars n={h.stars} />
         </p>
@@ -109,9 +110,9 @@ export function GridCard({ h, nights, pix, quick, near }: CardProps) {
         <div className="mt-2 empty:hidden">
           <Commission h={h} />
         </div>
-        <div className="relative z-10 mt-auto grid grid-cols-2 gap-2 pt-4">
+        <div className="relative z-10 mt-auto grid grid-cols-2 gap-2 pt-4 max-sm:grid-cols-1 max-sm:pt-3">
           <QuickAdd ctx={quick} productRef={h.ref} category="LODGING" title={h.title} destination={h.destination} href={h.href} />
-          <Link href={h.href} className="inline-flex h-10 items-center justify-center rounded-full bg-surface px-4 text-[13px] font-semibold text-ink transition hover:bg-surface-2">
+          <Link href={h.href} aria-label={`Ver quartos: ${h.title}`} className="inline-flex h-10 items-center justify-center rounded-full bg-surface px-4 text-[13px] font-semibold text-ink transition hover:bg-surface-2 max-sm:hidden">
             Ver quartos
           </Link>
         </div>
@@ -120,10 +121,10 @@ export function GridCard({ h, nights, pix, quick, near }: CardProps) {
   );
 }
 
-export function ListRow({ h, nights, pix, quick, near }: CardProps) {
+export function ListRow({ h, nights, pix, quick, near, eager }: CardProps) {
   return (
     <article className="group relative grid gap-4 rounded-[1.75rem] bg-white p-3 ring-1 ring-inset ring-black/[0.07] transition duration-300 hover:shadow-[0_30px_60px_-40px_rgba(10,10,20,0.5)] hover:ring-black/[0.14] sm:grid-cols-[240px_minmax(0,1fr)] xl:grid-cols-[280px_minmax(0,1fr)_230px]">
-      <Photo h={h} className="aspect-[16/10] rounded-[1.25rem] sm:aspect-auto sm:min-h-[196px]" />
+      <Photo h={h} eager={eager} sizes="(max-width: 639px) 92vw, 280px" className="aspect-[16/10] rounded-[1.25rem] sm:aspect-auto sm:min-h-[196px]" />
       <div className="flex min-w-0 flex-col px-1 py-1 sm:py-2.5">
         <p className="text-[13px] font-semibold">
           <Stars n={h.stars} />
@@ -160,7 +161,7 @@ export function ListRow({ h, nights, pix, quick, near }: CardProps) {
         </div>
         <div className="relative z-10 flex gap-2 xl:justify-end">
           <QuickAdd ctx={quick} productRef={h.ref} category="LODGING" title={h.title} destination={h.destination} href={h.href} className="max-xl:flex-1" />
-          <Link href={h.href} className="inline-flex h-10 items-center justify-center whitespace-nowrap rounded-full bg-surface px-4 text-[13px] font-semibold text-ink transition hover:bg-surface-2 max-xl:flex-1">
+          <Link href={h.href} aria-label={`Ver quartos: ${h.title}`} className="inline-flex h-10 items-center justify-center whitespace-nowrap rounded-full bg-surface px-4 text-[13px] font-semibold text-ink transition hover:bg-surface-2 max-xl:flex-1">
             Ver quartos
           </Link>
         </div>
@@ -173,7 +174,7 @@ export function ListRow({ h, nights, pix, quick, near }: CardProps) {
 export function MapRow({ h, nights, pix, near, on }: Omit<CardProps, "quick"> & { on?: boolean }) {
   return (
     <article className={cn("group relative grid grid-cols-[112px_minmax(0,1fr)] gap-3.5 rounded-[1.4rem] p-2 transition sm:grid-cols-[132px_minmax(0,1fr)]", on ? "bg-white shadow-[0_18px_40px_-26px_rgba(10,10,20,0.6)] ring-2 ring-inset ring-ink" : "bg-white ring-1 ring-inset ring-black/[0.07] hover:ring-black/20")}>
-      <Photo h={h} className="min-h-[118px] rounded-[1rem]" />
+      <Photo h={h} sizes="132px" className="min-h-[118px] rounded-[1rem]" />
       <div className="flex min-w-0 flex-col py-1 pr-2">
         <p className="text-[11px] font-semibold">
           <Stars n={h.stars} />
