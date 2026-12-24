@@ -9,7 +9,10 @@ vi.mock("@/server/auth/session", () => ({
   currentAffiliateUser: async () => sess.panel,
 }));
 
-import { storeInsight } from "@/app/loja/[slug]/_lib/insight";
+const jar = vi.hoisted(() => new Map<string, string>());
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: (k: string) => (jar.has(k) ? { value: jar.get(k)! } : undefined) }) }));
+
+import { agencyView, storeInsight } from "@/app/loja/[slug]/_lib/insight";
 import { quoteDisplayPrice, type PricingContext } from "@/server/pricing/cart-pricing";
 import { MarginBook } from "@/server/pricing/margins";
 
@@ -21,6 +24,7 @@ describe("storeInsight", () => {
     sess.sub = null;
     sess.viewer = null;
     sess.panel = null;
+    jar.clear();
   });
 
   it("visitante e cliente: nada", async () => {
@@ -52,6 +56,43 @@ describe("storeInsight", () => {
     expect((await storeInsight(STORE)).commission).toBe(false);
     sess.panel = { user: { role: "ADMIN" }, affiliate: { id: STORE } };
     expect((await storeInsight(STORE)).commission).toBe(true);
+  });
+});
+
+describe("faixa da agência no topo", () => {
+  beforeEach(() => {
+    sess.viewer = null;
+    sess.panel = null;
+    jar.clear();
+  });
+
+  it("comissão nunca aparece sem a faixa que diz quem está logado", async () => {
+    const people: [unknown, unknown][] = [
+      [null, null],
+      [{ kind: "CUSTOMER", customer: {} }, null],
+      [{ kind: "AFFILIATE", user: { name: "Ana" }, canAdmin: true }, null],
+      [{ kind: "AFFILIATE", user: { name: "Ana" }, canAdmin: false }, null],
+      [null, { user: { role: "ADMIN", name: "Ana" }, affiliate: { id: STORE } }],
+      [{ kind: "CUSTOMER", customer: {} }, { user: { role: "ADMIN", name: "Ana" }, affiliate: { id: STORE } }],
+      [null, { user: { role: "ADMIN", name: "Ana" }, affiliate: { id: OTHER } }],
+    ];
+    for (const [viewer, panel] of people) {
+      sess.viewer = viewer;
+      sess.panel = panel;
+      expect((await storeInsight(STORE)).commission).toBe(!!(await agencyView(STORE)));
+    }
+  });
+
+  it("logado só no painel: a faixa aparece com o nome", async () => {
+    sess.panel = { user: { role: "ADMIN", name: "Ana" }, affiliate: { id: STORE } };
+    expect(await agencyView(STORE)).toEqual({ name: "Ana", via: "painel", asClient: false });
+  });
+
+  it("ver como cliente esconde a comissão e mantém a faixa para voltar", async () => {
+    sess.viewer = { kind: "AFFILIATE", user: { name: "Ana" }, canAdmin: true };
+    jar.set("sb_visao_cliente", "1");
+    expect(await storeInsight(STORE)).toEqual({ commission: false });
+    expect((await agencyView(STORE))?.asClient).toBe(true);
   });
 });
 

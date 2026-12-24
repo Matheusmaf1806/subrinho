@@ -3,12 +3,13 @@ import { ImageOff, MapPin, ShieldCheck, Star } from "lucide-react";
 import { cn } from "@/components/ui";
 import type { PricedDetail } from "@/server/catalog";
 import { FactsBar, Highlights } from "./product-facts";
+import { HotelGallery } from "./hotel/hotel-gallery";
 import { CATEGORY_PHOTO, galleryFor, photo } from "@/lib/images";
 
-/** Fotos da página: as reais do fornecedor (nunca misturadas com fotos ilustrativas). */
+/** Todas as fotos da página (o clique abre a galeria em tela cheia): as reais do fornecedor (nunca misturadas com fotos ilustrativas). */
 function photosOf(p: PricedDetail): string[] {
   // Fornecedor real (galeria informada): somente as fotos dele — inventar foto de hotel/casa engana o cliente.
-  if (p.gallery) return [...new Set([...p.gallery, ...(p.imageUrl ? [p.imageUrl] : [])])].slice(0, 3);
+  if (p.gallery) return [...new Set([...p.gallery, ...(p.imageUrl ? [p.imageUrl] : [])])];
   // Catálogo simulado: foto do produto + fotos ilustrativas do destino.
   const [stockA, stockB] = galleryFor(p.category, p.destination);
   return [p.imageUrl ?? photo(CATEGORY_PHOTO[p.category] ?? "colosseum", 1600), stockA, stockB];
@@ -59,23 +60,7 @@ export function ProductHero({ p, back, cta }: { p: PricedDetail; back: { href: s
           </div>
         </div>
       ) : (
-        <div className={`grid h-[300px] gap-3 sm:h-[460px] ${photos.length >= 3 ? "grid-cols-3 grid-rows-2" : photos.length === 2 ? "grid-cols-2" : "grid-cols-1"}`}>
-          {photos.map((src, i) => (
-            <div
-              key={`${i}:${src}`}
-              data-enter
-              style={{ "--d": `${80 + i * 90}ms` } as React.CSSProperties}
-              className={cn(
-                "group relative overflow-hidden bg-surface shadow-[0_24px_50px_-36px_rgba(0,0,0,0.6)]",
-                i === 0 && photos.length >= 3 ? "col-span-2 row-span-2 rounded-[2rem]" : i === 0 ? "rounded-[2rem]" : "rounded-[1.5rem]",
-              )}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={src.replace("w=900", i === 0 ? "w=1600" : "w=900")} alt={i === 0 ? p.title : ""} className="h-full w-full object-cover transition duration-[1.2s] ease-out group-hover:scale-105" loading={i === 0 ? "eager" : "lazy"} />
-              <div className="grain pointer-events-none absolute inset-0 opacity-20 mix-blend-overlay" aria-hidden />
-            </div>
-          ))}
-        </div>
+        <HotelGallery photos={photos.map((url) => ({ url, tag: null }))} title={p.title} />
       )}
 
       <FactsBar items={info} />

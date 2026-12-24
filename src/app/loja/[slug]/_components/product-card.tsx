@@ -6,6 +6,7 @@ import { productRef } from "@/server/suppliers/refs";
 import { Cover } from "./cover";
 import { CommissionTag } from "./reveal";
 import { QuickAdd, type QuickCtx } from "./quick-add";
+import { pixOn, shown } from "../_lib/pay";
 
 function bathroomsLabel(n: number) {
   const whole = Math.floor(n);
@@ -19,7 +20,7 @@ function bathroomsLabel(n: number) {
  */
 export function ProductCard({ p, href, note, nights, quick }: { p: PricedSummary; href: string; note?: string; nights?: number; quick?: QuickCtx }) {
   const quickable = !!quick && (p.category === "TICKETS" || p.category === "LODGING" || p.category === "HOUSES");
-  const perNight = nights && nights > 1 ? Number(p.price.pix.div(nights).toFixed(0)) : null;
+  const perNight = nights && nights > 1 ? Number(shown(p.price).div(nights).toFixed(0)) : null;
   const stars = p.stars ? `${"★".repeat(Math.floor(p.stars))}${p.stars % 1 ? "½" : ""}` : null;
   return (
     <div className="group relative flex h-full flex-col transition duration-300 ease-out hover:-translate-y-1.5">
@@ -76,10 +77,12 @@ export function ProductCard({ p, href, note, nights, quick }: { p: PricedSummary
           <div className="leading-tight">
             <p className="text-xs text-muted">{p.house ? "total da estadia" : "a partir de"}</p>
             <p className="text-xl font-semibold tracking-[-0.03em] tabular">
-              {brl(p.price.pix)} <span className="text-[13px] font-semibold tracking-normal text-accent-ink">Pix</span>
+              {brl(shown(p.price))} {pixOn() && <span className="text-[13px] font-semibold tracking-normal text-accent-ink">Pix</span>}
             </p>
             <p className="text-xs text-muted tabular">
-              ou {p.price.plan.count}x {brl(p.price.plan.installment)}
+              {pixOn() ? "ou " : ""}
+              {p.price.plan.count}x {pixOn() ? "" : "de "}
+              {brl(p.price.plan.installment)}
               {note ? ` · ${note}` : ""}
             </p>
             {perNight !== null && <p className="text-xs text-muted tabular">≈ {brl(perNight)} por noite</p>}

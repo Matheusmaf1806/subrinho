@@ -48,6 +48,16 @@ export const PHOTO = {
   amsterdam: "1534351590666-13e3e96b5017",
   buenosAires: "1589909202802-8f4aadce1849",
   cancun: "1552074284-5e88ef1aef18",
+  miami: "1535498730771-e735b998cd64",
+  lasVegas: "1605833556294-ea5c7a74f57d",
+  sanFrancisco: "1501594907352-04cda38ebc29",
+  madrid: "1539037116277-4db20889f2d4",
+  puntaCana: "1692017827893-f97d95397b49",
+  santiago: "1689850543263-01a52ccc6943",
+  athens: "1603565816030-6b389eeb23cb",
+  santorini: "1570077188670-e3a8d69ac5ff",
+  istanbul: "1623439844752-524658b16ce6",
+  rio: "1483729558449-99ef09a8c325",
   // hospedagem / casas
   resortWood: "1566073771259-6a8506099945",
   hotelPoolNight: "1542314831-068cd1dbfeeb",
@@ -63,6 +73,9 @@ export const PHOTO = {
   // chip
   phone: "1511707171634-5f897ff02aa9",
   phones: "1556656793-08538906a9f8",
+  phoneTrevi: "1765985268186-fe9e02a42bd9",
+  phoneSantorini: "1781456507274-c90c7747db68",
+  phoneLisbon: "1691621184544-9af7d0658687",
 } as const;
 
 export type PhotoKey = keyof typeof PHOTO;

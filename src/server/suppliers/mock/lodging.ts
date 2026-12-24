@@ -207,6 +207,7 @@ export function createHotelsMock(cfg: { code: string; name: string; currency: Cu
       stars: h.stars,
       perks: { breakfast: true, refundable: true },
       area: h.location.split(",")[0],
+      geo: mockGeo(h),
     };
   }
 
@@ -525,6 +526,14 @@ const PLACES: Record<string, { lat: number; lng: number; near: [string, string][
   Lisboa: { lat: 38.7107, lng: -9.1421, near: [["Praça do Comércio", "700 m"], ["Bairro Alto", "400 m"], ["Elevador de Santa Justa", "350 m"], ["Castelo de São Jorge", "1,4 km"]], airport: ["Aeroporto Humberto Delgado (LIS)", "8 km"] },
   "Nova York": { lat: 40.758, lng: -73.9855, near: [["Times Square", "150 m"], ["Broadway", "300 m"], ["Rockefeller Center", "750 m"], ["Central Park", "1,4 km"]], airport: ["Aeroporto JFK", "24 km"] },
 };
+
+/** Catálogo de teste: hotéis da mesma cidade espalhados em volta do centro (sempre no mesmo lugar). */
+function mockGeo(h: Hotel) {
+  const c = PLACES[h.destination];
+  if (!c) return null;
+  const n = hash(h.key);
+  return { lat: c.lat + ((n % 100) - 50) / 2500, lng: c.lng + (((n >> 7) % 100) - 50) / 2000 };
+}
 
 function mockHotelContent(h: Hotel): HotelContent {
   const place = PLACES[h.destination];

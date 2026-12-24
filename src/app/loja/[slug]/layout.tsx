@@ -1,9 +1,12 @@
+import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { cartBadgeCount, currentCartToken, getStore, storeBase, storeBrand, storePublicUrl, viewerFor } from "./_lib/store";
 import { themeStyle } from "@/lib/theme";
 import { ThemeRoot } from "@/components/theme-root";
 import { StoreFooter } from "./_components/store-footer";
 import { StoreHeader } from "./_components/store-header";
+import { NavFeedback } from "./_components/nav-feedback";
+import { agencyView } from "./_lib/insight";
 import { ScrollState } from "./_components/scroll-state";
 import { StoreTracking } from "./_components/tracking";
 import { storeCategories } from "./_lib/categories";
@@ -32,16 +35,19 @@ export async function generateViewport({ params }: { params: Promise<{ slug: str
 export default async function StoreLayout({ children, params }: { children: React.ReactNode; params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const store = await getStore(slug);
-  const [viewer, count, token, cats, settings] = await Promise.all([viewerFor(store), cartBadgeCount(store), currentCartToken(store), storeCategories(), getSettings(db)]);
+  const [viewer, agency, count, token, cats, settings] = await Promise.all([viewerFor(store), agencyView(store.id), cartBadgeCount(store), currentCartToken(store), storeCategories(), getSettings(db)]);
   const base = await storeBase(store);
   const brand = storeBrand(store, base);
   const cartHref = token ? `${base}/carrinho/${token}` : `${base}/carrinho`;
   const pixAvailable = paymentProvider().pixAvailable;
   const tracking = !!(store.metaPixelId || store.ga4Id);
   return (
-    <div style={themeStyle(store)} className="flex min-h-screen flex-col bg-white font-sans text-ink">
+    <div style={themeStyle(store)} data-agency={agency && !agency.asClient ? "" : undefined} className="store-root flex min-h-screen flex-col bg-white font-sans text-ink">
       <ThemeRoot theme={store} />
-      <StoreHeader store={store} base={base} viewer={viewer} cartCount={count} cartHref={cartHref} categories={cats.live} pixAvailable={pixAvailable} />
+      <Suspense fallback={null}>
+        <NavFeedback />
+      </Suspense>
+      <StoreHeader store={store} base={base} viewer={viewer} agency={agency} cartCount={count} cartHref={cartHref} categories={cats.live} pixAvailable={pixAvailable} />
       <div className="flex-1">{children}</div>
       <ScrollState />
       <StoreFooter

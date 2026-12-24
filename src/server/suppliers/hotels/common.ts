@@ -210,3 +210,11 @@ export function rankFacilities(list: string[]): string[] {
   };
   return [...new Set(useful)].sort((a, b) => score(a) - score(b));
 }
+
+/** Posição do hotel, se o fornecedor mandou uma válida (0,0 e valores fora do globo = sem posição). */
+export function geoOf(lat: unknown, lng: unknown): { lat: number; lng: number } | null {
+  if (lat === null || lat === undefined || lat === "" || lng === null || lng === undefined || lng === "") return null;
+  const [a, b] = [Number(lat), Number(lng)];
+  if (!Number.isFinite(a) || !Number.isFinite(b) || (a === 0 && b === 0) || Math.abs(a) > 90 || Math.abs(b) > 180) return null;
+  return { lat: a, lng: b };
+}

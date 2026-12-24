@@ -27,6 +27,8 @@ export type QuickCtx = {
   options: (ref: string, input: QuickInput) => Promise<{ options: QuickOption[]; error?: string }>;
   defaults: QuickDefaults;
   minDate: string;
+  /** Dá para pagar no Pix? Sem Pix, os preços são os do cartão. */
+  pix: boolean;
 };
 
 type Category = "TICKETS" | "LODGING" | "HOUSES";
@@ -333,12 +335,12 @@ function QuickDialog({ ctx, productRef, category, title, destination, href, onCl
                         </span>
                         <span className="shrink-0 text-right leading-tight">
                           {o.optionId === cheapest && options.length > 1 && <span className="mb-1 inline-block rounded-full bg-accent/10 px-2 py-0.5 text-[11px] font-semibold text-accent-ink">Mais barato</span>}
-                          <span className="block text-[15px] font-semibold text-ink tabular">{fmt(o.total?.pix ?? o.pix)}</span>
+                          <span className="block text-[15px] font-semibold text-ink tabular">{fmt(ctx.pix ? (o.total?.pix ?? o.pix) : (o.total?.installment ?? o.installment))}</span>
                           <span className="block text-[11px] text-muted">
                             {isTicket ? (!people ? "por adulto" : o.totalComplete ? `total · ${people}` : `total de ${plural(trip.adults, "adulto", "adultos")}`) : `total · ${plural(nights, "noite", "noites")}`}
                           </span>
-                          {isTicket && trip.adults + children > 1 && <span className="block text-[11px] text-muted tabular">{fmt(o.pix)} por adulto{o.childPix && children ? ` · ${fmt(o.childPix)} criança` : ""}</span>}
-                          {o.commission && <span className="mt-1 inline-block rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-semibold text-white tabular">comissão {fmt(o.commission)}</span>}
+                          {isTicket && trip.adults + children > 1 && <span className="block text-[11px] text-muted tabular">{fmt(ctx.pix ? o.pix : o.installment)} por adulto{(ctx.pix ? o.childPix : o.childInstallment) && children ? ` · ${fmt((ctx.pix ? o.childPix : o.childInstallment)!)} criança` : ""}</span>}
+                          {o.commission && <span data-commission className="mt-1 inline-block rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-semibold text-white tabular">comissão {fmt(o.commission)}</span>}
                         </span>
                       </label>
                     </li>
@@ -362,10 +364,10 @@ function QuickDialog({ ctx, productRef, category, title, destination, href, onCl
               <div className="min-w-0 flex-1 leading-tight" aria-live="polite">
                 {picked?.total ? (
                   <>
-                    <p className="text-[12px] text-muted">Total no Pix</p>
-                    <p className="text-[22px] font-semibold tracking-[-0.03em] text-ink tabular">{fmt(picked.total.pix)}</p>
+                    <p className="text-[12px] text-muted">{ctx.pix ? "Total no Pix" : "Total"}</p>
+                    <p className="text-[22px] font-semibold tracking-[-0.03em] text-ink tabular">{fmt(ctx.pix ? picked.total.pix : picked.total.installment)}</p>
                     <p className="text-[12px] text-muted">
-                      ou {picked.total.planCount}x de {fmt(picked.total.planInstallment)} sem juros
+                      {ctx.pix ? "ou" : "em até"} {picked.total.planCount}x de {fmt(picked.total.planInstallment)} sem juros
                     </p>
                     {!picked.totalComplete && <p className="text-[11px] text-amber-800">Crianças: preço confirmado ao adicionar</p>}
                   </>

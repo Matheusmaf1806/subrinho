@@ -19,6 +19,8 @@ import { AddToCartForm } from "../../_components/add-to-cart";
 import { PaxStepper } from "../../_components/pax-stepper";
 import { PriceTag } from "../../_components/price-tag";
 import { addToCartAction } from "../../actions";
+import { pixOn, shown } from "../../_lib/pay";
+import Form from "next/form";
 
 // Consulta o conteúdo da casa e a cotação das datas na administradora; "Reservar" cota de novo.
 export const maxDuration = 60;
@@ -70,25 +72,26 @@ export default async function HouseDetail({
           href: "#reservar",
           mobileOnly: true, // no computador o painel de reserva já fica ao lado
           label: available ? "Ver preço e reservar" : "Ver disponibilidade",
-          note: available && o.price ? `${brl(o.price.pix)} no Pix · ${nights} noite${nights > 1 ? "s" : ""} · taxas inclusas` : undefined,
+          note: available && o.price ? `${brl(shown(o.price))}${pixOn() ? " no Pix" : ""} · ${nights} noite${nights > 1 ? "s" : ""} · taxas inclusas` : undefined,
         }}
       />
       <BookingPanel title="Reserve a casa" id="reservar">
         <div className="space-y-5">
-          <form action={self} className="grid grid-cols-2 gap-2">
+          <Form action={self} className="grid grid-cols-2 gap-2">
             <DateRange names={["checkin", "checkout"]} labels={["Check-in", "Check-out"]} defaultValues={[d.checkin, d.checkout]} min={parsed.minDate} variant="card" />
             <input type="hidden" name="adultos" value={d.adultos} />
             <input type="hidden" name="criancas" value={d.criancas} />
             {d.destino && <input type="hidden" name="destino" value={d.destino} />}
             <button className="col-span-2 h-10 rounded-full bg-surface text-[13px] font-semibold text-ink hover:bg-surface-2">Atualizar datas</button>
-          </form>
+          </Form>
 
           {available && o.price ? (
             <PriceTag
               pix={o.price.pix}
+              installment={o.price.installment}
               plan={o.price.plan}
               commission={o.price.commission}
-              note={`${date(d.checkin)} a ${date(d.checkout)} · ${nights} noite${nights > 1 ? "s" : ""}${nights > 1 ? ` · ≈ ${brl(Number(o.price.pix.div(nights).toFixed(0)))}/noite` : ""} · taxas e impostos inclusos`}
+              note={`${date(d.checkin)} a ${date(d.checkout)} · ${nights} noite${nights > 1 ? "s" : ""}${nights > 1 ? ` · ≈ ${brl(Number(shown(o.price).div(nights).toFixed(0)))}/noite` : ""} · taxas e impostos inclusos`}
             />
           ) : tooMany ? (
             <div className="flex gap-3 rounded-2xl bg-amber-50 px-4 py-3.5 text-sm text-amber-950">

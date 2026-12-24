@@ -5,6 +5,7 @@ import { categoryLabel } from "./category";
 import type { ItemVM } from "./cart-vm";
 import { CommissionTag } from "./reveal";
 import { Cover } from "./cover";
+import { pixOn } from "../_lib/pay";
 import { MarginModal, PaxModal } from "./item-modals";
 
 export function CartItemCard({
@@ -23,6 +24,9 @@ export function CartItemCard({
   maxMarginPct: string;
 }) {
   const hasDiscount = Number(item.discount) > 0;
+  const pix = pixOn();
+  // sem Pix, o preço cheio acompanha o do cartão na mesma proporção
+  const list = pix || !Number(item.pix) ? Number(item.listPix) : (Number(item.listPix) * Number(item.installment)) / Number(item.pix);
   return (
     <article className="grid gap-5 rounded-[2rem] bg-surface p-4 sm:grid-cols-[148px_1fr] sm:p-5">
       <Cover title={item.title} category={item.category} imageUrl={item.imageUrl} className="aspect-[5/2] sm:aspect-auto sm:h-full sm:min-h-[132px]" rounded="rounded-[1.5rem]" />
@@ -34,9 +38,9 @@ export function CartItemCard({
             {item.subtitle && <p className="text-[14px] text-muted">{item.subtitle}</p>}
           </div>
           <div className="ml-auto text-right tabular">
-            {hasDiscount && <p className="text-xs text-muted line-through">{brl(item.listPix)}</p>}
-            <p data-price className="text-[1.375rem] font-semibold leading-none tracking-[-0.035em] text-ink">{brl(item.pix)}</p>
-            <p className="mt-1 text-xs text-muted">Pix · {brl(item.installment)} em 10x</p>
+            {hasDiscount && <p className="text-xs text-muted line-through">{brl(list)}</p>}
+            <p data-price className="text-[1.375rem] font-semibold leading-none tracking-[-0.035em] text-ink">{brl(pix ? item.pix : item.installment)}</p>
+            <p className="mt-1 text-xs text-muted">{pix ? `Pix · ${brl(item.installment)} em 10x` : "em até 10x sem juros"}</p>
             <CommissionTag c={item.reveal.commission} className="mt-2" />
           </div>
         </div>

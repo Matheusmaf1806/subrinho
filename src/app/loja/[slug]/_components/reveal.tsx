@@ -15,7 +15,7 @@ export const pctLabel = (pct: Commission["pct"]) => `${Number(pct).toLocaleStrin
 export function CommissionTag({ c, label = "Comissão", className }: { c?: Commission | null; label?: string; className?: string }) {
   if (!c) return null;
   return (
-    <span title="Só o ADMIN da agência vê a comissão" className={cn("inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-1.5 text-[12px] font-semibold text-white shadow-[0_6px_16px_-8px_rgba(5,150,105,0.8)] tabular", className)}>
+    <span data-commission title="Só o ADMIN da agência vê a comissão" className={cn("inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-1.5 text-[12px] font-semibold text-white shadow-[0_6px_16px_-8px_rgba(5,150,105,0.8)] tabular", className)}>
       <Coins className="h-3.5 w-3.5" aria-hidden /> {label} {brl(c.amount)} · {pctLabel(c.pct)}
     </span>
   );
@@ -25,7 +25,7 @@ export function CommissionTag({ c, label = "Comissão", className }: { c?: Commi
 export function CommissionBox({ c, className }: { c?: Commission | null; className?: string }) {
   if (!c) return null;
   return (
-    <div title="Só o ADMIN da agência vê a comissão" className={cn("inline-flex items-center gap-3 rounded-2xl bg-emerald-600 px-4 py-2.5 text-left text-white shadow-[0_10px_24px_-12px_rgba(5,150,105,0.9)]", className)}>
+    <div data-commission title="Só o ADMIN da agência vê a comissão" className={cn("inline-flex items-center gap-3 rounded-2xl bg-emerald-600 px-4 py-2.5 text-left text-white shadow-[0_10px_24px_-12px_rgba(5,150,105,0.9)]", className)}>
       <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-white/15">
         <Coins className="h-4 w-4" aria-hidden />
       </span>

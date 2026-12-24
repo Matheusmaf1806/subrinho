@@ -679,24 +679,6 @@ dialog::backdrop {
     0 6px 12px -4px rgba(10, 10, 20, 0.12),
     0 26px 40px -16px rgba(10, 10, 20, 0.3);
 }
-/* ondas de sinal (bloco e página do chip) */
-@keyframes signal-ring {
-  0%,
-  100% {
-    stroke-width: 18;
-  }
-  50% {
-    stroke-width: 25;
-  }
-}
-.signal-ring {
-  animation: signal-ring 2.8s ease-in-out infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .signal-ring {
-    animation: none;
-  }
-}
 /* página do chip: o celular "acorda" com sinal quando o globo chega ao destino */
 @keyframes phone-notice {
   from {
@@ -985,3 +967,361 @@ dialog::backdrop {
 /* Gráficos do WhatsApp: paleta categórica validada (azul, laranja) e rampa sequencial azul */
 .wa { --wa-s1: #257de0; --wa-s2: #f47230; --wa-q0: #eef1f5; --wa-q1: #cce3fd; --wa-q2: #9dc8f7; --wa-q3: #6aabf1; --wa-q4: #338ced; --wa-q5: #2370cd; --wa-q6: #0f4a96; }
 .wa.wa-dark { --wa-s1: #338ced; --wa-s2: #e76624; --wa-q0: #23262b; --wa-q1: #0e3d7e; --wa-q2: #1757ac; --wa-q3: #2370cd; --wa-q4: #338ced; --wa-q5: #6aabf1; --wa-q6: #9dc8f7; }
+
+/* ───────── Loja: clique sempre responde ───────── */
+/* arrastar sem querer um link ou foto no meio do clique cancelava o clique */
+.store-root a,
+.store-root img {
+  -webkit-user-drag: none;
+}
+.nav-bar {
+  transform: scaleX(0);
+  transform-origin: left;
+  opacity: 0;
+}
+@keyframes nav-going {
+  0% {
+    transform: scaleX(0.04);
+  }
+  20% {
+    transform: scaleX(0.35);
+  }
+  60% {
+    transform: scaleX(0.72);
+  }
+  100% {
+    transform: scaleX(0.94);
+  }
+}
+.nav-bar[data-state="going"] {
+  opacity: 1;
+  animation: nav-going 9s cubic-bezier(0.1, 0.7, 0.2, 1) both;
+}
+.nav-bar[data-state="done"] {
+  opacity: 0;
+  transform: scaleX(1);
+  transition:
+    transform 0.18s ease-out,
+    opacity 0.25s ease-out 0.18s;
+}
+@keyframes skeleton {
+  50% {
+    opacity: 0.55;
+  }
+}
+.skeleton {
+  animation: skeleton 1.4s ease-in-out calc(var(--i, 0) * 90ms) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+
+/* comissão só com a faixa da agência no topo: se o topo é de visitante, ela some junto */
+body:has(.store-root:not([data-agency])) [data-commission] {
+  display: none !important;
+}
+
+/* ───────── Hospedagem: mapa, globo e filtros ───────── */
+.map-pill {
+  cursor: pointer;
+  border-radius: 999px;
+  background: #fff;
+  padding: 7px 12px;
+  margin-bottom: 7px;
+  font: 700 13px/1 var(--theme-font, "Inter Tight Variable"), sans-serif;
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+  box-shadow:
+    0 0 0 1px rgba(10, 10, 20, 0.1),
+    0 6px 14px -6px rgba(10, 10, 20, 0.45);
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+.map-pill::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -4px;
+  width: 9px;
+  height: 9px;
+  translate: -50% 0;
+  rotate: 45deg;
+  background: inherit;
+}
+.map-pill:hover,
+.map-pill[data-on="hover"] {
+  background: var(--color-ink);
+  color: #fff;
+}
+.map-pill[data-on="active"] {
+  background: var(--color-accent);
+  color: var(--color-accent-fg);
+}
+.map-place {
+  pointer-events: none;
+  padding-top: 13px;
+  font: 600 11px/1.1 var(--theme-font, "Inter Tight Variable"), sans-serif;
+  color: var(--color-accent-ink);
+  text-shadow:
+    0 0 3px #fff,
+    0 0 3px #fff,
+    0 0 6px #fff;
+}
+.map-place::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 10px;
+  height: 10px;
+  translate: -50% 0;
+  rotate: 45deg;
+  border: 2px solid #fff;
+  background: var(--color-accent);
+  box-shadow: 0 2px 5px rgba(10, 10, 20, 0.35);
+}
+.map-place[data-on="1"] {
+  font-size: 13px;
+  font-weight: 700;
+}
+.map-place[data-on="1"]::before {
+  width: 15px;
+  height: 15px;
+  top: -4px;
+}
+.maplibregl-ctrl-group {
+  border-radius: 14px !important;
+  overflow: hidden;
+}
+.maplibregl-ctrl-group button {
+  width: 38px !important;
+  height: 38px !important;
+}
+/* dois controles na mesma trilha: só as bolinhas recebem o toque */
+.range-thumb {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  background: none;
+  pointer-events: none;
+}
+.range-thumb::-webkit-slider-runnable-track {
+  background: none;
+}
+.range-thumb::-webkit-slider-thumb {
+  appearance: none;
+  pointer-events: auto;
+  cursor: grab;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  border: 0;
+  background: #fff;
+  box-shadow:
+    0 0 0 2px var(--color-ink),
+    0 4px 10px -3px rgba(10, 10, 20, 0.5);
+}
+.range-thumb::-moz-range-thumb {
+  pointer-events: auto;
+  cursor: grab;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  border: 0;
+  background: #fff;
+  box-shadow: 0 0 0 2px var(--color-ink);
+}
+.range-thumb:focus-visible {
+  outline: none;
+}
+.range-thumb:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 4px var(--color-accent);
+}
+.globe-pin {
+  cursor: pointer;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  border: 0;
+  background: none;
+  font: 600 11px/1 var(--theme-font, "Inter Tight Variable"), sans-serif;
+  color: var(--color-ink);
+}
+.globe-pin img {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 3px solid #fff;
+  object-fit: cover;
+  box-shadow: 0 8px 18px -6px rgba(10, 10, 20, 0.6);
+  transition: transform 0.25s;
+}
+@media (max-width: 640px) {
+  .globe-pin img {
+    width: 30px;
+    height: 30px;
+    border-width: 2px;
+  }
+}
+.globe-pin span {
+  border-radius: 999px;
+  background: #fff;
+  padding: 4px 8px;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.globe-pin:hover img,
+.globe-pin[data-on="1"] img {
+  transform: scale(1.35);
+  border-color: var(--color-accent);
+}
+.globe-pin:hover span,
+.globe-pin[data-on="1"] span {
+  opacity: 1;
+}
+.globe-pin:hover,
+.globe-pin[data-on="1"] {
+  z-index: 5;
+}
+
+/* ───────── Home: palco de destinos, cartão de embarque, conversa e carimbo ───────── */
+@keyframes stage-in {
+  from {
+    opacity: 0;
+    translate: 0 28px;
+    filter: blur(6px);
+  }
+}
+.stage-in {
+  animation: stage-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d, 0ms) backwards;
+}
+@keyframes stage-route {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.stage-route {
+  stroke-dasharray: 1;
+  animation: stage-route 2.2s cubic-bezier(0.5, 0, 0.2, 1) backwards;
+}
+@keyframes stage-plane {
+  from {
+    offset-distance: 0%;
+  }
+}
+.stage-plane {
+  offset-distance: 100%;
+  offset-rotate: auto;
+  animation: stage-plane 2.2s cubic-bezier(0.5, 0, 0.2, 1) backwards;
+}
+@keyframes stage-timer {
+  from {
+    scale: 0 1;
+  }
+}
+.stage-timer {
+  animation: stage-timer 7s linear both;
+}
+.pass-range {
+  height: 32px;
+  appearance: none;
+  background: none;
+  cursor: pointer;
+}
+.pass-range::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 99px;
+  background: linear-gradient(to right, var(--color-accent) var(--at), rgba(255, 255, 255, 0.18) var(--at));
+}
+.pass-range::-moz-range-track {
+  height: 8px;
+  border-radius: 99px;
+  background: linear-gradient(to right, var(--color-accent) var(--at), rgba(255, 255, 255, 0.18) var(--at));
+}
+.pass-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 30px;
+  height: 30px;
+  margin-top: -11px;
+  border-radius: 99px;
+  background: #fff;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+  transition: scale 0.2s;
+}
+.pass-range::-moz-range-thumb {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 99px;
+  background: #fff;
+}
+.pass-range:active::-webkit-slider-thumb {
+  scale: 1.15;
+}
+.pass-range:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 4px;
+  border-radius: 99px;
+}
+@keyframes chat-msg {
+  from {
+    opacity: 0;
+    scale: 0.85;
+    translate: 0 14px;
+  }
+}
+@keyframes check-pop {
+  from {
+    opacity: 0;
+    scale: 0.2;
+  }
+}
+@keyframes stamp-slam {
+  0% {
+    opacity: 0;
+    scale: 2.4;
+    rotate: 10deg;
+  }
+  60% {
+    opacity: 1;
+    scale: 0.94;
+    rotate: -9deg;
+  }
+  100% {
+    scale: 1;
+    rotate: -8deg;
+  }
+}
+.stamp-slam {
+  rotate: -8deg;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .chat:not([data-on]) .chat-msg,
+  .checked:not([data-on]) :is(.check-pop, .stamp-slam) {
+    opacity: 0;
+  }
+  .chat[data-on] .chat-msg {
+    transform-origin: bottom;
+    animation: chat-msg 0.5s cubic-bezier(0.2, 1.3, 0.4, 1) var(--d) backwards;
+  }
+  .checked[data-on] .check-pop {
+    animation: check-pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) var(--d) backwards;
+  }
+  .checked[data-on] .stamp-slam {
+    animation: stamp-slam 0.45s cubic-bezier(0.3, 0, 0.2, 1) var(--d) backwards;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage-in,
+  .stage-route,
+  .stage-plane,
+  .stage-timer {
+    animation: none;
+  }
+}

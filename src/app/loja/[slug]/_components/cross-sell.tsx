@@ -20,6 +20,7 @@ export function CrossSellBlock({ slug, data, pixAvailable, onNavigate }: { slug:
     options: (ref, input) => quickOptionsAction(slug, ref, input),
     defaults: data.defaults,
     minDate: data.minDate,
+    pix: pixAvailable,
   };
   return (
     <section className="mt-2 rounded-[1.5rem] bg-surface p-4" aria-label={data.heading}>
@@ -50,7 +51,7 @@ export function CrossSellBlock({ slug, data, pixAvailable, onNavigate }: { slug:
                   <span className="text-[11px] text-muted">a partir de </span>
                   <span className="text-[14px] font-semibold text-ink tabular">{fmt(pixAvailable ? s.pix : s.installment)}</span>
                   <span className="block text-[11px] text-muted">{s.per === "adult" ? "por adulto" : "total da estadia"}</span>
-                  {s.commission && <span className="block text-[11px] font-semibold text-emerald-700 tabular">comissão {fmt(s.commission)}</span>}
+                  {s.commission && <span data-commission className="block text-[11px] font-semibold text-emerald-700 tabular">comissão {fmt(s.commission)}</span>}
                 </p>
                 <QuickAdd ctx={ctx} productRef={s.ref} category={s.category} title={s.title} destination={data.destination} href={s.href} size="sm" className="shrink-0" />
               </div>

@@ -12,8 +12,8 @@ type Opt = {
   optionId: string;
   title: string;
   description?: string;
-  adultPix: number;
-  childPix: number | null;
+  adultPrice: number;
+  childPrice: number | null;
   available: boolean;
   /** Só vem quando quem vê pode (decidido no servidor): comissão (ADMIN da agência). */
   adultCommission?: number;
@@ -28,6 +28,7 @@ export function TicketBooking({
   productRef,
   destination,
   options,
+  pix,
   childLabel,
   defaultDate,
   minDate,
@@ -40,6 +41,8 @@ export function TicketBooking({
   /** Cidade do ingresso: o carrinho usa para sugerir hotéis no mesmo destino. */
   destination?: string;
   options: Opt[];
+  /** Os preços são os do Pix (dá para pagar no Pix) ou os do cartão. */
+  pix: boolean;
   childLabel: string;
   defaultDate: string;
   minDate: string;
@@ -51,7 +54,7 @@ export function TicketBooking({
   const [adults, setAdults] = useState(Math.max(defaultAdults, 1));
   const [children, setChildren] = useState(defaultChildren);
   const current = options.find((o) => o.optionId === opt);
-  const total = current ? adults * current.adultPix + children * (current.childPix ?? 0) : 0;
+  const total = current ? adults * current.adultPrice + children * (current.childPrice ?? 0) : 0;
   const commission = current?.adultCommission !== undefined ? adults * current.adultCommission + children * (current.childCommission ?? 0) : null;
 
   return (
@@ -97,11 +100,11 @@ export function TicketBooking({
                 {o.description && <span className="block text-xs text-muted">{o.description}</span>}
               </span>
               <span className="flex shrink-0 flex-col items-end text-right text-xs leading-tight text-muted tabular">
-                <span className="text-[15px] font-semibold text-ink">{fmt(o.adultPix)}</span>
+                <span className="text-[15px] font-semibold text-ink">{fmt(o.adultPrice)}</span>
                 <span>por adulto</span>
-                {o.childPix !== null && <span>{fmt(o.childPix)} por criança</span>}
+                {o.childPrice !== null && <span>{fmt(o.childPrice)} por criança</span>}
                 {o.adultCommission !== undefined && (
-                  <span className="mt-2 whitespace-nowrap rounded-full bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white">
+                  <span data-commission className="mt-2 whitespace-nowrap rounded-full bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white">
                     comissão {fmt(o.adultCommission)}
                     {o.childCommission ? ` · ${fmt(o.childCommission)} criança` : ""}
                   </span>
@@ -113,16 +116,16 @@ export function TicketBooking({
       </fieldset>
       <div className="rounded-2xl bg-surface px-4 py-1 [&_button]:bg-white">
         <PaxStepper name="adults" label="Adultos" min={0} max={20} defaultValue={adults} onChange={setAdults} />
-        {current?.childPix !== null && <PaxStepper name="children" label="Crianças" hint={childLabel} min={0} max={20} defaultValue={children} onChange={setChildren} />}
+        {current?.childPrice !== null && <PaxStepper name="children" label="Crianças" hint={childLabel} min={0} max={20} defaultValue={children} onChange={setChildren} />}
       </div>
       <div className="rounded-2xl bg-ink px-5 py-4 text-white">
         <div className="flex items-baseline justify-between gap-3">
           <span className="text-[13px] font-medium text-white/60">Total estimado</span>
-          <span className="text-[1.75rem] font-semibold tracking-[-0.04em] tabular">{fmt(total)} <span className="text-xs font-semibold tracking-normal text-white/60">Pix</span></span>
+          <span className="text-[1.75rem] font-semibold tracking-[-0.04em] tabular">{fmt(total)} {pix && <span className="text-xs font-semibold tracking-normal text-white/60">Pix</span>}</span>
         </div>
-        <p className="mt-1 text-xs text-white/50">Preço confirmado ao adicionar. Também em 10x sem juros.</p>
+        <p className="mt-1 text-xs text-white/50">Preço confirmado ao adicionar. {pix ? "Também em" : "Em até"} 10x sem juros.</p>
         {commission !== null && (
-          <p className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-emerald-500 px-3.5 py-2.5 text-white tabular">
+          <p data-commission className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-emerald-500 px-3.5 py-2.5 text-white tabular">
             <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-white/80">Sua comissão</span>
             <span className="text-[17px] font-semibold">
               {fmt(commission)}

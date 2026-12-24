@@ -113,6 +113,8 @@ export type ProductSummary = {
   perks?: { breakfast: boolean; refundable: boolean };
   /** Hotéis: bairro/área (selo do card). */
   area?: string | null;
+  /** Hotéis: posição para o mapa e para a distância até os pontos turísticos. */
+  geo?: { lat: number; lng: number } | null;
   /** Casas: dados para filtros e para o card. */
   house?: { bedrooms: number; bathrooms: number; maxGuests: number; privatePool: boolean };
   /** Chip eSIM: dados para o card e para os filtros. */

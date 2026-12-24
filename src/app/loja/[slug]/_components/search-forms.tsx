@@ -1,4 +1,5 @@
 /** Formulários de busca (GET) — barra segmentada usada na home e no topo de cada categoria. */
+import Form from "next/form";
 import { Search } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/components/ui";
@@ -35,12 +36,13 @@ const divided = "sm:after:absolute sm:after:inset-y-3 sm:after:right-0 sm:after:
 /** Barra segmentada; no celular vira grade de 2 colunas (destino e botão na linha toda). */
 function Bar({ action, children, className, cols }: { action: string; children: ReactNode; className?: string; cols: string }) {
   return (
-    <form action={action} className={cn("grid grid-cols-2 gap-1.5 rounded-[1.75rem] bg-white p-2 ring-1 ring-inset ring-black/[0.06] shadow-[0_30px_80px_-40px_rgba(10,10,11,0.45)] sm:items-center sm:gap-1", cols, className)}>
+    // next/form: a busca troca de página sem recarregar tudo e a tela de carregamento aparece na hora
+    <Form action={action} className={cn("grid grid-cols-2 gap-1.5 rounded-[1.75rem] bg-white p-2 ring-1 ring-inset ring-black/[0.06] shadow-[0_30px_80px_-40px_rgba(10,10,11,0.45)] sm:items-center sm:gap-1", cols, className)}>
       {children}
       <button type="submit" className="col-span-2 inline-flex h-14 items-center justify-center gap-2 rounded-[1.25rem] bg-ink px-7 text-[15px] font-semibold text-white transition hover:bg-ink-2 sm:col-span-1 sm:rounded-full">
         <Search className="h-4 w-4" /> Buscar
       </button>
-    </form>
+    </Form>
   );
 }
 

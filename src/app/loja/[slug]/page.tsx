@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
 import { db } from "@/server/db";
 import { productRef } from "@/server/suppliers/refs";
@@ -7,34 +8,41 @@ import { brl } from "@/lib/format";
 import { adaptersFor } from "@/server/suppliers/registry";
 import { INSURANCE_REGIONS } from "@/server/suppliers/mock/single-page";
 import { cn } from "@/components/ui";
-import { photo } from "@/lib/images";
+import { photo, type PhotoKey } from "@/lib/images";
 import { noEmDash } from "@/lib/text";
 import { getStore, getStorePricing, storeBase, storeBrand } from "./_lib/store";
 import { quickContext } from "./_lib/quick";
 import { storeInsight } from "./_lib/insight";
-import { COMING_SOON } from "./_components/category";
 import { storeCategories } from "./_lib/categories";
 import { ChipSearch, InsuranceSearch, LodgingSearch, TicketsSearch } from "./_components/search-forms";
 import { StoreHero } from "./_components/store-hero";
 import type { Category } from "@/server/db/schema";
 import { paymentProvider } from "@/server/payments/provider";
 import { getSettings } from "@/server/settings";
-import { MessageCircle, Plane } from "lucide-react";
-import { RubberStamp, SectionTitle } from "./_components/journal";
+import { MessageCircle } from "lucide-react";
+import { SectionTitle } from "./_components/journal";
 import { parseSearch, supplierParams, toQuery } from "./_components/search-params";
 import { ProductCard } from "./_components/product-card";
 import { CategoryBento } from "./_components/home/category-bento";
-import { DestinationPolaroids, type HomeDestination } from "./_components/home/destinations";
+import { DestinationStage, type StageCity } from "./_components/home/destination-stage";
+import { HomeFaq } from "./_components/home/faq";
+import { HousesShowcase } from "./_components/home/houses-showcase";
+import { TrustBento } from "./_components/home/trust-bento";
+import { HOTEL_PLACES, kmBetween } from "@/lib/hotel-places";
 import { HowItWorks } from "./_components/home/how-it-works";
 
-const DESTINATIONS: HomeDestination[] = [
-  { name: "Roma", image: "colosseum", country: "Itália" },
-  { name: "Orlando", image: "castle2", country: "Estados Unidos" },
-  { name: "Paris", image: "eiffel", country: "França" },
-  { name: "Lisboa", image: "lisbon", country: "Portugal" },
-  { name: "Nova York", image: "nycSkyline", country: "Estados Unidos" },
-  { name: "Florença", image: "florence", country: "Itália" },
+/** Cidades do palco "Para onde vamos?" (nome igual ao da busca). */
+const DESTINATIONS: { name: string; image: PhotoKey; country: string; tz: string; hotel: string }[] = [
+  { name: "Roma", image: "colosseum", country: "Itália", tz: "Europe/Rome", hotel: "roma" },
+  { name: "Orlando", image: "castle2", country: "Estados Unidos", tz: "America/New_York", hotel: "orlando" },
+  { name: "Paris", image: "eiffel", country: "França", tz: "Europe/Paris", hotel: "paris" },
+  { name: "Lisboa", image: "lisbon", country: "Portugal", tz: "Europe/Lisbon", hotel: "lisboa" },
+  { name: "Nova York", image: "nycSkyline", country: "Estados Unidos", tz: "America/New_York", hotel: "nova-york" },
+  { name: "Florença", image: "florence", country: "Itália", tz: "Europe/Rome", hotel: "florenca" },
 ];
+/** Vitrine curta: no celular desliza de lado (a página não vira uma coluna sem fim); depois, grade. */
+const ROW = "no-scrollbar -mx-4 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 pb-4 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-x-5 sm:gap-y-10 sm:overflow-visible sm:p-0 lg:grid-cols-4 max-sm:[&>*]:w-[80%] max-sm:[&>*]:shrink-0 max-sm:[&>*]:snap-start";
+const SAO_PAULO = { lat: -23.55, lng: -46.63 };
 
 const OFFER: Partial<Record<Category, string>> = { TICKETS: "ingressos", LODGING: "hotéis", HOUSES: "casas de temporada", INSURANCE: "seguro viagem", CHIP: "chip internacional" };
 
@@ -85,10 +93,23 @@ export default async function StoreHome({ params }: { params: Promise<{ slug: st
     return names.filter((n) => known.includes(n));
   };
   const cities: Record<string, string[]> = { ingressos: served("TICKETS"), hospedagem: names, casas: served("HOUSES") };
-  const soon = [...cats.soon.map((c) => c.short), ...COMING_SOON.map((c) => c.label)];
 
-  // destinos (polaroides): levam à busca de ingressos (ou de hotéis, se a loja não vende ingressos)
-  const destSlug = live.has("TICKETS") ? "ingressos" : live.has("LODGING") ? "hospedagem" : null;
+  // palco: cada cidade só mostra o que a loja vende e atende lá
+  const stage: StageCity[] = DESTINATIONS.map((x) => {
+    const place = HOTEL_PLACES.find((p) => p.id === x.hotel)!;
+    return {
+      name: x.name,
+      country: x.country,
+      image: x.image,
+      tz: x.tz,
+      km: kmBetween(SAO_PAULO, place),
+      links: [
+        ...(live.has("TICKETS") && cities.ingressos.includes(x.name) ? [{ label: "Ver ingressos", href: `${sb}/ingressos?${toQuery({ destino: x.name })}` }] : []),
+        ...(live.has("LODGING") ? [{ label: "Hotéis", href: `${sb}/hospedagem?${new URLSearchParams({ destino: x.name, dest: `p:${x.hotel}` })}` }] : []),
+        ...(live.has("HOUSES") && cities.casas.includes(x.name) ? [{ label: "Casas", href: `${sb}/casas?${toQuery({ destino: x.name })}` }] : []),
+      ],
+    };
+  }).filter((x) => x.links.length > 0);
 
   const tabs = cats.live.map((c) => {
     const Icon = c.icon;
@@ -117,14 +138,20 @@ export default async function StoreHome({ params }: { params: Promise<{ slug: st
       <section className="mx-auto mt-24 max-w-[1440px] px-4 sm:px-8">
         <SectionTitle eyebrow="Monte a viagem" title="Tudo para a viagem, em um só carrinho." mark="um só carrinho." />
         <CategoryBento base={sb} categories={cats.live} prices={from} cities={cities} />
-        {soon.length > 0 && <p className="mt-5 text-[14px] text-muted">Em breve: {soon.join(", ").toLowerCase()}.</p>}
       </section>
+
+      {/* ───────── Para onde vamos? ───────── */}
+      {stage.length > 1 && (
+        <section aria-label="Para onde vamos?" className="mx-auto mt-24 max-w-[1440px] px-4 sm:px-8">
+          <DestinationStage cities={stage} />
+        </section>
+      )}
 
       {/* ───────── Ingressos ───────── */}
       {tickets.length > 0 && (
         <section className="mx-auto mt-28 max-w-[1440px] px-4 sm:px-8">
           <SectionTitle eyebrow="Mais procurados" title="Ingressos e experiências" mark="experiências" href={`${base}/ingressos`} />
-          <div className="grid gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+          <div className={ROW}>
             {tickets.slice(0, 4).map((p, i) => (
               <div key={productRef(p.supplierCode, p.productId)} data-reveal style={{ "--i": i } as React.CSSProperties}>
                 <ProductCard p={p} href={`${base}/ingressos/${productRef(p.supplierCode, p.productId)}`} note="adulto" quick={quick} />
@@ -134,76 +161,18 @@ export default async function StoreHome({ params }: { params: Promise<{ slug: st
         </section>
       )}
 
-      {/* ───────── Como funciona ───────── */}
-      <section className="mx-auto mt-28 max-w-[1440px] px-4 sm:px-8">
-        <SectionTitle eyebrow="Como funciona" title="Da busca ao embarque em 4 passos." mark="4 passos." />
-        <HowItWorks max={settings.maxInstallments} pix={pixAvailable} />
-      </section>
-
-      {/* ───────── Promo: cartão de embarque, polaroide e carimbo ───────── */}
-      <section className="mx-auto mt-28 grid max-w-[1440px] gap-4 px-4 sm:px-8 lg:grid-cols-3">
-        {/* cartão de embarque */}
-        <div data-reveal className="ticket relative flex min-h-[400px] flex-col overflow-hidden rounded-[2rem] bg-ink text-white">
-          <div className="grain pointer-events-none absolute inset-0 opacity-20 mix-blend-overlay" aria-hidden />
-          <div className="flex flex-1 flex-col justify-between p-8 sm:p-10">
-            <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.18em] text-white/50">
-              <span>Cartão de embarque</span>
-              <Plane className="h-4 w-4 text-accent" aria-hidden />
-            </div>
-            <p className="text-[clamp(6rem,11vw,9.5rem)] font-semibold leading-[0.8] tracking-[-0.07em]">
-              {settings.maxInstallments}x<span className="text-accent">.</span>
-            </p>
-            <p className="text-2xl font-semibold leading-tight tracking-[-0.03em]">sem juros no cartão, em todos os produtos</p>
-          </div>
-          <div className="relative flex h-[92px] items-center border-t-2 border-dashed border-white/20 px-8 sm:px-10">
-            <div className="flex w-full items-end justify-between gap-4">
-              <div className="text-[11px] uppercase tracking-[0.16em] text-white/45">
-                <p>Passageiro</p>
-                <p className="mt-1 text-[15px] font-semibold normal-case tracking-normal text-white">Você e quem for junto</p>
-              </div>
-              <div className="h-10 w-28 bg-[repeating-linear-gradient(90deg,rgba(255,255,255,0.85)_0_2px,transparent_2px_5px,rgba(255,255,255,0.85)_5px_6px,transparent_6px_9px)] opacity-80" aria-hidden />
-            </div>
-          </div>
-        </div>
-
-        {/* polaroide */}
-        <div data-reveal style={{ "--i": 1 } as React.CSSProperties} className="relative flex min-h-[400px] items-center justify-center overflow-hidden rounded-[2rem] bg-brand-50 p-8">
-          <div className="grid-paper pointer-events-none absolute inset-0" aria-hidden />
-          <figure className="relative w-full max-w-[320px] -rotate-3 bg-white p-3.5 pb-5 shadow-[0_30px_60px_-30px_rgba(0,0,0,0.5)] transition duration-500 hover:rotate-0">
-            <span className="absolute -top-3 left-1/2 h-7 w-28 -translate-x-1/2 rotate-2 bg-brand-200/80 mix-blend-multiply" aria-hidden />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photo("airportBoard", 700, 560)} alt="" className="aspect-[5/4] w-full object-cover" loading="lazy" />
-            <figcaption className="mt-4 px-1">
-              <p className="text-[1.35rem] font-semibold leading-[1.05] tracking-[-0.035em] text-ink">Gente de verdade cuidando da sua viagem.</p>
-              <p className="mt-2 text-[13px] text-muted">Atendimento {store.name}</p>
-            </figcaption>
-          </figure>
-        </div>
-
-        {/* carimbo */}
-        <div data-reveal style={{ "--i": 2 } as React.CSSProperties} className="relative flex min-h-[400px] flex-col justify-between overflow-hidden rounded-[2rem] bg-surface p-8 sm:p-10">
-          <div className="grid-paper grid-paper-ink pointer-events-none absolute inset-0" aria-hidden />
-          <p className="relative text-[15px] text-muted">{pixAvailable ? "No Pix" : "Antes de você pagar"}</p>
-          <RubberStamp
-            top={pixAvailable ? "Melhor preço" : "Antes de pagar"}
-            main={pixAvailable ? "Pix" : "Conferido"}
-            bottom={pixAvailable ? "na hora" : "antes de cobrar"}
-            className="relative -rotate-6 self-center text-accent-ink opacity-90 mix-blend-multiply transition duration-500 hover:rotate-0"
-          />
-          <div className="relative">
-            <p className="text-2xl font-semibold leading-tight tracking-[-0.03em]">{pixAvailable ? "O melhor preço da loja." : "Preço e disponibilidade confirmados."}</p>
-            <p className="mt-2 text-[15px] text-muted">
-              {pixAvailable ? "E ainda dá para usar cupom de desconto no carrinho." : "Conferimos tudo na hora, e dá para usar cupom de desconto no carrinho."}
-            </p>
-          </div>
-        </div>
-      </section>
+      {/* ───────── Casas em Orlando (chega depois, sem segurar a página) ───────── */}
+      {live.has("HOUSES") && (
+        <Suspense fallback={null}>
+          <HousesShowcase ctx={ctx} d={d} base={`${sb}/casas`} />
+        </Suspense>
+      )}
 
       {/* ───────── Hotéis (com API real, a vitrine precisa de destino: a seção some) ───────── */}
       {hotels.length > 0 && (
         <section className="mx-auto mt-28 max-w-[1440px] px-4 sm:px-8">
           <SectionTitle eyebrow="Onde ficar" title="Hotéis em destaque" mark="destaque" href={`${base}/hospedagem`} />
-          <div className="grid gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+          <div className={ROW}>
             {hotels.slice(0, 4).map((p, i) => (
               <div key={productRef(p.supplierCode, p.productId)} data-reveal style={{ "--i": i } as React.CSSProperties}>
                 <ProductCard p={p} href={`${base}/hospedagem/${productRef(p.supplierCode, p.productId)}`} note="5 noites" quick={quick} />
@@ -213,17 +182,24 @@ export default async function StoreHome({ params }: { params: Promise<{ slug: st
         </section>
       )}
 
-      {/* ───────── Destinos em polaroides ───────── */}
-      {destSlug && (
-        <section className="mt-28 overflow-x-clip">
-          <SectionTitle eyebrow="Inspiração" title="Para onde vamos?" mark="vamos?" className="mx-auto !mb-4 max-w-[1440px] px-4 sm:px-8" />
-          <DestinationPolaroids items={DESTINATIONS} hrefOf={(name) => `${sb}/${destSlug}?${toQuery({ destino: name })}`} />
-        </section>
-      )}
+      {/* ───────── Parcelas, atendimento e conferência ───────── */}
+      <section className="mx-auto mt-28 max-w-[1440px] px-4 sm:px-8">
+        <SectionTitle title="Viajar é bom. Comprar também devia ser." mark="devia ser." />
+        <TrustBento store={store.name} max={settings.maxInstallments} pix={pixAvailable} />
+      </section>
+
+      {/* ───────── Como funciona ───────── */}
+      <section className="mx-auto mt-28 max-w-[1440px] px-4 sm:px-8">
+        <SectionTitle eyebrow="Como funciona" title="Da busca ao embarque em 4 passos." mark="4 passos." />
+        <HowItWorks max={settings.maxInstallments} pix={pixAvailable} />
+      </section>
+
+      {/* ───────── Dúvidas ───────── */}
+      <HomeFaq base={sb} store={store.name} max={settings.maxInstallments} pix={pixAvailable} chip={live.has("CHIP")} />
 
       {/* ───────── Fale com a agência ───────── */}
       {store.whatsapp && (
-        <section className="mx-auto mt-14 max-w-[1440px] px-4 sm:px-8">
+        <section className="mx-auto mt-28 max-w-[1440px] px-4 sm:px-8">
           <div data-reveal className="relative overflow-hidden rounded-[2.5rem] bg-ink px-8 py-12 text-white sm:px-14 sm:py-16">
             <div className="grid-paper grid-paper-light pointer-events-none absolute inset-0 [--fade-at:80%_40%]" aria-hidden />
             <div className="pointer-events-none absolute -right-20 -top-20 h-80 w-80 rounded-full bg-accent opacity-25 blur-[90px]" aria-hidden />
