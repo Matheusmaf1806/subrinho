@@ -45,7 +45,8 @@ import type { ActionState } from "@/components/ui-client";
 import { isValidCpfOrCnpj, onlyDigits } from "@/lib/br";
 import { date, paxSummary } from "@/lib/format";
 import { loadCartView } from "@/server/cart/service";
-import { storeInsight } from "./_lib/insight";
+import { agencyView, storeInsight } from "./_lib/insight";
+import { setClientView } from "./_lib/client-view";
 import { crossSellFor, type CrossSell } from "./_lib/cross-sell";
 import { toItemVMs, totalsVM } from "./_components/cart-vm";
 import { categoryLabel } from "./_components/category";
@@ -406,6 +407,14 @@ export async function toggleAdminModeAction(slug: string) {
   revalidateStore(store, "", "layout");
 }
 
+/** Liga/desliga "ver como cliente" (esconde comissão e modo ADMIN). Só faz algo para o ADMIN da agência. */
+export async function clientViewAction(slug: string, on: boolean) {
+  const store = await getStore(slug);
+  if (!(await agencyView(store.id))) return;
+  await setClientView(on);
+  revalidateStore(store, "", "layout");
+}
+
 // ───────────── Checkout ─────────────
 
 const personSchema = z.object({
@@ -656,6 +665,7 @@ export type QuickOption = {
   per: "adult" | "stay";
   /** Ingresso: preço de 1 criança (null = sem preço de criança informado). */
   childPix?: string | null;
+  childInstallment?: string | null;
   /** Total para as datas e pessoas escolhidas (null = não deu para calcular aqui; o carrinho confirma). */
   total: QuickPrice | null;
   /** false = o total não inclui as crianças (a API não informa o preço delas antes de cotar). */
@@ -704,12 +714,15 @@ export async function quickOptionsAction(slug: string, ref: string, input: Quick
         let total = price(o.price!);
         let commission = o.price!.commission?.amount.toString();
         let childPix: string | null = null;
+        let childInstallment: string | null = null;
         let totalComplete = true;
         if (kind === "tickets") {
           // ingresso: o preço da vitrine é de 1 adulto; aqui o total é para as pessoas escolhidas
           const childLines = o.childLines?.length ? o.childLines : null;
           try {
-            childPix = childLines ? quoteDisplayPrice(ctx, target, o.currency, childLines, null).pix.toString() : null;
+            const child = childLines ? quoteDisplayPrice(ctx, target, o.currency, childLines, null) : null;
+            childPix = child?.pix.toString() ?? null;
+            childInstallment = child?.installment.toString() ?? null;
           } catch {
             childPix = null;
           }
@@ -734,6 +747,7 @@ export async function quickOptionsAction(slug: string, ref: string, input: Quick
           installment: o.price!.installment.toString(),
           per: kind === "tickets" ? "adult" : "stay",
           childPix,
+          childInstallment,
           total,
           totalComplete,
           freeCancel: !!o.freeCancellationUntil,

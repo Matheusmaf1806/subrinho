@@ -3,13 +3,15 @@ import type { InstallmentPlan } from "@/server/pricing/engine";
 import type { Decimal } from "@/server/pricing/money";
 import { cn } from "@/components/ui";
 import { CommissionBox, type Commission } from "./reveal";
+import { pixOn } from "../_lib/pay";
 
 /**
- * Preço Pix + parcelado. `align="right"`: tudo alinhado à direita a partir do tablet (coluna de
+ * Preço no Pix (quando dá para pagar no Pix) + parcelado; sem Pix, o total do cartão. `align="right"`: tudo alinhado à direita a partir do tablet (coluna de
  * preço dos cartões); no celular fica à esquerda.
  */
 export function PriceTag({
-  pix,
+  pix: pixPrice,
+  installment,
   plan,
   from,
   size = "md",
@@ -20,6 +22,7 @@ export function PriceTag({
   align = "left",
 }: {
   pix: Decimal | string;
+  installment: Decimal | string;
   plan: InstallmentPlan;
   from?: boolean;
   size?: "sm" | "md" | "lg";
@@ -31,16 +34,17 @@ export function PriceTag({
   align?: "left" | "right";
 }) {
   const sub = invert ? "text-white/60" : "text-muted";
+  const pix = pixOn();
   const right = align === "right";
   return (
     <div className={cn("flex flex-col leading-tight", right && "sm:items-end sm:text-right", className)}>
       {from && <div className={cn("text-xs font-medium", sub)}>a partir de</div>}
       <div className={cn("flex items-baseline gap-1.5 font-semibold tracking-[-0.035em] tabular", size === "lg" ? "text-[2.5rem] leading-none" : size === "sm" ? "text-[1.375rem]" : "text-[1.75rem]")}>
-        {brl(pix)}
-        <span className={cn("text-[13px] font-semibold tracking-normal", invert ? "text-white" : "text-accent-ink")}>no Pix</span>
+        {brl(pix ? pixPrice : installment)}
+        {pix && <span className={cn("text-[13px] font-semibold tracking-normal", invert ? "text-white" : "text-accent-ink")}>no Pix</span>}
       </div>
       <div className={cn("mt-1 text-[13px] tabular", sub)}>
-        ou <span className={invert ? "text-white" : "text-ink"}>{plan.count}x de {brl(plan.installment)}</span> sem juros
+        {pix ? "ou" : "em até"} <span className={invert ? "text-white" : "text-ink"}>{plan.count}x de {brl(plan.installment)}</span> sem juros
       </div>
       {note && <div className={cn("mt-1 text-xs", sub)}>{note}</div>}
       {commission && <CommissionBox c={commission} className="mt-3" />}

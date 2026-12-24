@@ -73,7 +73,8 @@ export async function searchCatalog(
     if (!cur) grouped.set(key, p);
     else {
       const best = p.price.pix.lt(cur.price.pix) ? p : cur;
-      grouped.set(key, { ...best, offers: cur.offers + 1 });
+      // a posição pode vir só de um dos fornecedores
+      grouped.set(key, { ...best, geo: best.geo ?? cur.geo ?? p.geo, offers: cur.offers + 1 });
     }
   }
   // fotos pelo domínio da loja (o endereço original revela o fornecedor)

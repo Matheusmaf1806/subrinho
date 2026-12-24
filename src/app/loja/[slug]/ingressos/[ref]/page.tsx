@@ -14,6 +14,7 @@ import { RelatedProducts } from "../../_components/related";
 import { CompleteTrip } from "../../_components/complete-trip";
 import { explicitFrom, quickContext } from "../../_lib/quick";
 import { addToCartAction } from "../../actions";
+import { pixOn, shown } from "../../_lib/pay";
 
 // Consulta o produto e os horários da data no fornecedor.
 export const maxDuration = 60;
@@ -43,23 +44,23 @@ export default async function TicketDetail({
   const childRule = p.paxRules.find((r) => r.type === "CHILD");
   const options = await Promise.all(
     p.options.map(async (o) => {
-      let childPix: number | null = null;
+      let childPrice: number | null = null;
       let childCommission: number | null = null;
       try {
         // o fornecedor já informa o custo infantil da opção; senão, cota 1 criança
         const lines = o.childLines !== undefined ? o.childLines : (await adapter.quote({ productId, optionId: o.optionId, date: d.data, pax: { adults: 0, children: 1 } })).lines;
         const child = lines?.length ? quoteDisplayPrice(ctx, { ...p, optionId: o.optionId }, o.currency, lines, null, { commission: reveal.commission }) : null;
-        childPix = child ? Number(child.pix.toString()) : null;
+        childPrice = child ? Number(shown(child).toString()) : null;
         childCommission = child?.commission ? Number(child.commission.amount.toString()) : null;
       } catch {
-        childPix = null;
+        childPrice = null;
       }
       return {
         optionId: o.optionId,
         title: o.title,
         description: o.description,
-        adultPix: o.price ? Number(o.price.pix.toString()) : 0,
-        childPix,
+        adultPrice: o.price ? Number(shown(o.price).toString()) : 0,
+        childPrice,
         available: o.available && !!o.price,
         // só para quem pode ver (o componente roda no navegador: sem permissão, nem vai na página)
         ...(o.price?.commission ? { adultCommission: Number(o.price.commission.amount.toString()), childCommission, commissionPct: Number(o.price.commission.pct.toString()) } : {}),
@@ -78,6 +79,7 @@ export default async function TicketDetail({
             productRef={productRef(supplier, productId)}
             destination={p.destination || d.destino}
             options={options}
+            pix={pixOn()}
             childLabel={childRule?.label ?? "Criança"}
             defaultDate={d.data}
             minDate={minDate}

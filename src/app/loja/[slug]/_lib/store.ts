@@ -9,6 +9,7 @@ import type { CartActor } from "@/server/cart/service";
 import { loadPricingContext } from "@/server/pricing/context";
 import { classifyHost, domainConfig, STORE_HOST_HEADER } from "@/lib/store-domains";
 import { storePublicUrl } from "@/server/store-links";
+import { clientView } from "./client-view";
 
 export type Store = typeof affiliates.$inferSelect;
 
@@ -82,7 +83,9 @@ export function actorOf(v: StoreViewer | null): CartActor {
 }
 
 export async function viewerFor(store: Store) {
-  return storeViewer(store.id);
+  const v = await storeViewer(store.id);
+  // "ver como cliente": sem modo ADMIN (margem dos itens) enquanto durar
+  return v?.kind === "AFFILIATE" && v.adminMode && (await clientView()) ? { ...v, adminMode: false } : v;
 }
 
 /** Caminho dentro da loja (com ou sem prefixo, conforme o endereço de acesso). */

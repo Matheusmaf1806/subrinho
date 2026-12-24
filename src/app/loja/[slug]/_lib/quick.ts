@@ -7,6 +7,7 @@ import type { SearchDefaults } from "../_components/search-forms";
 import type { Store } from "./store";
 import { addToCartAction, quickOptionsAction } from "../actions";
 import type { QuickCtx } from "../_components/quick-add";
+import { pixOn } from "./pay";
 import { quickDefaults, type Explicit } from "./quick-defaults";
 
 export type { QuickDefaults } from "./quick-defaults";
@@ -19,5 +20,5 @@ export function explicitFrom(raw: Record<string, string | string[] | undefined>)
 
 /** Tudo que o card precisa para o adicionar rápido (ações já presas à loja + padrões). */
 export async function quickContext(store: Store, d: Required<SearchDefaults>, minDate: string, explicit: Explicit = {}): Promise<QuickCtx> {
-  return { add: addToCartAction.bind(null, store.slug), options: quickOptionsAction.bind(null, store.slug), defaults: await quickDefaults(store, d, minDate, { explicit }), minDate };
+  return { pix: pixOn(), add: addToCartAction.bind(null, store.slug), options: quickOptionsAction.bind(null, store.slug), defaults: await quickDefaults(store, d, minDate, { explicit }), minDate };
 }

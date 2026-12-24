@@ -20,6 +20,7 @@ import { LodgingSearch } from "../../_components/search-forms";
 import { MobileSearchToggle } from "../../_components/search-toggle";
 import { AddToCartForm } from "../../_components/add-to-cart";
 import { PriceTag } from "../../_components/price-tag";
+import { shown } from "../../_lib/pay";
 import { HotelGallery } from "../../_components/hotel/hotel-gallery";
 import { RoomFilters } from "../../_components/hotel/room-filters";
 import { RoomPhoto } from "../../_components/hotel/room-photo";
@@ -271,10 +272,11 @@ export default async function HotelDetail({
                         {o.price && (
                           <PriceTag
                             pix={o.price.pix}
+                            installment={o.price.installment}
                             plan={o.price.plan}
                             size="sm"
                             commission={o.price.commission}
-                            note={`total da estadia · ${nights} noite${nights > 1 ? "s" : ""}${nights > 1 ? ` · ≈ ${brl(Number(o.price.pix.div(nights).toFixed(0)))}/noite` : ""}`}
+                            note={`total da estadia · ${nights} noite${nights > 1 ? "s" : ""}${nights > 1 ? ` · ≈ ${brl(Number(shown(o.price).div(nights).toFixed(0)))}/noite` : ""}`}
                             align="right"
                           />
                         )}

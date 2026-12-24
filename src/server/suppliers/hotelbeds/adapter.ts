@@ -38,7 +38,7 @@ import {
 } from "../types";
 import { cached, cacheGet, cacheSet } from "../hotels/cache";
 import { EMPTY_HOTEL_CONTENT, formatMeters, groupAmenities, hbImageTag, hhmm, issuesDuring, roomAmenitiesFrom } from "../hotels/content";
-import { asCurrency, boardLabel, brDate, hotelGroupKey, htmlToText, money2, parseStars, rankFacilities, splitName, stableId, starsText, titleCase, validateStay } from "../hotels/common";
+import { asCurrency, boardLabel, brDate, geoOf, hotelGroupKey, htmlToText, money2, parseStars, rankFacilities, splitName, stableId, starsText, titleCase, validateStay } from "../hotels/common";
 import { destinationCount, parseCityName, resolveDestination, saveSupplierDestinations, supplierCodesFor, type DestinationRow } from "../hotels/destinations";
 import { CHILD_MAX_AGE, HOTEL_MAX_ADULTS, HOTEL_MAX_CHILDREN, HOTEL_MAX_ROOMS, distributeRooms, normalizeHotelPax, occupancyKey, occupancyLabel, paxKey, type RoomOccupancy } from "../hotels/occupancy";
 import { assignGuests } from "../ggt/adapter";
@@ -101,7 +101,7 @@ type AvailabilityRS = { hotels?: { hotels?: HbHotel[]; total?: number } };
 type CheckRateRS = { hotel?: HbHotel & { totalNet?: string | number; modificationPolicies?: { cancellation?: boolean; modification?: boolean } } };
 type BookingRS = { booking?: HbBooking };
 /** Hotel da disponibilidade sem a lista crua de quartos (as opções já montadas vão junto no cache). */
-type HbHotelLite = Pick<HbHotel, "code" | "name" | "categoryCode" | "categoryName" | "destinationName" | "zoneName" | "currency" | "paymentDataRequired">;
+type HbHotelLite = Pick<HbHotel, "code" | "name" | "categoryCode" | "categoryName" | "destinationName" | "zoneName" | "currency" | "paymentDataRequired" | "latitude" | "longitude">;
 export type HbHotelOffer = { hotel: HbHotelLite; options: HbOption[] };
 type HbBooking = {
   reference: string;
@@ -361,7 +361,7 @@ export function createHotelbedsAdapter(cfg: HotelbedsConfig, opts: { transport?:
     const r = await client.booking<AvailabilityRS>("POST", "/hotels", body, 30_000);
     return (r.hotels?.hotels ?? [])
       .map((h) => ({
-        hotel: { code: h.code, name: h.name, categoryCode: h.categoryCode, categoryName: h.categoryName, destinationName: h.destinationName, zoneName: h.zoneName, currency: h.currency, paymentDataRequired: h.paymentDataRequired },
+        hotel: { code: h.code, name: h.name, categoryCode: h.categoryCode, categoryName: h.categoryName, destinationName: h.destinationName, zoneName: h.zoneName, currency: h.currency, paymentDataRequired: h.paymentDataRequired, latitude: h.latitude, longitude: h.longitude },
         options: buildOptions(h, p.groups),
       }))
       .filter((x) => x.options.length);
@@ -506,6 +506,7 @@ export function createHotelbedsAdapter(cfg: HotelbedsConfig, opts: { transport?:
       stars,
       perks: { breakfast, refundable },
       area: zone,
+      geo: geoOf(h.latitude, h.longitude),
     };
   }
 

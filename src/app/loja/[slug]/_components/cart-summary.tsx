@@ -4,6 +4,7 @@ import { brl } from "@/lib/format";
 import type { ActionState } from "@/components/ui-client";
 import type { TotalsVM } from "./cart-vm";
 import { CouponBox } from "./coupon-box";
+import { pixOn } from "../_lib/pay";
 
 /** Resumo em bloco preto (estilo cartaz). */
 export function CartSummary({
@@ -17,13 +18,16 @@ export function CartSummary({
   removeCoupon?: (layer: "SUBRINHO" | "AFFILIATE") => () => Promise<void>;
   children?: ReactNode;
 }) {
+  const pix = pixOn();
+  // sem Pix, subtotal e cupons acompanham o total do cartão na mesma proporção (a soma fecha)
+  const k = pix || !Number(t.pix) ? 1 : Number(t.installment) / Number(t.pix);
   return (
     <div className="rounded-[2rem] bg-ink p-6 text-white sm:p-7">
       <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/50">Resumo</p>
       <dl className="mt-5 space-y-2.5 text-[15px]">
         <div className="flex justify-between">
           <dt className="text-white/60">Subtotal</dt>
-          <dd className="font-semibold tabular">{brl(t.listPix)}</dd>
+          <dd className="font-semibold tabular">{brl(Number(t.listPix) * k)}</dd>
         </div>
         {t.coupons
           .filter((c) => Number(c.total) > 0)
@@ -39,7 +43,7 @@ export function CartSummary({
                   </form>
                 )}
               </dt>
-              <dd className="font-semibold text-emerald-300 tabular">− {brl(c.total)}</dd>
+              <dd className="font-semibold text-emerald-300 tabular">− {brl(Number(c.total) * k)}</dd>
             </div>
           ))}
       </dl>
@@ -49,13 +53,13 @@ export function CartSummary({
         </p>
       ))}
       <div className="mt-6 border-t border-white/10 pt-6">
-        <p className="text-[13px] text-white/60">Total no Pix</p>
-        <p className="mt-1 text-[2.75rem] font-semibold leading-none tracking-[-0.05em] tabular">{brl(t.pix)}</p>
+        <p className="text-[13px] text-white/60">{pix ? "Total no Pix" : "Total"}</p>
+        <p className="mt-1 text-[2.75rem] font-semibold leading-none tracking-[-0.05em] tabular">{brl(pix ? t.pix : t.installment)}</p>
         <p className="mt-3 text-[14px] text-white/60 tabular">
-          ou <span className="text-white">{t.plan.count}x de {brl(t.plan.installment)}</span> sem juros · {brl(t.installment)}
+          {pix ? "ou" : "em até"} <span className="text-white">{t.plan.count}x de {brl(t.plan.installment)}</span> sem juros{pix ? ` · ${brl(t.installment)}` : ""}
         </p>
         {t.commission && (
-          <p className="mt-3 rounded-xl bg-emerald-400/15 px-3 py-2 text-[13px] font-semibold text-emerald-200 tabular" title="Só o ADMIN da agência vê">
+          <p data-commission className="mt-3 rounded-xl bg-emerald-400/15 px-3 py-2 text-[13px] font-semibold text-emerald-200 tabular" title="Só o ADMIN da agência vê">
             Comissão da agência neste carrinho: {brl(t.commission)}
           </p>
         )}

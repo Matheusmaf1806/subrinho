@@ -16,7 +16,9 @@ type Photo = { url: string; tag: string | null };
 export const GALLERY_EVENT = "hotel-gallery:open";
 export type GalleryRequest = { tag?: string | null; urls?: string[] };
 
-export function HotelGallery({ photos, title }: { photos: Photo[]; title: string }) {
+export function HotelGallery({ photos: all, title }: { photos: Photo[]; title: string }) {
+  // alguns fornecedores mandam a mesma foto mais de uma vez
+  const photos = useMemo(() => [...new Map(all.map((p) => [p.url, p])).values()], [all]);
   const [open, setOpen] = useState(false);
   const [tag, setTag] = useState<string | null>(null);
   const [index, setIndex] = useState(0);

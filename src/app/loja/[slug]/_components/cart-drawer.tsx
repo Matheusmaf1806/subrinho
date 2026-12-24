@@ -247,7 +247,7 @@ export function CartDrawer({
                         </p>
                         <p className="shrink-0 text-right leading-tight">
                           <span className="whitespace-nowrap text-[15px] font-semibold text-ink tabular">{fmt(pixAvailable ? i.pix : i.installment)}</span>
-                          {i.commission && <span className="block text-[11px] font-semibold text-emerald-700 tabular">comissão {fmt(i.commission)}</span>}
+                          {i.commission && <span data-commission className="block text-[11px] font-semibold text-emerald-700 tabular">comissão {fmt(i.commission)}</span>}
                         </p>
                       </div>
                     </div>
@@ -275,7 +275,7 @@ export function CartDrawer({
                   {cart.planCount}x de <span className="font-semibold text-ink tabular">{fmt(cart.planInstallment)}</span> sem juros
                 </p>
               </div>
-              {cart.commission && <p className="mt-2 rounded-xl bg-emerald-50 px-3 py-1.5 text-[13px] font-semibold text-emerald-800 tabular">Comissão da agência: {fmt(cart.commission)}</p>}
+              {cart.commission && <p data-commission className="mt-2 rounded-xl bg-emerald-50 px-3 py-1.5 text-[13px] font-semibold text-emerald-800 tabular">Comissão da agência: {fmt(cart.commission)}</p>}
               <div className="mt-3 grid grid-cols-[auto_1fr] gap-2">
                 <Link href={`${base}/carrinho/${cart.token}`} onClick={() => setOpen(false)} className="flex h-12 items-center justify-center rounded-full bg-surface px-5 text-[14px] font-semibold text-ink transition hover:bg-surface-2">
                   Editar ou usar cupom

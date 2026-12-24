@@ -26,6 +26,7 @@ import {
   Wifi,
   type LucideIcon,
 } from "lucide-react";
+import { pixOn, shown } from "../../_lib/pay";
 import type { HotelContent } from "@/server/suppliers/types";
 import { brl, date } from "@/lib/format";
 import type { InstallmentPlan } from "@/server/pricing/engine";
@@ -150,7 +151,7 @@ export function HotelOverview({ h, allAmenities }: { h: HotelContent; allAmeniti
 
 // ───────────────────────── Painel de reserva (lateral fixa) ─────────────────────────
 
-type Price = { pix: Decimal; plan: InstallmentPlan; commission?: Commission };
+type Price = { pix: Decimal; installment: Decimal; plan: InstallmentPlan; commission?: Commission };
 
 /**
  * Painel lateral que acompanha a rolagem: preço a partir de, comissão (ADMIN), datas com os
@@ -184,10 +185,10 @@ export function BookingSummary({
         <>
           <p className="text-[13px] text-muted">a partir de</p>
           <p className="mt-0.5 flex items-baseline gap-1.5 text-[2rem] font-semibold leading-none tracking-[-0.04em] text-ink tabular">
-            {brl(price.pix)} <span className="text-[13px] font-semibold tracking-normal text-accent-ink">no Pix</span>
+            {brl(shown(price))} {pixOn() && <span className="text-[13px] font-semibold tracking-normal text-accent-ink">no Pix</span>}
           </p>
           <p className="mt-1.5 text-[13px] text-muted tabular">
-            ou <span className="text-ink">{price.plan.count}x de {brl(price.plan.installment)}</span> sem juros
+            {pixOn() ? "ou" : "em até"} <span className="text-ink">{price.plan.count}x de {brl(price.plan.installment)}</span> sem juros
           </p>
           <p className="mt-0.5 text-[12px] text-muted">
             total da estadia · {nights} noite{nights > 1 ? "s" : ""} · {pax}
@@ -249,9 +250,9 @@ export function MobileBookingBar({ price, nights }: { price: Price | null; night
         <div className="min-w-0 leading-tight">
           <p className="text-[11px] text-muted">a partir de · {nights} noite{nights > 1 ? "s" : ""}</p>
           <p className="text-[19px] font-semibold tracking-[-0.03em] text-ink tabular">
-            {brl(price.pix)} <span className="text-[12px] font-semibold text-accent-ink">Pix</span>
+            {brl(shown(price))} {pixOn() && <span className="text-[12px] font-semibold text-accent-ink">Pix</span>}
           </p>
-          {price.commission && <p className="text-[12px] font-semibold text-emerald-700 tabular">comissão {brl(price.commission.amount)}</p>}
+          {price.commission && <p data-commission className="text-[12px] font-semibold text-emerald-700 tabular">comissão {brl(price.commission.amount)}</p>}
         </div>
         <a href="#quartos" className="inline-flex h-11 shrink-0 items-center rounded-full bg-accent px-5 text-[14px] font-semibold text-accent-fg">
           Ver quartos

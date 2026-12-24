@@ -42,6 +42,7 @@ import { EMPTY_HOTEL_CONTENT, groupAmenities, matchRoomPhotos, photoTag, roomAme
 import {
   ascii,
   asCurrency,
+  geoOf,
   boardLabel,
   brDate,
   hotelGroupKey,
@@ -511,6 +512,7 @@ export function createGgtAdapter(cfg: GgtConfig, opts: { fetch?: typeof fetch } 
       stars: h.stars,
       perks: { breakfast, refundable },
       area: h.location ? titleCase(h.location) : null,
+      geo: geoOf(h.lat, h.lng),
     };
   }
 

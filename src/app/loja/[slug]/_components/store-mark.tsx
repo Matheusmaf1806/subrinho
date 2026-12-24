@@ -7,7 +7,7 @@ export function StoreMark({ store, className, onDark }: { store: Pick<Store, "na
   const src = onDark ? store.logoOnDarkUrl : store.logoUrl;
   if (src) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={src} alt={store.name} className={cn("h-10 w-auto max-w-[180px] object-contain", className)} />;
+    return <img src={src} alt={store.name} className={cn("h-10 w-auto max-w-[min(240px,44vw)] object-contain object-left", className)} />;
   }
   return (
     <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-[30%] bg-brand text-[15px] font-semibold tracking-[-0.04em] text-brand-fg", className)} aria-hidden>

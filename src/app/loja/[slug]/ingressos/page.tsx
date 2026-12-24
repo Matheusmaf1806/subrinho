@@ -15,6 +15,7 @@ import { ListingHeader, NoResults } from "../_components/listing";
 import { ProductCard } from "../_components/product-card";
 import { MobileSearchToggle } from "../_components/search-toggle";
 import { date } from "@/lib/format";
+import { pixOn } from "../_lib/pay";
 
 export const metadata = { title: "Ingressos e Experiências" };
 // Catálogo do fornecedor (cache de horas) + preço da temporada da data escolhida.
@@ -55,7 +56,7 @@ export default async function TicketsPage({ params, searchParams }: { params: Pr
           </MobileSearchToggle>
         </ListingHeader>
       ) : (
-        <ListingHeader eyebrow="Ingressos e experiências" image="colosseumArches" title="Ingressos sem fila." subtitle="Parques, museus e passeios com data marcada, no Pix ou em 10x sem juros.">
+        <ListingHeader eyebrow="Ingressos e experiências" image="colosseumArches" title="Ingressos sem fila." subtitle={`Parques, museus e passeios com data marcada, ${pixOn() ? "no Pix ou " : ""}em até 10x sem juros.`}>
           {search}
         </ListingHeader>
       )}
