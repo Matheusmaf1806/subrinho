@@ -79,8 +79,8 @@
   /* Cor escura: blocos, botões escuros e texto */
   --color-ink: var(--theme-ink, #0a0a0b);
   --color-ink-2: var(--theme-ink-2, #1d1d20);
-  /* Fundo da loja (creme na letra "Editorial", branco nas outras) */
-  --color-paper: var(--theme-paper, #ffffff);
+  /* Fundo da loja */
+  --color-paper: #fff;
   --font-display: var(--theme-display, var(--theme-font, "Inter Tight Variable")), Georgia, serif;
 }
 
@@ -189,11 +189,11 @@
 .store-root,
 .store-portal {
   --top0: 124px;
-  --tint: var(--theme-paper, #fff);
-  --color-surface: color-mix(in oklab, var(--theme-ink, #0a0a0b) 5%, var(--theme-paper, #fff));
-  --color-surface-2: color-mix(in oklab, var(--theme-ink, #0a0a0b) 10%, var(--theme-paper, #fff));
-  --color-line: color-mix(in oklab, var(--theme-ink, #0a0a0b) 14%, var(--theme-paper, #fff));
-  --color-muted: color-mix(in oklab, var(--theme-ink, #0a0a0b) 68%, var(--theme-paper, #fff));
+  --tint: #fff;
+  --color-surface: color-mix(in oklab, var(--theme-ink, #0a0a0b) 5%, #fff);
+  --color-surface-2: color-mix(in oklab, var(--theme-ink, #0a0a0b) 10%, #fff);
+  --color-line: color-mix(in oklab, var(--theme-ink, #0a0a0b) 14%, #fff);
+  --color-muted: color-mix(in oklab, var(--theme-ink, #0a0a0b) 68%, #fff);
 }
 @media (min-width: 1024px) {
   .store-root {
@@ -796,7 +796,7 @@ dialog::backdrop {
     background-color 0.3s ease;
 }
 [data-scrolled] .store-header {
-  background-color: color-mix(in oklab, var(--theme-paper, #fff) 94%, transparent);
+  background-color: color-mix(in oklab, #fff 94%, transparent);
   box-shadow: 0 1px 0 var(--color-line);
 }
 
