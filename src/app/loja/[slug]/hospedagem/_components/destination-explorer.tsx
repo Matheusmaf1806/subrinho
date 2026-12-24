@@ -10,7 +10,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { cn } from "@/components/ui";
-import { photo } from "@/lib/images";
+import { fit, photo } from "@/lib/images";
 import { HOTEL_PLACES, REGIONS, type HotelPlace, type Region } from "@/lib/hotel-places";
 
 const GlobeMap = dynamic(() => import("./globe-map").then((m) => m.GlobeMap), { ssr: false });
@@ -69,7 +69,7 @@ export function DestinationExplorer({ base, query, others }: { base: string; /**
             <li key={p.id} data-enter style={{ "--d": `${i * 45}ms` } as React.CSSProperties} className={cn("group relative overflow-hidden rounded-[1.75rem] bg-ink", i === 0 && tiles.length % 2 === 1 && "col-span-2", span[i])}>
               <Link href={href(p.id, p.name)} className="absolute inset-0 text-white">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={photo(p.image, 1000, 640)} alt="" loading="lazy" className="h-full w-full object-cover transition duration-[1.2s] ease-out group-hover:scale-[1.07]" />
+                <img {...fit(photo(p.image, 1000, 640), i === 0 ? "(max-width: 1023px) 100vw, 700px" : "(max-width: 1023px) 50vw, 345px", 1280)} alt="" loading={i < 3 ? "eager" : "lazy"} className="h-full w-full object-cover transition duration-[1.2s] ease-out group-hover:scale-[1.07]" />
                 <span aria-hidden className="absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,.72),rgba(0,0,0,.08)_60%)]" />
                 <ArrowUpRight aria-hidden className="absolute right-4 top-4 h-6 w-6 opacity-80 transition duration-300 group-hover:-translate-y-1 group-hover:translate-x-1 sm:right-6 sm:top-6" />
                 <span className="absolute inset-x-4 bottom-4 sm:inset-x-6 sm:bottom-5">
@@ -96,13 +96,13 @@ export function DestinationExplorer({ base, query, others }: { base: string; /**
         <div className="relative grid lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)]">
           <div className="p-7 pb-2 sm:p-10 lg:flex lg:max-h-[540px] lg:flex-col lg:pb-10">
             <h2 id="globo-hotel" className="text-[clamp(1.9rem,3.2vw,2.9rem)] font-semibold leading-[1.02] tracking-[-0.045em]">Gire o mundo.</h2>
-            <p className="mt-3 text-[16px] leading-relaxed text-white/65">Toque em uma foto para abrir os hotéis do lugar, com as suas datas.</p>
+            <p className="mt-3 text-[16px] leading-relaxed text-white/75">Toque em uma foto para abrir os hotéis do lugar, com as suas datas.</p>
             <ul className="no-scrollbar mt-6 min-h-0 max-lg:hidden lg:flex-1 lg:overflow-y-auto">
               {HOTEL_PLACES.map((p) => (
                 <li key={p.id}>
-                  <Link href={href(p.id, p.name)} prefetch={false} onMouseEnter={() => setFocus(p.id)} onFocus={() => setFocus(p.id)} className={cn("flex items-center justify-between gap-3 border-b border-white/10 py-2.5 transition", focus === p.id ? "text-white" : "text-white/60 hover:text-white")}>
+                  <Link href={href(p.id, p.name)} prefetch={false} onMouseEnter={() => setFocus(p.id)} onFocus={() => setFocus(p.id)} className={cn("flex items-center justify-between gap-3 border-b border-white/10 py-2.5 transition", focus === p.id ? "text-white" : "text-white/75 hover:text-white")}>
                     <span className="text-[17px] font-semibold tracking-[-0.02em]">{p.name}</span>
-                    <span className="text-[13px] text-white/45">{p.country}</span>
+                    <span className="text-[13px] text-white/75">{p.country}</span>
                   </Link>
                 </li>
               ))}

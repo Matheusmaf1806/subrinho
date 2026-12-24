@@ -10,7 +10,7 @@ import { deleteAccountAction } from "../actions";
 import { brl, dateTime, ORDER_STATUS_LABEL, orderNumber } from "@/lib/format";
 import { getStore, storeBase, viewerFor } from "../_lib/store";
 
-export const metadata = { title: "Minha conta" };
+export const metadata = { title: "Minha conta", robots: { index: false, follow: false } };
 
 export default async function AccountPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;

@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const store = await getStore((await params).slug);
   const brand = storeBrand(store, await storeBase(store));
   return {
-    title: { default: store.name, template: `%s · ${store.name}` },
+    title: { absolute: store.name, template: `%s · ${store.name}` },
     // endereço oficial da loja (domínio próprio verificado ou subdomínio), para buscadores e prévias de link
     metadataBase: new URL(storePublicUrl(store)),
     description: `${store.name} · ${brand.tagline}`,
@@ -44,11 +44,16 @@ export default async function StoreLayout({ children, params }: { children: Reac
   return (
     <div style={themeStyle(store)} data-agency={agency && !agency.asClient ? "" : undefined} className="store-root flex min-h-screen flex-col bg-white font-sans text-ink">
       <ThemeRoot theme={store} />
+      <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-ink focus:px-5 focus:py-3 focus:text-[15px] focus:font-semibold focus:text-white">
+        Pular para o conteúdo
+      </a>
       <Suspense fallback={null}>
         <NavFeedback />
       </Suspense>
       <StoreHeader store={store} base={base} viewer={viewer} agency={agency} cartCount={count} cartHref={cartHref} categories={cats.live} pixAvailable={pixAvailable} />
-      <div className="flex-1">{children}</div>
+      <div id="conteudo" tabIndex={-1} className="flex-1 outline-none">
+        {children}
+      </div>
       <ScrollState />
       <StoreFooter
         store={store}

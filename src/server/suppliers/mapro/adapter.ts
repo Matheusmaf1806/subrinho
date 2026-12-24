@@ -49,6 +49,7 @@ import {
   rankAmenities,
   sqftToM2,
 } from "../houses/common";
+import { houseTitlePt } from "@/lib/house-title";
 import { MaproApiError, MaproClient, maproConfig, type MaproConfig, type Transport } from "./client";
 
 /** Política de cancelamento: a API não informa, vale MAPRO_FREE_CANCEL_DAYS (ver houses/common). */
@@ -370,7 +371,7 @@ export function createMaproAdapter(cfg: MaproConfig, opts: { transport?: Transpo
     return o.fresh ? load() : cached(`mapro:${account}:pq:${p.id}:${checkIn}:${checkOut}`, QUOTE_TTL, load);
   }
 
-  const titleOf = (p: MpProperty) => pick(p.title) || p.alias || "Casa de temporada";
+  const titleOf = (p: MpProperty) => houseTitlePt(pick(p.title) || p.alias || "Casa de temporada", propertyTypeLabel(p.propertyType));
   const subtitleOf = (p: MpProperty) =>
     [propertyTypeLabel(p.propertyType), p.bedrooms ? `${p.bedrooms} quarto${p.bedrooms > 1 ? "s" : ""}` : null, p.bathrooms ? `${bathroomsText(p.bathrooms)} banheiro${Number(p.bathrooms) > 1 ? "s" : ""}` : null, p.maxOccupancy ? `até ${p.maxOccupancy} hóspedes` : null]
       .filter(Boolean)

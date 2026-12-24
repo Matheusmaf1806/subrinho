@@ -86,6 +86,27 @@ export function photo(idOrKey: PhotoKey | string, w = 1200, h?: number): string 
   return `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&q=75${size}`;
 }
 
+/** Larguras em que a loja pede fotos (as de fornecedor são reduzidas em /m, ver src/app/m). */
+export const WIDTHS = [160, 320, 480, 640, 960, 1280, 1600] as const;
+
+/** A mesma foto em outra largura: Unsplash pelo endereço, foto de fornecedor pelo /m. Outras ficam como estão. */
+export function atWidth(url: string, w: number): string {
+  if (url.startsWith("/m/")) return `${url.split("?")[0]}?w=${w}`;
+  if (!url.startsWith("https://images.unsplash.com/")) return url;
+  const u = new URL(url);
+  const [ow, oh] = [Number(u.searchParams.get("w")), Number(u.searchParams.get("h"))];
+  u.searchParams.set("w", String(w));
+  if (ow && oh) u.searchParams.set("h", String(Math.round((oh * w) / ow)));
+  return u.toString();
+}
+
+/** src + srcSet + sizes: o navegador baixa só o tamanho que a tela precisa. */
+export function fit(url: string, sizes: string, max = 1600): { src: string; srcSet?: string; sizes?: string } {
+  if (!url.startsWith("/m/") && !url.startsWith("https://images.unsplash.com/")) return { src: url };
+  const list = WIDTHS.filter((w) => w <= max);
+  return { srcSet: list.map((w) => `${atWidth(url, w)} ${w}w`).join(", "), sizes, src: atWidth(url, Math.min(960, max)) };
+}
+
 /** Foto para o PDF: JPEG no tamanho certo entra comprimido como está; outro formato é regravado e pesa dezenas de vezes mais. */
 export function paperPhoto(url: string, w: number, h: number): string {
   if (!url.startsWith("https://images.unsplash.com/")) return url;

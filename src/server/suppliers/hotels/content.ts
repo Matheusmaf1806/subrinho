@@ -236,7 +236,8 @@ export function splitDescription(text: string): DescriptionParts {
   let airport = false;
 
   const add = (line: string) => {
-    const l = dropBoilerplate(line);
+    // sobra de título composto já em cache ("Quartos: & Accommodation Make yourself…")
+    const l = dropBoilerplate(line.replace(/^&\s*(?:accommodations?|conditions|entertainment|drinks?)\b:?\s*/i, ""));
     if (!l) return;
     if (kind === "nearby") {
       if (/aeroporto|airport/i.test(l) && /:$/.test(l)) {

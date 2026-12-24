@@ -36,7 +36,7 @@ function Flight({ city }: { city: StageCity }) {
           <path d="M-6 -1.2 L1 -1.2 L-2 -7 L.4 -7 L5 -1.2 L8 -1.2 Q9.6 0 8 1.2 L5 1.2 L.4 7 L-2 7 L1 1.2 L-6 1.2 L-7.6 3.4 L-9 3.4 L-8.2 0 L-9 -3.4 L-7.6 -3.4 Z" fill="#0a0a0b" />
         </g>
       </svg>
-      <p className="mt-2 flex justify-between text-[12px] font-semibold text-white/85">
+      <p className="mt-2 flex justify-between text-[12px] font-semibold text-white/90">
         <span>São Paulo</span>
         <span className="tabular text-white">{Math.round(city.km / 10) * 10 >= 1000 ? (Math.round(city.km / 10) * 10).toLocaleString("pt-BR") : Math.round(city.km)} km</span>
         <span>{city.name}</span>
@@ -74,7 +74,7 @@ export function DestinationStage({ cities }: { cities: StageCity[] }) {
     if (!auto || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const next = (i + 1) % cities.length;
     // a próxima foto já baixa antes da troca
-    new Image().src = window.innerWidth <= 640 ? photo(cities[next].image, 800, 1250) : photo(cities[next].image, 1800, 1100);
+    new Image().src = window.innerWidth <= 640 ? photo(cities[next].image, 800, 1250) : photo(cities[next].image, 1600, 980);
     const t = setTimeout(() => go(next), EVERY);
     return () => clearTimeout(t);
   }, [auto, i, cities]);
@@ -94,7 +94,7 @@ export function DestinationStage({ cities }: { cities: StageCity[] }) {
               <picture key={c.name}>
                 <source media="(max-width: 640px)" srcSet={photo(c.image, 800, 1250)} />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={photo(c.image, 1800, 1100)} alt="" loading="lazy" className={cn("absolute inset-0 h-full w-full object-cover transition-[opacity,scale] duration-[1.4s] ease-out", n === i ? "opacity-100 [scale:1.04]" : "opacity-0 [scale:1.14]")} />
+                <img src={photo(c.image, 1600, 980)} alt="" loading="lazy" className={cn("absolute inset-0 h-full w-full object-cover transition-[opacity,scale] duration-[1.4s] ease-out", n === i ? "opacity-100 [scale:1.04]" : "opacity-0 [scale:1.14]")} />
               </picture>
             ),
         )}
@@ -127,7 +127,7 @@ export function DestinationStage({ cities }: { cities: StageCity[] }) {
           </p>
           <div key={`l${i}`} className="stage-in mt-6 flex flex-wrap gap-2 [--d:180ms]">
             {city.links.map((l, n) => (
-              <Link key={l.label} href={l.href} className={cn("inline-flex h-12 items-center gap-2 rounded-full px-5 text-[15px] font-semibold transition", n === 0 ? "bg-accent text-accent-fg hover:brightness-110" : "bg-white/16 ring-1 ring-inset ring-white/30 backdrop-blur-md hover:bg-white hover:text-ink")}>
+              <Link key={l.label} href={l.href} className={cn("inline-flex h-12 items-center gap-2 rounded-full px-5 text-[15px] font-semibold transition active:scale-[0.97]", l.label === "Guia" && "max-sm:hidden", n === 0 ? "bg-accent text-accent-fg hover:brightness-110" : "bg-white/16 ring-1 ring-inset ring-white/30 backdrop-blur-md hover:bg-white hover:text-ink")}>
                 {l.label} {n === 0 && <ArrowUpRight className="h-4 w-4" aria-hidden />}
               </Link>
             ))}

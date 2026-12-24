@@ -7,12 +7,14 @@ import { headers } from "next/headers";
 import { eq, or } from "drizzle-orm";
 import { db } from "@/server/db";
 import { affiliates } from "@/server/db/schema";
+import { GUIDES } from "@/lib/destinations";
 import { classifyHost, domainConfig, normalizeHost } from "@/lib/store-domains";
 import { appUrl, storePublicUrl } from "@/server/store-links";
 import { storeCategories } from "./loja/[slug]/_lib/categories";
 
 export const dynamic = "force-dynamic";
 
+const GUIDE_PAGES = ["/destinos", ...GUIDES.map((g) => `/destinos/${g.id}`)];
 const PAGES = ["/termos", "/privacidade", "/cancelamento"];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -24,6 +26,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries = (origin: string) => [
     { url: origin || "/", lastModified: now, changeFrequency: "daily" as const, priority: 1 },
     ...cats.map((c) => ({ url: `${origin}${c}`, lastModified: now, changeFrequency: "daily" as const, priority: 0.8 })),
+    ...GUIDE_PAGES.map((p) => ({ url: `${origin}${p}`, lastModified: now, changeFrequency: "weekly" as const, priority: p === "/destinos" ? 0.7 : 0.6 })),
     ...PAGES.map((p) => ({ url: `${origin}${p}`, lastModified: now, changeFrequency: "monthly" as const, priority: 0.2 })),
   ];
   if (kind.kind !== "platform") {

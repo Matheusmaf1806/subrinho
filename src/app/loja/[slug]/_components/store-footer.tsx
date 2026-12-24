@@ -14,12 +14,12 @@ import { CookiePrefsButton } from "./tracking";
 function Column({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div>
-      <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-white">{title}</h3>
+      <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-white">{title}</h2>
       <ul className="mt-4 space-y-1">{children}</ul>
     </div>
   );
 }
-const link = "inline-flex min-h-9 items-center gap-2.5 text-[15px] text-white/70 transition hover:text-white [overflow-wrap:anywhere]";
+const link = "inline-flex min-h-9 items-center gap-2.5 text-[15px] text-white/80 transition hover:text-white [overflow-wrap:anywhere]";
 
 export function StoreFooter({
   store,
@@ -64,7 +64,7 @@ export function StoreFooter({
               </span>
               <span>
                 <span className="block text-[16px] font-semibold tracking-[-0.02em]">{p.title}</span>
-                <span className="mt-0.5 block text-[14px] text-white/60">{p.text}</span>
+                <span className="mt-0.5 block text-[14px] text-white/75">{p.text}</span>
               </span>
             </li>
           ))}
@@ -91,6 +91,11 @@ export function StoreFooter({
                 </Link>
               </li>
             ))}
+            <li>
+              <Link className={link} href={`${base}/destinos`}>
+                Guias de destino
+              </Link>
+            </li>
           </Column>
           <Column title="Seu pedido">
             <li>
@@ -138,7 +143,7 @@ export function StoreFooter({
           )}
         </div>
 
-        <div className="flex flex-col gap-x-10 gap-y-5 border-t border-white/12 py-7 text-[13px] text-white/60 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-x-10 gap-y-5 border-t border-white/12 py-7 text-[13px] text-white/75 lg:flex-row lg:items-center lg:justify-between">
           <p className="max-w-2xl leading-relaxed">{legal}</p>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             <nav aria-label="Políticas" className="flex flex-wrap gap-x-6 gap-y-2">

@@ -81,9 +81,9 @@ async function RelatedList({ ctx, reveal, category, params, current, hrefBase, q
       : [...others].sort((a, b) => score(a) - score(b)).slice(0, 4);
   return (
     <Shell title={title} eyebrow={eyebrow}>
-      <div className="grid grid-cols-1 gap-x-4 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-x-4 gap-y-6 sm:gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
         {top.map((p) => (
-          <ProductCard key={productRef(p.supplierCode, p.productId)} p={p} href={`${hrefBase}/${productRef(p.supplierCode, p.productId)}${query ? `?${query}` : ""}`} note={note} nights={nights} quick={quick} />
+          <ProductCard key={productRef(p.supplierCode, p.productId)} p={p} href={`${hrefBase}/${productRef(p.supplierCode, p.productId)}${query ? `?${query}` : ""}`} note={note} nights={nights} quick={quick} compact />
         ))}
       </div>
     </Shell>

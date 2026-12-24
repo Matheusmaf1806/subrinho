@@ -157,11 +157,11 @@ export function Stat({ label, value, hint, tone = "default", icon, className }: 
   );
 }
 
-export function EmptyState({ title, description, action, icon }: { title: string; description?: ReactNode; action?: ReactNode; icon?: ReactNode }) {
+export function EmptyState({ title, description, action, icon, heading: Title = "p" }: { /** Quando é o título da página (carrinho vazio), "h1". */ heading?: "h1" | "h2" | "p"; title: string; description?: ReactNode; action?: ReactNode; icon?: ReactNode }) {
   return (
     <div className="flex flex-col items-center justify-center gap-2 px-6 py-16 text-center">
       {icon && <div className="mb-2 grid h-16 w-16 place-items-center rounded-full bg-surface text-ink/40 [&>svg]:h-7 [&>svg]:w-7">{icon}</div>}
-      <p className="text-lg font-semibold tracking-[-0.02em] text-ink">{title}</p>
+      <Title className={cn("font-semibold text-ink", Title === "h1" ? "text-[clamp(1.75rem,4vw,2.5rem)] leading-tight tracking-[-0.04em]" : "text-lg tracking-[-0.02em]")}>{title}</Title>
       {description && <p className="max-w-md text-sm text-muted">{description}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>

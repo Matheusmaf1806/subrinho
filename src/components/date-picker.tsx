@@ -268,7 +268,7 @@ export type DateVariant = "field" | "bar" | "card";
 const TRIGGER: Record<DateVariant, string> = {
   field: "ui-input flex h-12 w-full items-center gap-2.5 rounded-2xl bg-surface px-4 text-left text-[15px] text-ink ring-1 ring-inset ring-transparent transition hover:ring-ink/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink",
   bar: "relative block w-full rounded-[1.25rem] px-5 py-3 text-left transition hover:bg-surface focus-visible:bg-surface focus-visible:outline-none max-sm:bg-surface/70 max-sm:px-4 max-sm:py-2.5",
-  card: "relative block w-full rounded-2xl border border-line bg-white py-2.5 pl-11 pr-4 text-left transition hover:border-ink/30 focus-visible:border-ink focus-visible:outline-none",
+  card: "relative block w-full rounded-2xl border border-line bg-white py-2.5 pl-11 pr-4 max-sm:pl-3.5 max-sm:pr-2 text-left transition hover:border-ink/30 focus-visible:border-ink focus-visible:outline-none",
 };
 
 function Trigger({ variant, label, value, placeholder, onClick, active, triggerRef, className, id }: { variant: DateVariant; label?: string; value: string | null; placeholder: string; onClick: () => void; active: boolean; triggerRef?: (el: HTMLButtonElement | null) => void; className?: string; id?: string }) {
@@ -283,7 +283,7 @@ function Trigger({ variant, label, value, placeholder, onClick, active, triggerR
     );
   return (
     <button id={id} ref={triggerRef} type="button" onClick={onClick} aria-haspopup="dialog" aria-expanded={active} className={cn(TRIGGER[variant], active && "bg-surface", className)}>
-      {variant === "card" && <CalendarDays className="absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted" aria-hidden />}
+      {variant === "card" && <CalendarDays className="max-sm:hidden absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted" aria-hidden />}
       {label && <span className={variant === "bar" ? "block text-[11px] font-semibold uppercase tracking-[0.12em] text-muted" : "block text-[12px] font-medium text-muted"}>{label}</span>}
       <span className={cn("mt-0.5 block truncate text-[15px]", value ? "font-semibold text-ink" : "font-medium text-muted/70")}>{text}</span>
     </button>

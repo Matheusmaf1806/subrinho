@@ -25,9 +25,14 @@ import { parseSearch, supplierParams, toQuery } from "./_components/search-param
 import { ProductCard } from "./_components/product-card";
 import { CategoryBento } from "./_components/home/category-bento";
 import { DestinationStage, type StageCity } from "./_components/home/destination-stage";
-import { HomeFaq } from "./_components/home/faq";
+import { Faq } from "./_components/faq";
+import { JsonLd } from "./_components/json-ld";
+import { homeFaq } from "./_lib/faqs";
+import { agencyLd, pageMeta } from "./_lib/seo";
+import { iconicFirst } from "./_lib/tickets";
 import { HousesShowcase } from "./_components/home/houses-showcase";
 import { TrustBento } from "./_components/home/trust-bento";
+import { guideOf } from "@/lib/destinations";
 import { HOTEL_PLACES, kmBetween } from "@/lib/hotel-places";
 import { HowItWorks } from "./_components/home/how-it-works";
 
@@ -58,8 +63,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const store = await getStore((await params).slug);
   const cats = await storeCategories();
   const description = noEmDash(store.heroSubtitle?.trim()) || defaultSubtitle(store.name, cats.live.map((c) => c.category));
-  // o openGraph da página substitui o do layout inteiro: repete título e foto
-  return { description, openGraph: { title: store.name, description, images: [storeBrand(store).heroImage] } };
+  const sells = cats.live.map((c) => OFFER[c.category]).filter((x): x is string => !!x);
+  const list = sells.length > 1 ? `${sells.slice(0, -1).join(", ")} e ${sells.at(-1)}` : (sells[0] ?? "viagens");
+  return pageMeta(store, { path: "", title: `${store.name}: ${list}`, absolute: true, description, image: store.heroImageUrl });
 }
 
 export default async function StoreHome({ params }: { params: Promise<{ slug: string }> }) {
@@ -107,6 +113,7 @@ export default async function StoreHome({ params }: { params: Promise<{ slug: st
         ...(live.has("TICKETS") && cities.ingressos.includes(x.name) ? [{ label: "Ver ingressos", href: `${sb}/ingressos?${toQuery({ destino: x.name })}` }] : []),
         ...(live.has("LODGING") ? [{ label: "Hotéis", href: `${sb}/hospedagem?${new URLSearchParams({ destino: x.name, dest: `p:${x.hotel}` })}` }] : []),
         ...(live.has("HOUSES") && cities.casas.includes(x.name) ? [{ label: "Casas", href: `${sb}/casas?${toQuery({ destino: x.name })}` }] : []),
+        ...(guideOf(x.hotel) ? [{ label: "Guia", href: `${sb}/destinos/${x.hotel}` }] : []),
       ],
     };
   }).filter((x) => x.links.length > 0);
@@ -131,6 +138,7 @@ export default async function StoreHome({ params }: { params: Promise<{ slug: st
 
   return (
     <main>
+      <JsonLd graph={agencyLd(store)} />
       {/* ───────── Topo: banner de fotos + busca ───────── */}
       <StoreHero name={store.name} lines={brand.heroLines} tabs={tabs} pixAvailable={pixAvailable} maxInstallments={settings.maxInstallments} />
 
@@ -150,9 +158,9 @@ export default async function StoreHome({ params }: { params: Promise<{ slug: st
       {/* ───────── Ingressos ───────── */}
       {tickets.length > 0 && (
         <section className="mx-auto mt-28 max-w-[1440px] px-4 sm:px-8">
-          <SectionTitle eyebrow="Mais procurados" title="Ingressos e experiências" mark="experiências" href={`${base}/ingressos`} />
+          <SectionTitle eyebrow="Para começar" title="Ingressos e experiências" mark="experiências" href={`${base}/ingressos`} />
           <div className={ROW}>
-            {tickets.slice(0, 4).map((p, i) => (
+            {iconicFirst(tickets).slice(0, 4).map((p, i) => (
               <div key={productRef(p.supplierCode, p.productId)} data-reveal style={{ "--i": i } as React.CSSProperties}>
                 <ProductCard p={p} href={`${base}/ingressos/${productRef(p.supplierCode, p.productId)}`} note="adulto" quick={quick} />
               </div>
@@ -195,7 +203,7 @@ export default async function StoreHome({ params }: { params: Promise<{ slug: st
       </section>
 
       {/* ───────── Dúvidas ───────── */}
-      <HomeFaq base={sb} store={store.name} max={settings.maxInstallments} pix={pixAvailable} chip={live.has("CHIP")} />
+      <Faq title="Antes de fazer as malas." mark="as malas." sub={`As dúvidas mais comuns de quem compra na ${store.name}.`} items={homeFaq({ base: sb, max: settings.maxInstallments, pix: pixAvailable, chip: live.has("CHIP") })} />
 
       {/* ───────── Fale com a agência ───────── */}
       {store.whatsapp && (
@@ -214,7 +222,7 @@ export default async function StoreHome({ params }: { params: Promise<{ slug: st
                   )}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={photo(k, 360, 360)} alt="" className="h-full w-full rounded-xl object-cover" loading="lazy" />
+                  <img src={photo(k, 320, 320)} alt="" className="h-full w-full rounded-xl object-cover" loading="lazy" />
                 </div>
               ))}
             </div>

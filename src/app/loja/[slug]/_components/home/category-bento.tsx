@@ -6,7 +6,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { cn } from "@/components/ui";
-import { photo, type PhotoKey } from "@/lib/images";
+import { fit, photo, type PhotoKey } from "@/lib/images";
 import type { StoreCategory } from "../../_lib/categories";
 import { toQuery } from "../search-params";
 
@@ -49,8 +49,8 @@ export function CategoryBento({ base, categories, prices, cities }: { base: stri
             className={cn("group relative isolate overflow-hidden rounded-[1.75rem] sm:rounded-[2rem] bg-ink text-white", fullOnMobile(i, n) && "col-span-2", span)}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photo(t.image, wide ? 1500 : 800)} alt="" loading="lazy" className="absolute inset-0 -z-10 h-full w-full object-cover transition duration-[1.4s] ease-out group-hover:scale-[1.06]" />
-            <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgba(0,0,0,.82)_0%,rgba(0,0,0,.5)_34%,rgba(0,0,0,.06)_68%,rgba(0,0,0,.18)_100%)]" />
+            <img {...fit(photo(t.image, wide ? 1280 : 800), wide ? "(max-width: 1023px) 100vw, 720px" : "(max-width: 1023px) 50vw, 360px", 1280)} alt="" loading="lazy" className="absolute inset-0 -z-10 h-full w-full object-cover transition duration-[1.4s] ease-out group-hover:scale-[1.06]" />
+            <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgba(0,0,0,.86)_0%,rgba(0,0,0,.6)_40%,rgba(0,0,0,.08)_78%,rgba(0,0,0,.18)_100%)]" />
             <span className={cn(hero && "max-sm:hidden", "absolute left-4 top-4 grid h-10 w-10 place-items-center rounded-2xl bg-white/20 ring-1 ring-inset ring-white/25 backdrop-blur-md sm:left-6 sm:top-6 sm:h-11 sm:w-11")} aria-hidden>
               <Icon className="h-5 w-5" />
             </span>
@@ -70,7 +70,7 @@ export function CategoryBento({ base, categories, prices, cities }: { base: stri
                 <ul className={cn("mt-4 flex flex-wrap gap-2", !hero && "max-sm:hidden")} aria-label={`${c.short} por destino`}>
                   {links.map((city, n) => (
                     <li key={city} className={cn(n > 2 && "max-sm:hidden")}>
-                      <Link href={`${href}?${toQuery({ destino: city })}`} className="relative z-10 inline-flex h-9 items-center rounded-full bg-white/18 px-4 text-[13px] font-semibold ring-1 ring-inset ring-white/25 backdrop-blur-md transition hover:bg-white hover:text-ink">
+                      <Link href={`${href}?${toQuery({ destino: city })}`} className="relative z-10 inline-flex h-10 items-center rounded-full bg-white/18 px-4 text-[13px] font-semibold ring-1 ring-inset ring-white/25 backdrop-blur-md transition hover:bg-white hover:text-ink">
                         {city}
                       </Link>
                     </li>

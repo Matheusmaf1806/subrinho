@@ -16,9 +16,25 @@ import { LodgingSearch } from "../_components/search-forms";
 import { parseSearch, supplierParams, toQuery } from "../_components/search-params";
 import { ListingHeader, NoResults } from "../_components/listing";
 import { ProductCard } from "../_components/product-card";
+import { Faq } from "../_components/faq";
+import { FilterChip } from "../_components/filter-chip";
+import { JsonLd } from "../_components/json-ld";
+import { housesFaq } from "../_lib/faqs";
+import { pixOn } from "../_lib/pay";
+import { breadcrumbLd, listLd, pageMeta } from "../_lib/seo";
+import { photo } from "@/lib/images";
+import { getSettings } from "@/server/settings";
 import { MobileSearchToggle } from "../_components/search-toggle";
 
-export const metadata = { title: "Casas" };
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const store = await getStore((await params).slug);
+  return pageMeta(store, {
+    path: "/casas",
+    title: "Casas de temporada em Orlando com piscina",
+    description: "Casas de temporada em Orlando e região para famílias e grupos: cozinha, piscina privativa e preço em reais já com limpeza, taxas e impostos.",
+    image: photo("villaPool", 1200, 630),
+  });
+}
 // Cotação de todas as casas disponíveis nas datas (a administradora calcula aluguel + taxas + impostos).
 export const maxDuration = 60;
 
@@ -31,19 +47,6 @@ function parseFilters(raw: Record<string, string>): Filters {
   const ordem = raw.ordem === "preco-desc" || raw.ordem === "quartos" ? raw.ordem : "preco";
   const quartos = [2, 3, 4, 5, 6].includes(Number(raw.quartos_min)) ? Number(raw.quartos_min) : 0;
   return { ordem, quartos, piscina: raw.piscina === "1" };
-}
-
-function Chip({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
-  return (
-    <Link
-      href={href}
-      scroll={false}
-      aria-pressed={active}
-      className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition ${active ? "bg-ink text-white" : "bg-surface text-ink hover:bg-surface-2"}`}
-    >
-      {children}
-    </Link>
-  );
 }
 
 export default async function HousesPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string>> }) {
@@ -94,6 +97,7 @@ export default async function HousesPage({ params, searchParams }: { params: Pro
 
   return (
     <main>
+      <JsonLd graph={[breadcrumbLd(store, [{ name: "Casas", path: "/casas" }]), ...(shown.length ? [listLd(store, "Casas de temporada", "casas", shown)] : [])]} />
       {searched ? (
         <ListingHeader eyebrow="Casas" compact title={d.destino ? `Casas em ${d.destino.split(",")[0]}` : "Casas de temporada"}>
           <MobileSearchToggle summary={d.destino || "Casas de temporada"} detail={`${shortDate(d.checkin)} – ${shortDate(d.checkout)} · ${note}`}>
@@ -101,7 +105,7 @@ export default async function HousesPage({ params, searchParams }: { params: Pro
           </MobileSearchToggle>
         </ListingHeader>
       ) : (
-        <ListingHeader eyebrow="Casas" image="villaPool" title="Casa com piscina perto dos parques." subtitle="Ideal para famílias e grupos: espaço, cozinha e piscina privativa.">
+        <ListingHeader eyebrow="Casas" image="villaPool" title="Casas em Orlando, perto dos parques." subtitle="Ideal para famílias e grupos: espaço, cozinha e piscina privativa.">
           {search}
         </ListingHeader>
       )}
@@ -115,30 +119,30 @@ export default async function HousesPage({ params, searchParams }: { params: Pro
         {results.length > 1 && (
           <div className="no-scrollbar -mx-4 mb-8 flex items-center gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
             <span className="mr-1 shrink-0 text-[13px] font-semibold text-muted">Ordenar</span>
-            <Chip href={link({ ordem: "preco" })} active={f.ordem === "preco"}>
+            <FilterChip href={link({ ordem: "preco" })} active={f.ordem === "preco"}>
               Menor preço
-            </Chip>
-            <Chip href={link({ ordem: "preco-desc" })} active={f.ordem === "preco-desc"}>
+            </FilterChip>
+            <FilterChip href={link({ ordem: "preco-desc" })} active={f.ordem === "preco-desc"}>
               Maior preço
-            </Chip>
-            <Chip href={link({ ordem: "quartos" })} active={f.ordem === "quartos"}>
+            </FilterChip>
+            <FilterChip href={link({ ordem: "quartos" })} active={f.ordem === "quartos"}>
               Mais quartos
-            </Chip>
+            </FilterChip>
             <span className="mx-1 h-5 w-px shrink-0 bg-line" aria-hidden />
             {(f.piscina || count((r) => !!r.house?.privatePool) > 0) && (
-              <Chip href={link({ piscina: !f.piscina })} active={f.piscina}>
-                Piscina privativa <span className="opacity-60">{count((r) => !!r.house?.privatePool)}</span>
-              </Chip>
+              <FilterChip href={link({ piscina: !f.piscina })} active={f.piscina}>
+                Piscina privativa <span className="opacity-75">{count((r) => !!r.house?.privatePool)}</span>
+              </FilterChip>
             )}
             {[3, 4, 5, 6]
               .filter((n) => f.quartos === n || count((r) => (r.house?.bedrooms ?? 0) >= n) > 0)
               .map((n) => (
-                <Chip key={n} href={link({ quartos: f.quartos === n ? 0 : n })} active={f.quartos === n}>
-                  {n}+ quartos <span className="opacity-60">{count((r) => (r.house?.bedrooms ?? 0) >= n)}</span>
-                </Chip>
+                <FilterChip key={n} href={link({ quartos: f.quartos === n ? 0 : n })} active={f.quartos === n}>
+                  {n}+ quartos <span className="opacity-75">{count((r) => (r.house?.bedrooms ?? 0) >= n)}</span>
+                </FilterChip>
               ))}
             {(f.piscina || f.quartos > 0) && (
-              <Link href={link({ piscina: false, quartos: 0 })} scroll={false} className="shrink-0 px-2 text-[13px] font-semibold text-muted underline-offset-2 hover:underline">
+              <Link href={link({ piscina: false, quartos: 0 })} scroll={false} className="inline-flex h-10 shrink-0 items-center px-2 text-[14px] font-semibold text-muted underline-offset-2 hover:underline">
                 Limpar filtros
               </Link>
             )}
@@ -163,11 +167,14 @@ export default async function HousesPage({ params, searchParams }: { params: Pro
             </div>
           )
         ) : (
-          <div className="grid gap-x-5 gap-y-12 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {shown.map((p) => (
-              <ProductCard key={productRef(p.supplierCode, p.productId)} p={p} href={`${base}/${productRef(p.supplierCode, p.productId)}?${q}`} note="taxas inclusas" nights={nights} quick={quick} />
+          <>
+          <h2 className="sr-only">Casas disponíveis</h2>
+          <div className="grid gap-x-5 gap-y-6 sm:gap-y-12 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {shown.map((p, i) => (
+              <ProductCard key={productRef(p.supplierCode, p.productId)} p={p} href={`${base}/${productRef(p.supplierCode, p.productId)}?${q}`} note="taxas inclusas" nights={nights} quick={quick} compact eager={i < 2} />
             ))}
           </div>
+          </>
         )}
         {pages > 1 && (
           <nav className="mt-14 flex items-center justify-center gap-2" aria-label="Páginas">
@@ -187,6 +194,7 @@ export default async function HousesPage({ params, searchParams }: { params: Pro
           </nav>
         )}
       </div>
+      <Faq title="Casa alugada, sem surpresa." mark="sem surpresa." sub="O que vale saber antes de reservar." items={housesFaq({ base: sb, max: (await getSettings(db)).maxInstallments, pix: pixOn() })} className="mt-20" />
     </main>
   );
 }

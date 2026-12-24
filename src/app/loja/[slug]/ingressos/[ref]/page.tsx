@@ -1,23 +1,32 @@
 import { TrackEvent } from "../../_components/tracking";
+import { JsonLd } from "../../_components/json-ld";
+import { loadProduct, productMeta, productSummary } from "../../_lib/product";
+import { breadcrumbLd, productLd } from "../../_lib/seo";
 import { notFound } from "next/navigation";
 import { db } from "@/server/db";
-import { parseProductRef, productRef } from "@/server/suppliers/refs";
-import { getProductDetail } from "@/server/catalog";
+import { productRef } from "@/server/suppliers/refs";
 import { quoteDisplayPrice } from "@/server/pricing/cart-pricing";
 import { getAdapter } from "@/server/suppliers/registry";
-import { getStore, getStorePricing, storeBase } from "../../_lib/store";
-import { storeInsight } from "../../_lib/insight";
-import { parseSearch, supplierParams, toQuery } from "../../_components/search-params";
+import { storeBase } from "../../_lib/store";
+import { supplierParams, toQuery } from "../../_components/search-params";
 import { BookingPanel, ProductHero } from "../../_components/product-hero";
 import { TicketBooking } from "../../_components/ticket-booking";
 import { RelatedProducts } from "../../_components/related";
 import { CompleteTrip } from "../../_components/complete-trip";
 import { explicitFrom, quickContext } from "../../_lib/quick";
 import { addToCartAction } from "../../actions";
+import { brl } from "@/lib/format";
 import { pixOn, shown } from "../../_lib/pay";
 
 // Consulta o produto e os horários da data no fornecedor.
 export const maxDuration = 60;
+
+type Props = { params: Promise<{ slug: string; ref: string }>; searchParams: Promise<Record<string, string>> };
+
+export async function generateMetadata({ params, searchParams }: Props) {
+  const { slug, ref } = await params;
+  return productMeta(slug, ref, "tickets", await searchParams);
+}
 
 export default async function TicketDetail({
   params,
@@ -27,17 +36,11 @@ export default async function TicketDetail({
   searchParams: Promise<Record<string, string>>;
 }) {
   const { slug, ref } = await params;
-  const target = parseProductRef(ref);
-  if (!target) notFound();
+  const hit = await loadProduct(slug, ref, "tickets", await searchParams);
+  if (!hit) notFound();
+  const { target, store, ctx, reveal, raw, d, minDate, p } = hit;
   const { supplierCode: supplier, productId } = target;
-  const store = await getStore(slug);
   const sb = await storeBase(store);
-  const ctx = await getStorePricing(store.id);
-  const reveal = await storeInsight(store.id);
-  const raw = await searchParams;
-  const { d, minDate } = parseSearch(raw);
-  const p = await getProductDetail(db, ctx, supplier, productId, supplierParams(d, "tickets"), { reveal }).catch(() => null);
-  if (!p || p.category !== "TICKETS") notFound();
   const quick = await quickContext(store, d, minDate, explicitFrom(raw));
 
   const adapter = getAdapter(supplier);
@@ -70,10 +73,11 @@ export default async function TicketDetail({
 
   return (
     <main className="mx-auto max-w-[1440px] px-4 py-8 sm:px-8">
+      <JsonLd graph={[breadcrumbLd(store, [{ name: "Ingressos", path: "/ingressos" }, { name: p.title, path: `/ingressos/${ref}` }]), productLd(store, p, `/ingressos/${ref}`, productSummary(p))]} />
       <TrackEvent name="view_item" params={{ name: p.title, category: "Ingressos e Experiências", value: p.price ? Number(p.price.pix) : undefined }} />
       <div className="grid gap-10 lg:grid-cols-[1fr_440px] xl:gap-16">
-      <ProductHero p={p} back={{ href: `${sb}/ingressos?${toQuery({ destino: d.destino, data: d.data, adultos: d.adultos, criancas: d.criancas })}`, label: "Voltar para ingressos" }} />
-      <BookingPanel title="Escolha seus ingressos">
+      <ProductHero p={p} back={{ href: `${sb}/ingressos?${toQuery({ destino: d.destino, data: d.data, adultos: d.adultos, criancas: d.criancas })}`, label: "Voltar para ingressos" }} cta={{ href: "#reservar", mobileOnly: true, label: "Escolher data e comprar", note: p.price ? `a partir de ${brl(shown(p.price))}${pixOn() ? " no Pix" : ""} por adulto` : undefined }} />
+      <BookingPanel title="Escolha seus ingressos" id="reservar">
           <TicketBooking
             action={addToCartAction.bind(null, slug)}
             productRef={productRef(supplier, productId)}

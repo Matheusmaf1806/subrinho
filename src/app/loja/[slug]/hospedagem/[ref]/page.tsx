@@ -1,21 +1,21 @@
 import { TrackEvent } from "../../_components/tracking";
+import { JsonLd } from "../../_components/json-ld";
+import { loadProduct, productMeta, productSummary, hotelLead } from "../../_lib/product";
+import { breadcrumbLd, productLd } from "../../_lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BadgeCheck, BedDouble, Coffee, Info, MapPin, Users } from "lucide-react";
-import { db } from "@/server/db";
-import { parseProductRef, productRef } from "@/server/suppliers/refs";
-import { getProductDetail } from "@/server/catalog";
+import { productRef } from "@/server/suppliers/refs";
 import type { HotelContent } from "@/server/suppliers/types";
 import { EMPTY_HOTEL_CONTENT } from "@/server/suppliers/hotels/content";
 import { Badge, cn } from "@/components/ui";
 import { brl, date, paxSummary } from "@/lib/format";
 import { daysBetween } from "@/lib/tz";
-import { getStore, getStorePricing, storeBase } from "../../_lib/store";
-import { storeInsight } from "../../_lib/insight";
+import { storeBase } from "../../_lib/store";
 import { RelatedProducts } from "../../_components/related";
 import { CompleteTrip } from "../../_components/complete-trip";
 import { explicitFrom, quickContext } from "../../_lib/quick";
-import { lodgingQuery, parseSearch, supplierParams } from "../../_components/search-params";
+import { lodgingQuery, supplierParams } from "../../_components/search-params";
 import { LodgingSearch } from "../../_components/search-forms";
 import { MobileSearchToggle } from "../../_components/search-toggle";
 import { AddToCartForm } from "../../_components/add-to-cart";
@@ -33,6 +33,13 @@ export const maxDuration = 60;
 /** Regime que inclui café da manhã (café, meia pensão, pensão completa, tudo incluído). */
 const WITH_BREAKFAST = /caf[eé] da manh|meia pens|pens[aã]o completa|tudo inclu|all inclusive|breakfast|half board|full board/i;
 
+type Props = { params: Promise<{ slug: string; ref: string }>; searchParams: Promise<Record<string, string>> };
+
+export async function generateMetadata({ params, searchParams }: Props) {
+  const { slug, ref } = await params;
+  return productMeta(slug, ref, "lodging", await searchParams);
+}
+
 export default async function HotelDetail({
   params,
   searchParams,
@@ -41,20 +48,11 @@ export default async function HotelDetail({
   searchParams: Promise<Record<string, string>>;
 }) {
   const { slug, ref } = await params;
-  const target = parseProductRef(ref);
-  if (!target) notFound();
+  const hit = await loadProduct(slug, ref, "lodging", await searchParams);
+  if (!hit) notFound();
+  const { target, store, ctx, reveal, raw, d, minDate, p } = hit;
   const { supplierCode: supplier, productId } = target;
-  const store = await getStore(slug);
   const sb = await storeBase(store);
-  const ctx = await getStorePricing(store.id);
-  const reveal = await storeInsight(store.id);
-  const raw = await searchParams;
-  const { d, minDate } = parseSearch(raw);
-  const p = await getProductDetail(db, ctx, supplier, productId, supplierParams(d, "lodging"), { reveal }).catch((e) => {
-    console.error(`[hotel] ${supplier}/${productId}:`, e);
-    return null;
-  });
-  if (!p || p.category !== "LODGING") notFound();
   const quick = await quickContext(store, d, minDate, explicitFrom(raw));
   const nights = daysBetween(d.checkin, d.checkout);
   const add = addToCartAction.bind(null, slug);
@@ -98,15 +96,16 @@ export default async function HotelDetail({
 
   return (
     <main className="mx-auto max-w-[1440px] px-4 pb-28 pt-8 sm:px-8 lg:pb-16">
+      <JsonLd graph={[breadcrumbLd(store, [{ name: "Hospedagem", path: "/hospedagem" }, { name: p.title, path: `/hospedagem/${ref}` }]), productLd(store, p, `/hospedagem/${ref}`, productSummary(p))]} />
       <TrackEvent name="view_item" params={{ name: p.title, category: "Hospedagem", value: p.price ? Number(p.price.pix) : undefined }} />
       {/* ───────── Cabeçalho ───────── */}
-      <Link href={`${base}?${lodgingQuery(d)}`} className="group inline-flex h-9 items-center gap-2 rounded-full bg-white px-4 text-[13px] font-semibold text-ink shadow-[0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-black/[0.06] transition hover:ring-ink/20">
+      <Link href={`${base}?${lodgingQuery(d)}`} className="group inline-flex h-11 items-center gap-2 rounded-full bg-white px-4 text-[13px] font-semibold text-ink shadow-[0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-black/[0.06] transition hover:ring-ink/20">
         <span className="transition group-hover:-translate-x-0.5">←</span> Voltar para hotéis
       </Link>
       <div className="mt-6 max-w-[1100px]">
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-muted">
           {p.stars ? (
-            <span className="font-semibold text-amber-500" aria-label={`${p.stars} estrelas`}>
+            <span role="img" className="font-semibold text-amber-700" aria-label={`${p.stars} estrelas`}>
               {"★".repeat(Math.floor(p.stars))}
               {p.stars % 1 ? "½" : ""}
             </span>
@@ -165,7 +164,8 @@ export default async function HotelDetail({
         <div className="min-w-0 space-y-16">
         {/* ───────── Visão geral ───────── */}
         <section id="visao-geral" className="scroll-mt-[calc(var(--store-top,72px)+72px)]">
-          <HotelOverview h={h} allAmenities={allAmenities} />
+          <h2 className="sr-only">Visão geral</h2>
+          <HotelOverview h={h} allAmenities={allAmenities} summary={hotelLead(p, h, allAmenities)} />
         </section>
 
         <HotelIssues h={h} />
@@ -223,7 +223,7 @@ export default async function HotelDetail({
                     >
                       {photo && <RoomPhoto src={photo} own={own.length > 0} count={own.length} urls={own} />}
                       <div className="min-w-0 p-5 sm:p-6">
-                        <p className="text-xl font-semibold tracking-[-0.03em] text-ink">{o.title}</p>
+                        <h3 className="text-xl font-semibold tracking-[-0.03em] text-ink">{o.title}</h3>
                         <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] text-ink/75">
                           <span className="inline-flex items-center gap-1.5">
                             {breakfast ? <Coffee className="h-4 w-4 text-accent-ink" aria-hidden /> : <BedDouble className="h-4 w-4 text-muted" aria-hidden />} {board(o)}

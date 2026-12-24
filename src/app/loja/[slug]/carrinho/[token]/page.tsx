@@ -25,7 +25,7 @@ import {
 import { orders } from "@/server/db/schema";
 import { eq } from "drizzle-orm";
 
-export const metadata = { title: "Carrinho" };
+export const metadata = { title: "Carrinho", robots: { index: false, follow: false } };
 
 export default async function CartPage({ params, searchParams }: { params: Promise<{ slug: string; token: string }>; searchParams: Promise<{ adicionado?: string }> }) {
   const { slug, token } = await params;

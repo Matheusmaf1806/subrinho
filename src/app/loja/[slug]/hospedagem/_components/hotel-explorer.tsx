@@ -223,18 +223,19 @@ export function HotelExplorer({ hotels, initial, landmarks, nights, pix, quick, 
             {panel}
           </aside>
           <div>
+            <h2 className="sr-only">Hotéis encontrados</h2>
             {visible.length === 0 ? (
               none
             ) : f.vista === "lista" ? (
               <div className="space-y-4">
-                {visible.slice(0, shown).map((h) => (
-                  <ListRow key={h.ref} h={h} {...card} />
+                {visible.slice(0, shown).map((h, i) => (
+                  <ListRow key={h.ref} h={h} {...card} eager={i < 2} />
                 ))}
               </div>
             ) : (
-              <div className="grid gap-x-5 gap-y-12 sm:grid-cols-2 xl:grid-cols-3">
-                {visible.slice(0, shown).map((h) => (
-                  <GridCard key={h.ref} h={h} {...card} />
+              <div className="grid gap-x-5 gap-y-6 sm:gap-y-12 sm:grid-cols-2 xl:grid-cols-3">
+                {visible.slice(0, shown).map((h, i) => (
+                  <GridCard key={h.ref} h={h} {...card} eager={i < 2} />
                 ))}
               </div>
             )}

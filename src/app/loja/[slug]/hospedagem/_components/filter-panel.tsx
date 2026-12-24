@@ -12,7 +12,7 @@ type Props = { all: HotelVM[]; f: HotelFilters; near: Landmark | null; landmarks
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="border-t border-line py-5 first:border-0 first:pt-0">
-      <h3 className="mb-3 text-[14px] font-semibold tracking-[-0.01em] text-ink">{title}</h3>
+      <h2 className="mb-3 text-[14px] font-semibold tracking-[-0.01em] text-ink">{title}</h2>
       {children}
     </section>
   );
@@ -20,7 +20,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 
 function Tick({ on, onChange, n, children }: { on: boolean; onChange: () => void; n: number; children: React.ReactNode }) {
   return (
-    <label className={cn("flex cursor-pointer items-center gap-3 rounded-xl py-1.5 text-[14px] text-ink", !on && n === 0 && "opacity-40")}>
+    <label className={cn("flex cursor-pointer items-center gap-3 rounded-xl py-1.5 text-[14px] text-ink", !on && n === 0 && "opacity-60")}>
       <input type="checkbox" className="peer sr-only" checked={on} onChange={onChange} />
       <span aria-hidden className={cn("grid h-5 w-5 shrink-0 place-items-center rounded-md transition peer-focus-visible:ring-2 peer-focus-visible:ring-accent peer-focus-visible:ring-offset-2", on ? "bg-accent text-accent-fg" : "ring-[1.5px] ring-inset ring-ink/25")}>
         {on && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
@@ -86,7 +86,7 @@ export function FilterPanel({ all, f, near, landmarks, set }: Props) {
           <Search className="h-4 w-4 shrink-0 text-muted" aria-hidden />
           <input value={f.nome} onChange={(e) => set({ nome: e.target.value.slice(0, 60) })} placeholder="Ex.: Hilton" aria-label="Nome do hotel" className="w-full min-w-0 border-0 bg-transparent p-0 text-[14px] text-ink outline-none placeholder:text-muted focus:ring-0" />
           {f.nome && (
-            <button type="button" onClick={() => set({ nome: "" })} aria-label="Limpar nome" className="text-muted hover:text-ink">
+            <button type="button" onClick={() => set({ nome: "" })} aria-label="Limpar nome" className="-mr-2 grid h-8 w-8 shrink-0 place-items-center text-muted hover:text-ink">
               <X className="h-4 w-4" />
             </button>
           )}
@@ -121,7 +121,7 @@ export function FilterPanel({ all, f, near, landmarks, set }: Props) {
         <Group title="Estrelas">
           {stars.map((n) => (
             <Tick key={n} on={f.estrelas.includes(n)} onChange={() => set({ estrelas: toggle(f.estrelas, n).sort() })} n={count("estrelas", (h) => Math.floor(h.stars ?? 0) === n)}>
-              <span className="tracking-[0.06em] text-amber-500" aria-hidden>
+              <span className="tracking-[0.06em] text-amber-700" aria-hidden>
                 {"★".repeat(n)}
               </span>
               <span className="sr-only">{n} estrelas</span>
@@ -145,7 +145,7 @@ export function FilterPanel({ all, f, near, landmarks, set }: Props) {
             </Tick>
           ))}
           {areas.length > shown.length || more ? (
-            <button type="button" onClick={() => setMore(!more)} className="mt-1.5 text-[13px] font-semibold text-ink underline decoration-ink/25 underline-offset-4 hover:decoration-ink">
+            <button type="button" onClick={() => setMore(!more)} className="mt-1.5 min-h-8 text-[13px] font-semibold text-ink underline decoration-ink/25 underline-offset-4 hover:decoration-ink">
               {more ? "Mostrar menos" : `Ver todos os ${areas.length}`}
             </button>
           ) : null}

@@ -5,6 +5,8 @@ import type { PricedDetail } from "@/server/catalog";
 import { FactsBar, Highlights } from "./product-facts";
 import { HotelGallery } from "./hotel/hotel-gallery";
 import { CATEGORY_PHOTO, galleryFor, photo } from "@/lib/images";
+import { LANG_NAME, LANG_TAG, textLang } from "@/lib/text-lang";
+import { productSummary } from "../_lib/product";
 
 /** Todas as fotos da página (o clique abre a galeria em tela cheia): as reais do fornecedor (nunca misturadas com fotos ilustrativas). */
 function photosOf(p: PricedDetail): string[] {
@@ -22,10 +24,13 @@ export function ProductHero({ p, back, cta }: { p: PricedDetail; back: { href: s
   // etiquetas que só repetem a faixa de informações (duração, cancelamento) saem
   const facts = new Set(info.map((i) => i.value.trim().toLowerCase()));
   const tags = p.tags.filter((t) => !facts.has(t.trim().toLowerCase()) && !(/^cancel/i.test(t) && info.some((i) => /^cancel/i.test(i.label)))).slice(0, 5);
+  // descrição em outro idioma: abre com um resumo em português e avisa antes do texto original
+  const lang = textLang(p.description);
+  const foreign = lang !== "pt";
   return (
     <div className="min-w-0 space-y-10">
       <div>
-        <Link href={back.href} className="group inline-flex h-9 items-center gap-2 rounded-full bg-white px-4 text-[13px] font-semibold text-ink shadow-[0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-black/[0.06] transition hover:ring-ink/20">
+        <Link href={back.href} className="group inline-flex h-11 items-center gap-2 rounded-full bg-white px-4 text-[13px] font-semibold text-ink shadow-[0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-black/[0.06] transition hover:ring-ink/20">
           <span className="transition group-hover:-translate-x-0.5">←</span> {back.label}
         </Link>
         <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 text-[14px] text-muted">
@@ -38,7 +43,7 @@ export function ProductHero({ p, back, cta }: { p: PricedDetail; back: { href: s
             </span>
           ) : null}
         </div>
-        <h1 data-enter className="display mt-3 text-[clamp(2.5rem,5vw,4.75rem)] text-ink">
+        <h1 data-enter className={cn("display mt-3 text-balance text-ink", p.title.length > 38 ? "text-[clamp(2rem,3.6vw,3.4rem)]" : "text-[clamp(2.4rem,5vw,4.5rem)]")}>
           {p.title}
         </h1>
         {p.subtitle && <p className="mt-4 max-w-2xl text-[17px] text-muted">{p.subtitle}</p>}
@@ -67,15 +72,21 @@ export function ProductHero({ p, back, cta }: { p: PricedDetail; back: { href: s
 
       <div className={cn("grid gap-10", p.highlights.length > 0 && "xl:grid-cols-[1.35fr_1fr] xl:gap-14")}>
         <div>
-          <div className="space-y-4">
+          {foreign && (
+            <>
+              <p className="text-[19px] leading-relaxed text-ink">{productSummary(p)}</p>
+              <p className="mb-3 mt-7 text-[14px] font-semibold text-muted">Descrição original, em {LANG_NAME[lang]}</p>
+            </>
+          )}
+          <div className="space-y-4" lang={foreign ? LANG_TAG[lang] : undefined}>
             {paragraphs.slice(0, 3).map((t, i) => (
-              <p key={i} className={i === 0 ? "whitespace-pre-line text-[19px] leading-relaxed text-ink" : "whitespace-pre-line text-[16px] leading-relaxed text-ink/80"}>
+              <p key={i} className={i === 0 && !foreign ? "whitespace-pre-line text-[19px] leading-relaxed text-ink" : "whitespace-pre-line text-[16px] leading-relaxed text-ink/80"}>
                 {t}
               </p>
             ))}
             {paragraphs.length > 3 && (
               <details className="group">
-                <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-full bg-surface px-4 py-2 text-[14px] font-semibold text-ink hover:bg-surface-2">
+                <summary lang="pt-BR" className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-full bg-surface px-4 py-2 text-[14px] font-semibold text-ink hover:bg-surface-2">
                   <span className="group-open:hidden">Ver descrição completa</span>
                   <span className="hidden group-open:inline">Mostrar menos</span>
                 </summary>

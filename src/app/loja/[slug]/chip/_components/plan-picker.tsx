@@ -7,7 +7,7 @@
 import { useMemo, useState } from "react";
 import { Check, ChevronDown, Coins, RefreshCw, Signal, Wifi } from "lucide-react";
 import { cn } from "@/components/ui";
-import { photo, type PhotoKey } from "@/lib/images";
+import { fit, photo, type PhotoKey } from "@/lib/images";
 import type { ActionState } from "@/components/ui-client";
 import { AddToCartForm } from "../../_components/add-to-cart";
 import { PaxStepper } from "../../_components/pax-stepper";
@@ -128,7 +128,7 @@ export function PlanPicker({
           {/* o eSIM: foto do destino, recorte de chip e os números escolhidos */}
           <div className="relative isolate h-[clamp(140px,22svh,214px)] overflow-hidden text-white">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photo(image, 900, 520)} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover" />
+            <img {...fit(photo(image, 900, 520), "(max-width: 639px) 92vw, 600px", 960)} loading="lazy" alt="" className="absolute inset-0 -z-10 h-full w-full object-cover" />
             <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgba(0,0,0,.8),rgba(0,0,0,.12)_70%,rgba(0,0,0,.35))]" />
             <div className="flex items-start justify-between p-5">
               <span>
