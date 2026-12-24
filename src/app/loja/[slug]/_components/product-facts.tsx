@@ -3,6 +3,7 @@
  * das fotos, antes da descrição. O texto do cancelamento é longo, então ele ganha a coluna mais larga.
  */
 import { Bath, BedDouble, Building2, CalendarCheck, Check, Clock, DoorOpen, Info, LogIn, LogOut, MapPin, Moon, Ruler, Ticket, Users, type LucideIcon } from "lucide-react";
+import { LANG_TAG, textLang } from "@/lib/text-lang";
 import { cn } from "@/components/ui";
 
 const ICONS: [RegExp, LucideIcon][] = [
@@ -64,7 +65,7 @@ export function Highlights({ items }: { items: string[] }) {
   if (!list.length) return null;
   const row = (h: string) => (
     <li key={h} className="flex items-start gap-3 text-[15px] leading-snug text-ink">
-      <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent-ink" strokeWidth={3} aria-hidden /> {h}
+      <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent-ink" strokeWidth={3} aria-hidden /> <span lang={textLang(h) === "pt" ? undefined : LANG_TAG[textLang(h)]}>{h}</span>
     </li>
   );
   return (

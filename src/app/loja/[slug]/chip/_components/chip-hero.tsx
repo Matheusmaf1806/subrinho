@@ -38,7 +38,7 @@ function LockScreen({ place, label, online }: { place: Place | null; label: stri
     <Phone time={time} className="relative h-full">
       <div key={label} className="absolute inset-0">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img {...fit(photo(place?.image ?? "planeWing", 480, 990), "240px", 640)} alt="" className="phone-photo absolute inset-0 h-full w-full object-cover" />
+        <img {...fit(photo(place?.image ?? "planeWing", 480, 990), "240px", 640)} alt="" fetchPriority="high" className="phone-photo absolute inset-0 h-full w-full object-cover" />
         <div className="absolute inset-0 bg-[linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,.05)_40%,rgba(0,0,0,.35))]" />
         <div className="absolute inset-x-0 top-[13%] text-center [text-shadow:0_2px_14px_rgba(0,0,0,.4)]">
           <p className="text-[5.1cqw] font-medium first-letter:uppercase">{date}</p>
@@ -122,7 +122,7 @@ export function ChipHero({ base, focus, title, subtitle, children }: { base: str
             <SignalGlobe
               to={place}
               others={PLACES}
-              className={cn("absolute left-1/2 top-1/2 -z-10 aspect-square -translate-x-1/2 -translate-y-1/2", tour ? "w-[600px] max-lg:top-[56%] sm:w-[700px] lg:left-[54%] lg:w-[860px]" : "w-[440px] max-lg:top-[88%] lg:left-[54%] lg:w-[680px]")}
+              className={cn("absolute left-1/2 top-1/2 -z-10 aspect-square lg:[mask-image:linear-gradient(to_right,transparent,#000_14%)] -translate-x-1/2 -translate-y-1/2", tour ? "w-[600px] max-lg:top-[56%] sm:w-[700px] lg:left-[54%] lg:w-[860px]" : "w-[440px] max-lg:top-[88%] lg:left-[54%] lg:w-[680px]")}
             />
             <div className={cn("absolute left-1/2 -translate-x-1/2 lg:left-auto lg:right-[13%] lg:translate-x-0", tour ? "top-8 h-[408px] sm:h-[430px] rotate-[4deg] lg:top-9 lg:h-[calc(100%-100px)]" : "top-6 h-[470px] rotate-[4deg] lg:top-9 lg:h-[520px]")}>
               <LockScreen place={place} label={focus?.label ?? place!.name} online={focus?.online ?? true} />

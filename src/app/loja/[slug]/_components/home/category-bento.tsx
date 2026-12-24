@@ -49,7 +49,7 @@ export function CategoryBento({ base, categories, prices, cities }: { base: stri
             className={cn("group relative isolate overflow-hidden rounded-[1.75rem] sm:rounded-[2rem] bg-ink text-white", fullOnMobile(i, n) && "col-span-2", span)}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img {...fit(photo(t.image, wide ? 1280 : 800), wide ? "(max-width: 1023px) 100vw, 720px" : "(max-width: 1023px) 50vw, 360px", 1280)} alt="" loading="lazy" className="absolute inset-0 -z-10 h-full w-full object-cover transition duration-[1.4s] ease-out group-hover:scale-[1.06]" />
+            <img {...fit(photo(t.image, wide ? 1280 : 800, hero ? 1000 : wide ? 640 : 800), wide ? "(max-width: 1023px) 100vw, 720px" : "(max-width: 1023px) 50vw, 360px", 1280)} alt="" loading="lazy" className="absolute inset-0 -z-10 h-full w-full object-cover transition duration-[1.4s] ease-out group-hover:scale-[1.06]" />
             <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgba(0,0,0,.86)_0%,rgba(0,0,0,.6)_40%,rgba(0,0,0,.08)_78%,rgba(0,0,0,.18)_100%)]" />
             <span className={cn(hero && "max-sm:hidden", "absolute left-4 top-4 grid h-10 w-10 place-items-center rounded-2xl bg-white/20 ring-1 ring-inset ring-white/25 backdrop-blur-md sm:left-6 sm:top-6 sm:h-11 sm:w-11")} aria-hidden>
               <Icon className="h-5 w-5" />

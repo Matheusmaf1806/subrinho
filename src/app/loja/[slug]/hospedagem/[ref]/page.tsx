@@ -1,3 +1,4 @@
+import { roomNamePt } from "@/lib/room-name";
 import { TrackEvent } from "../../_components/tracking";
 import { JsonLd } from "../../_components/json-ld";
 import { loadProduct, productMeta, productSummary, hotelLead } from "../../_lib/product";
@@ -71,7 +72,13 @@ export default async function HotelDetail({
   };
   const allAmenities = [...h.amenities.flatMap((g) => g.items), ...h.roomAmenities];
   // fotos de quartos do hotel: usadas no cartão quando o fornecedor não liga foto ao tipo de quarto
-  const hotelRoomPhotos = h.photos.filter((x) => x.tag === "Quartos").map((x) => x.url);
+  const hotelRoomPhotos = (() => {
+    // no cartão, a cama; detalhe de banheiro e amenidades fica para a galeria
+    const rooms = h.photos.filter((x) => x.tag === "Quartos");
+    const detail = /bath|shower|toilet|amenit|safe|minibar|kitchen|sink|soap|coffee|closet|iron|banheir|chuveir|cozinha|cofre/i;
+    const best = rooms.filter((x) => !detail.test(x.caption ?? ""));
+    return (best.length ? best : rooms).map((x) => x.url);
+  })();
 
   // quartos: avisos repetidos em todas as opções aparecem uma vez só, acima da lista
   const board = (o: (typeof p.options)[number]) => o.attributes?.find((a) => a.label === "Regime")?.value ?? o.description ?? "";
@@ -111,7 +118,7 @@ export default async function HotelDetail({
             </span>
           ) : null}
           <span className="inline-flex items-center gap-1.5">
-            <MapPin className="h-4 w-4" aria-hidden /> {p.location}
+            <MapPin className="h-4 w-4" aria-hidden /> {p.location.replace(/, US$/, ", Estados Unidos")}
           </span>
           {(h.coordinates || h.nearby.length > 0) && (
             <a href="#localizacao" className="font-semibold text-ink underline decoration-ink/25 underline-offset-4 hover:decoration-ink">
@@ -223,7 +230,12 @@ export default async function HotelDetail({
                     >
                       {photo && <RoomPhoto src={photo} own={own.length > 0} count={own.length} urls={own} />}
                       <div className="min-w-0 p-5 sm:p-6">
-                        <h3 className="text-xl font-semibold tracking-[-0.03em] text-ink">{o.title}</h3>
+                        <h3 className="text-xl font-semibold tracking-[-0.03em] text-ink">{roomNamePt(o.title) ?? o.title}</h3>
+                        {roomNamePt(o.title) && (
+                          <p className="mt-0.5 text-[12px] text-muted">
+                            No voucher: <span lang="en">{o.title}</span>
+                          </p>
+                        )}
                         <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] text-ink/75">
                           <span className="inline-flex items-center gap-1.5">
                             {breakfast ? <Coffee className="h-4 w-4 text-accent-ink" aria-hidden /> : <BedDouble className="h-4 w-4 text-muted" aria-hidden />} {board(o)}

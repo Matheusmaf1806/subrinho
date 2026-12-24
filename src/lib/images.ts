@@ -96,6 +96,8 @@ export function atWidth(url: string, w: number): string {
   const u = new URL(url);
   const [ow, oh] = [Number(u.searchParams.get("w")), Number(u.searchParams.get("h"))];
   u.searchParams.set("w", String(w));
+  // foto grande aguenta mais compressão sem a diferença aparecer
+  if (w >= 640) u.searchParams.set("q", "60");
   if (ow && oh) u.searchParams.set("h", String(Math.round((oh * w) / ow)));
   return u.toString();
 }

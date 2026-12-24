@@ -63,7 +63,7 @@ function Destination({ options, value, placeholder, general }: { options: string
 function NumberCell({ name, label, value, min = 0, max = 20, divider, half = true, placeholder }: { name: string; label: string; value?: number; min?: number; max?: number; divider?: boolean; half?: boolean; placeholder?: string }) {
   return (
     <Cell label={label} divider={divider} half={half}>
-      <input type="number" name={name} min={min} max={max} defaultValue={value || undefined} placeholder={placeholder} inputMode="numeric" className={field} />
+      <input type="number" name={name} min={min} max={max} defaultValue={value || (min === 0 && !placeholder ? 0 : undefined)} placeholder={placeholder} inputMode="numeric" className={field} />
     </Cell>
   );
 }

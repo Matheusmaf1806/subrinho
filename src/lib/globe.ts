@@ -82,6 +82,29 @@ export const toGeo = ([x, y, z]: Vec): Geo => ({ lat: Math.asin(Math.max(-1, Mat
 
 /** Malha de pontos em terra, com espaço parecido em qualquer latitude (x, y, z em sequência). */
 export function landDots(step = 1.5): Float32Array {
+  const rows = landRows(step);
+  let r = rows.next();
+  while (!r.done) r = rows.next();
+  return r.value;
+}
+
+/** A mesma malha em fatias curtas, para a página continuar respondendo ao toque. Devolve o cancelamento. */
+export function landDotsAsync(step: number, done: (dots: Float32Array) => void): () => void {
+  const rows = landRows(step);
+  let timer: ReturnType<typeof setTimeout>;
+  const slice = () => {
+    const until = performance.now() + 6;
+    do {
+      const r = rows.next();
+      if (r.done) return done(r.value);
+    } while (performance.now() < until);
+    timer = setTimeout(slice);
+  };
+  timer = setTimeout(slice);
+  return () => clearTimeout(timer);
+}
+
+function* landRows(step: number): Generator<undefined, Float32Array> {
   const out: number[] = [];
   for (let lat = -84; lat <= 84; lat += step) {
     const n = Math.max(6, Math.round((360 * Math.cos(lat * RAD)) / step));
@@ -89,6 +112,7 @@ export function landDots(step = 1.5): Float32Array {
       const g = { lat, lon: -180 + ((i + (Math.round(lat / step) % 2 ? 0.5 : 0)) * 360) / n };
       if (isLand(g)) out.push(...toVec(g));
     }
+    yield;
   }
   return new Float32Array(out);
 }

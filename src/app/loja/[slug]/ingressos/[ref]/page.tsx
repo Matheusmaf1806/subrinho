@@ -60,7 +60,7 @@ export default async function TicketDetail({
       }
       return {
         optionId: o.optionId,
-        title: o.title,
+        title: /^00:00\s*[–-]\s*23:5\d$/.test(o.title) ? "Dia inteiro, na hora que quiser" : o.title,
         description: o.description,
         adultPrice: o.price ? Number(shown(o.price).toString()) : 0,
         childPrice,
