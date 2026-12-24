@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { Plane, SearchX } from "lucide-react";
-import { EmptyState } from "@/components/ui";
+import { SearchX } from "lucide-react";
+import { cn, EmptyState } from "@/components/ui";
 import { fit, photo, type PhotoKey } from "@/lib/images";
 
 /** Fundo de papel quadriculado na cor da agência, como no topo da página inicial. */
@@ -25,7 +25,12 @@ function ListingTitle({ title }: { title: string }) {
   );
 }
 
-/** Topo das listagens: papel com textura, título com traço à mão, foto em arco e a busca logo abaixo. */
+/** Enquadramento de fotos em que o assunto ficaria atrás do título (parâmetros de recorte do Unsplash). */
+const FRAME: Partial<Record<PhotoKey, { wide: string; tall: string }>> = {
+  infinityPool: { wide: "&crop=focalpoint&fp-x=.3&fp-y=.55&fp-z=1.55", tall: "&crop=focalpoint&fp-x=.45&fp-y=.8&fp-z=1.3" },
+};
+
+/** Topo das listagens: foto de ponta a ponta com o título sobre ela e a busca encaixada na base. `compact` (com resultados) é só título e busca. */
 export function ListingHeader({ title, subtitle, children, image, eyebrow, compact }: { title: string; subtitle?: string; children?: ReactNode; image?: PhotoKey; eyebrow?: string; compact?: boolean }) {
   const chip = eyebrow && (
     <p className="mb-4 inline-flex items-center gap-2 rounded-md bg-white px-2.5 py-1.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-accent-ink ring-1 ring-inset ring-brand-100">
@@ -34,7 +39,7 @@ export function ListingHeader({ title, subtitle, children, image, eyebrow, compa
   );
   if (compact)
     return (
-      <section className="relative isolate z-20 overflow-x-clip">
+      <section className="relative isolate z-[35] overflow-x-clip">
         <Paper />
         <div className="mx-auto max-w-[1440px] px-4 pb-4 pt-6 sm:px-8 sm:pt-9">
           {chip}
@@ -50,33 +55,25 @@ export function ListingHeader({ title, subtitle, children, image, eyebrow, compa
       </section>
     );
   return (
-    <section className="relative isolate z-20 overflow-x-clip">
-      <Paper />
-      <div className="mx-auto grid max-w-[1440px] items-center gap-8 px-4 pt-8 sm:px-8 sm:pt-12 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <div data-enter>
-          {chip}
-          <h1 className="display text-[clamp(2.6rem,6vw,5.25rem)] text-ink">
-            <ListingTitle title={title} />
-          </h1>
-          {subtitle && <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-muted">{subtitle}</p>}
-        </div>
+    <section className="relative z-[35] px-3 pt-3 sm:px-4">
+      <div className={cn("relative isolate mx-auto flex max-w-[1440px] flex-col justify-end overflow-hidden rounded-[2rem] bg-ink text-white sm:rounded-[2.5rem]", children ? "min-h-[430px] pb-24 sm:min-h-[520px] sm:pb-28 lg:h-[min(68vh,640px)]" : "min-h-[380px] pb-9 sm:min-h-[460px] sm:pb-12 lg:h-[min(60vh,560px)]")}>
         {image && (
-          <div className="relative hidden h-[330px] lg:block" data-enter style={{ "--d": "120ms" } as React.CSSProperties}>
-            <div className="absolute bottom-0 right-0 h-[88%] w-[78%] rounded-[1.25rem] bg-accent" aria-hidden>
-              <div className="grid-paper grid-paper-light absolute inset-0 rounded-[1.25rem]" />
-            </div>
-            <div className="absolute left-[6%] top-0 h-[86%] w-[80%] overflow-hidden rounded-[1.25rem] bg-surface ring-1 ring-black/5 shadow-[0_30px_60px_-35px_rgba(0,0,0,0.55)]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img {...fit(photo(image, 800, 640), "(max-width: 1023px) 1px, 480px", 960)} alt="" className="h-full w-full object-cover" />
-            </div>
-            <span data-drop style={{ "--d": "380ms" } as React.CSSProperties} className="absolute -left-1 bottom-6 grid h-12 w-12 place-items-center rounded-xl bg-white text-ink ring-1 ring-ink/10 [--hs:var(--color-ink)] [--hx:5px] [--hy:5px] hard-shadow" aria-hidden>
-              <Plane className="h-5 w-5" />
-            </span>
-          </div>
+          <picture className="hero-photo absolute inset-0 -z-20">
+            <source media="(max-width: 639px)" srcSet={fit(photo(image, 800, 940) + (FRAME[image]?.tall ?? ""), "100vw", 960).srcSet} sizes="100vw" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img {...fit(photo(image, 1600, 720) + (FRAME[image]?.wide ?? ""), "(max-width: 1439px) 100vw, 1440px")} alt="" loading="eager" fetchPriority="high" className="h-full w-full object-cover" />
+          </picture>
         )}
+        {/* sombra do lado do texto e na base: o resto da foto fica limpo */}
+        <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgba(0,0,0,.78),rgba(0,0,0,.45)_45%,transparent_85%)] sm:bg-[linear-gradient(to_right,rgba(0,0,0,.62),rgba(0,0,0,.34)_42%,transparent_72%),linear-gradient(to_top,rgba(0,0,0,.55),transparent_60%)]" />
+        <div data-enter className="px-6 pt-24 sm:px-12 lg:px-16">
+          <h1 className="display max-w-[13ch] text-balance text-[clamp(2.7rem,6.6vw,6rem)]">{title}</h1>
+          {subtitle && <p className="mt-4 max-w-[34rem] text-balance text-[16px] leading-relaxed text-white/90 sm:mt-5 sm:text-[19px]">{subtitle}</p>}
+        </div>
       </div>
+      {/* busca encaixada na base da foto (fora dela, para as sugestões e o calendário abrirem inteiros) */}
       {children && (
-        <div className="mx-auto max-w-[1440px] px-4 pb-4 pt-7 sm:px-8 sm:pt-9" data-enter style={{ "--d": "180ms" } as React.CSSProperties}>
+        <div className="relative z-10 mx-auto -mt-14 max-w-[1320px] px-3 pb-4 sm:-mt-[46px] sm:px-4 lg:px-10" data-enter style={{ "--d": "140ms" } as React.CSSProperties}>
           {children}
         </div>
       )}

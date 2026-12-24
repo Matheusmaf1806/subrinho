@@ -35,7 +35,7 @@ export default async function InsurancePage({ params, searchParams }: { params: 
   const add = addToCartAction.bind(null, slug);
   return (
     <main>
-      <ListingHeader eyebrow="Seguro viagem" image="planeTakeoff" title="Viaje protegido." subtitle="Compare os planos e contrate em minutos. Obrigatório para a Europa.">
+      <ListingHeader image="planeTakeoff" title="Viaje protegido." subtitle="Compare os planos e contrate em minutos. Obrigatório para a Europa.">
         <InsuranceSearch action={`${sb}/seguro-viagem`} d={d} regions={INSURANCE_REGIONS} minDate={minDate} />
       </ListingHeader>
       <div className="mx-auto max-w-[1100px] px-4 pb-8 pt-12 sm:px-8">

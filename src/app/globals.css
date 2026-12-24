@@ -793,6 +793,10 @@ dialog::backdrop {
 .slide img {
   animation: kenburns 12s ease-out infinite alternate;
 }
+/* foto do topo das categorias: um zoom lento, uma vez só */
+.hero-photo img {
+  animation: kenburns 14s ease-out both;
+}
 /* barrinhas de andamento do banner: cada uma enche enquanto a sua foto está na tela */
 @keyframes slide-bar {
   0% {
@@ -815,6 +819,7 @@ dialog::backdrop {
 @media (prefers-reduced-motion: reduce) {
   .slide,
   .slide img,
+  .hero-photo img,
   .slide-bar > span {
     animation: none !important;
   }

@@ -26,7 +26,7 @@ export default async function DestinationsPage({ params }: { params: Promise<{ s
           { "@type": "ItemList", name: "Destinos", numberOfItems: places.length, itemListElement: places.map((p, i) => ({ "@type": "ListItem", position: i + 1, name: p.name, url: storePublicUrl(store, `/destinos/${p.id}`) })) },
         ]}
       />
-      <ListingHeader eyebrow="Destinos" image="vernazza" title="Para onde agora?" subtitle="Quando ir, quantos dias ficar e o que não perder em cada lugar. Direto ao ponto." />
+      <ListingHeader image="vernazza" title="Para onde agora?" subtitle="Quando ir, quantos dias ficar e o que não perder em cada lugar. Direto ao ponto." />
       <div className="mx-auto max-w-[1440px] space-y-20 px-4 pb-8 pt-14 sm:px-8 sm:pt-20">
         {REGIONS.map((r) => {
           const list = places.filter((p) => p.region === r);

@@ -105,7 +105,7 @@ export default async function HousesPage({ params, searchParams }: { params: Pro
           </MobileSearchToggle>
         </ListingHeader>
       ) : (
-        <ListingHeader eyebrow="Casas" image="villaPool" title="Casas em Orlando, perto dos parques." subtitle="Ideal para famílias e grupos: espaço, cozinha e piscina privativa.">
+        <ListingHeader image="villaPool" title="Casas em Orlando, perto dos parques." subtitle="Ideal para famílias e grupos: espaço, cozinha e piscina privativa.">
           {search}
         </ListingHeader>
       )}

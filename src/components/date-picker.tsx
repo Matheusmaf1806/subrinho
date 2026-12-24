@@ -267,7 +267,7 @@ export type DateVariant = "field" | "bar" | "card";
 
 const TRIGGER: Record<DateVariant, string> = {
   field: "ui-input flex h-12 w-full items-center gap-2.5 rounded-2xl bg-surface px-4 text-left text-[15px] text-ink ring-1 ring-inset ring-transparent transition hover:ring-ink/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink",
-  bar: "relative block w-full rounded-[1.25rem] px-5 py-3 text-left transition hover:bg-surface focus-visible:bg-surface focus-visible:outline-none max-sm:bg-surface/70 max-sm:px-4 max-sm:py-2.5",
+  bar: "relative block w-full rounded-[1.25rem] px-5 py-3 text-left sm:max-lg:px-3 transition hover:bg-surface focus-visible:bg-surface focus-visible:outline-none max-sm:bg-surface/70 max-sm:px-4 max-sm:py-2.5",
   card: "relative block w-full rounded-2xl border border-line bg-white py-2.5 pl-11 pr-4 max-sm:pl-3.5 max-sm:pr-2 text-left transition hover:border-ink/30 focus-visible:border-ink focus-visible:outline-none",
 };
 

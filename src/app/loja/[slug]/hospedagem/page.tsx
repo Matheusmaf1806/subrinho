@@ -112,7 +112,7 @@ export default async function LodgingPage({ params, searchParams }: { params: Pr
           </MobileSearchToggle>
         </ListingHeader>
       ) : (
-        <ListingHeader eyebrow="Hospedagem" image="palmPool" title="Hotéis no mundo todo." subtitle="Comparamos as tarifas e mostramos o melhor preço para a sua estadia.">
+        <ListingHeader image="infinityPool" title="Hotéis no mundo todo." subtitle="Comparamos as tarifas e mostramos o melhor preço para a sua estadia.">
           <LodgingSearch action={base} d={d} destinations={destinations} minDate={minDate} />
         </ListingHeader>
       )}
