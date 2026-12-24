@@ -99,13 +99,13 @@ export default async function HousesPage({ params, searchParams }: { params: Pro
     <main>
       <JsonLd graph={[breadcrumbLd(store, [{ name: "Casas", path: "/casas" }]), ...(shown.length ? [listLd(store, "Casas de temporada", "casas", shown)] : [])]} />
       {searched ? (
-        <ListingHeader eyebrow="Casas" compact title={d.destino ? `Casas em ${d.destino.split(",")[0]}` : "Casas de temporada"}>
+        <ListingHeader compact crumb={{ href: `${sb}/casas`, label: "Casas" }} title={d.destino ? `Casas em ${d.destino.split(",")[0]}` : "Casas de temporada"}>
           <MobileSearchToggle summary={d.destino || "Casas de temporada"} detail={`${shortDate(d.checkin)} – ${shortDate(d.checkout)} · ${note}`}>
             {search}
           </MobileSearchToggle>
         </ListingHeader>
       ) : (
-        <ListingHeader image="villaPool" title="Casas em Orlando, perto dos parques." subtitle="Ideal para famílias e grupos: espaço, cozinha e piscina privativa.">
+        <ListingHeader image="villaPool" title="Uma casa inteira em Orlando." subtitle="Perto dos parques, com espaço, cozinha e piscina para a família e os amigos.">
           {search}
         </ListingHeader>
       )}
@@ -149,7 +149,7 @@ export default async function HousesPage({ params, searchParams }: { params: Pro
           </div>
         )}
         {results.length > 0 && filtered.length === 0 ? (
-          <div className="rounded-[2rem] bg-surface p-8 text-center">
+          <div className="rounded-card bg-surface p-8 text-center">
             <p className="text-lg font-semibold text-ink">Nenhuma casa com esses filtros.</p>
             <Link href={link({ piscina: false, quartos: 0 })} className="mt-2 inline-block text-[14px] font-semibold text-accent-ink underline">
               Limpar filtros

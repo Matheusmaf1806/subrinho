@@ -68,11 +68,11 @@ export function Card({ className, children, ...p }: ComponentProps<"div">) {
   );
 }
 
-export function CardHeader({ title, subtitle, actions, className }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; className?: string }) {
+export function CardHeader({ title, subtitle, actions, className, heading: Title = "h3" }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; className?: string; /** "h2": bloco direto abaixo do título da página. */ heading?: "h2" | "h3" }) {
   return (
     <div className={cn("flex flex-wrap items-start justify-between gap-3 px-6 pt-6 pb-4", className)}>
       <div className="min-w-0">
-        <h3 className="text-lg font-semibold tracking-[-0.02em] text-ink">{title}</h3>
+        <Title className="text-lg font-semibold tracking-[-0.02em] text-ink">{title}</Title>
         {subtitle && <p className="mt-0.5 text-sm text-muted">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

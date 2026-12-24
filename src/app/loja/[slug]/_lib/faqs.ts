@@ -44,3 +44,11 @@ export const chipFaq = (c: Ctx): FaqItem[] => [
   { q: "Vou passar por vários países. Preciso de um chip para cada um?", a: "Não. Busque a região, como Europa, e escolha um plano que cubra todos. A lista de países aparece em cada plano." },
   { q: "Posso cancelar?", a: "Depende da regra de cada plano. Veja antes de comprar.", link: { href: `${c.base}/cancelamento`, label: "Cancelamento e reembolso" } },
 ];
+
+export const insuranceFaq = (c: Ctx): FaqItem[] => [
+  { q: "O seguro viagem é obrigatório?", a: "Em alguns destinos, sim. Os países do espaço Schengen, na Europa, podem pedir um seguro com cobertura médica mínima de 30 mil euros. Em outros lugares ele não é exigido, mas uma consulta ou internação no exterior costuma ser paga na hora e em moeda estrangeira." },
+  { q: "Que datas devo informar?", a: "Do dia em que você sai do Brasil ao dia em que volta. O preço mostrado já é o total desse período, para todos os viajantes informados." },
+  { q: "Qual cobertura escolher?", a: "Compare primeiro o valor da despesa médica, que é o que mais pesa em uma emergência, e depois a bagagem. Os dois aparecem em cada plano." },
+  { q: "Quem tem mais de 65 anos pode contratar?", a: "Informe os viajantes por faixa de idade na busca. Os planos disponíveis aparecem com o preço certo para cada faixa." },
+  { q: "Como posso pagar?", a: pay(c) },
+];

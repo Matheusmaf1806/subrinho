@@ -9,13 +9,13 @@ export default function LoadingHotel() {
         <p className="text-[15px] text-muted">Consultando quartos e preços…</p>
       </div>
       <div className="grid h-[300px] grid-cols-3 grid-rows-2 gap-3 sm:h-[460px]">
-        <div className="col-span-2 row-span-2 animate-pulse rounded-[2rem] bg-surface-2" />
-        <div className="animate-pulse rounded-[1.5rem] bg-surface-2" />
-        <div className="animate-pulse rounded-[1.5rem] bg-surface-2" />
+        <div className="col-span-2 row-span-2 animate-pulse rounded-card bg-surface-2" />
+        <div className="animate-pulse rounded-card bg-surface-2" />
+        <div className="animate-pulse rounded-card bg-surface-2" />
       </div>
       <div className="space-y-3">
         {Array.from({ length: 3 }, (_, i) => (
-          <div key={i} className="h-36 animate-pulse rounded-[2rem] bg-surface-2" />
+          <div key={i} className="h-36 animate-pulse rounded-card bg-surface-2" />
         ))}
       </div>
     </main>

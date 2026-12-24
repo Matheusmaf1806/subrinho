@@ -1,4 +1,12 @@
+import type { Metadata } from "next";
 import { ShieldCheck } from "lucide-react";
+import { photo } from "@/lib/images";
+import { getSettings } from "@/server/settings";
+import { breadcrumbLd, pageMeta } from "../_lib/seo";
+import { insuranceFaq } from "../_lib/faqs";
+import { pixOn } from "../_lib/pay";
+import { Faq } from "../_components/faq";
+import { JsonLd } from "../_components/json-ld";
 import { db } from "@/server/db";
 import { productRef } from "@/server/suppliers/refs";
 import { searchCatalog } from "@/server/catalog";
@@ -16,7 +24,17 @@ import { AddToCartForm } from "../_components/add-to-cart";
 import { PriceTag } from "../_components/price-tag";
 import { addToCartAction } from "../actions";
 
-export const metadata = { title: "Seguro Viagem" };
+export async function generateMetadata({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string>> }): Promise<Metadata> {
+  const store = await getStore((await params).slug);
+  const asked = Object.keys(await searchParams).length > 0;
+  return pageMeta(store, {
+    path: "/seguro-viagem",
+    title: "Seguro viagem: compare planos e contrate online",
+    description: "Compare planos de seguro viagem por região e datas: valor da cobertura médica, bagagem e preço total em reais. Vários países da Europa podem pedir na entrada.",
+    image: photo("planeTakeoff", 1200, 630),
+    index: !asked && (await categoryAvailable("INSURANCE")),
+  });
+}
 
 /** Página única: lista e detalha os planos na mesma página. */
 export default async function InsurancePage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string>> }) {
@@ -25,7 +43,7 @@ export default async function InsurancePage({ params, searchParams }: { params: 
   const sb = await storeBase(store);
   // categoria sem fornecedor com API real: nada de catálogo de exemplo
   if (!(await categoryAvailable("INSURANCE"))) return <ComingSoon title="Seguro Viagem" base={(sb || "/")} />;
-  const ctx = await getStorePricing(store.id);
+  const [ctx, settings] = await Promise.all([getStorePricing(store.id), getSettings(db)]);
   const reveal = await storeInsight(store.id);
   const { d, minDate } = parseSearch(await searchParams);
   const travelers = d.adultos + d.seniores || 1;
@@ -35,7 +53,8 @@ export default async function InsurancePage({ params, searchParams }: { params: 
   const add = addToCartAction.bind(null, slug);
   return (
     <main>
-      <ListingHeader image="planeTakeoff" title="Viaje protegido." subtitle="Compare os planos e contrate em minutos. Obrigatório para a Europa.">
+      <JsonLd graph={[breadcrumbLd(store, [{ name: "Seguro viagem", path: "/seguro-viagem" }])]} />
+      <ListingHeader image="planeTakeoff" title="Viaje protegido." subtitle="Compare a cobertura e o preço total, e contrate em minutos. Vários países da Europa podem pedir o seguro na entrada.">
         <InsuranceSearch action={`${sb}/seguro-viagem`} d={d} regions={INSURANCE_REGIONS} minDate={minDate} />
       </ListingHeader>
       <div className="mx-auto max-w-[1100px] px-4 pb-8 pt-12 sm:px-8">
@@ -46,30 +65,27 @@ export default async function InsurancePage({ params, searchParams }: { params: 
           <NoResults what="plano" />
         ) : (
           <div className="space-y-3">
-            {results.map((p, i) => (
-              <div key={productRef(p.supplierCode, p.productId)} className={`grid gap-6 rounded-[2rem] p-6 sm:grid-cols-[1.3fr_1fr_auto] sm:items-center sm:p-8 ${i === 1 ? "bg-ink text-white" : "bg-surface"}`}>
+            {results.map((p) => (
+              <div key={productRef(p.supplierCode, p.productId)} className="grid gap-6 rounded-card bg-surface p-6 sm:grid-cols-[1.3fr_1fr_auto] sm:items-center sm:p-8">
                 <div>
-                  <div className="flex items-center gap-2">
-                    <ShieldCheck className={`h-5 w-5 ${i === 1 ? "text-accent" : "text-accent-ink"}`} />
-                    {i === 1 && <span className="rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-accent-fg">Mais escolhido</span>}
-                  </div>
-                  <p className="mt-3 text-[1.75rem] font-semibold leading-none tracking-[-0.04em]">{p.title}</p>
+                  <ShieldCheck className="h-5 w-5 text-accent-ink" aria-hidden />
+                  <h2 className="mt-3 text-[2rem] font-semibold leading-none tracking-[-0.04em]">{p.title}</h2>
                   <div className="mt-4 flex flex-wrap gap-1.5">
                     {p.tags.map((t) => (
-                      <span key={t} className={`rounded-full px-3 py-1.5 text-xs font-semibold ${i === 1 ? "bg-white/10" : "bg-white"}`}>
+                      <span key={t} className="rounded-full bg-white px-3 py-1.5 text-[13px] font-semibold">
                         {t}
                       </span>
                     ))}
-                    <span className={`rounded-full px-3 py-1.5 text-xs font-semibold ${i === 1 ? "bg-white/10" : "bg-white"}`}>Assistência 24h em português</span>
+                    <span className="rounded-full bg-white px-3 py-1.5 text-[13px] font-semibold">Assistência 24h em português</span>
                   </div>
                 </div>
-                <p className={`text-[15px] leading-relaxed ${i === 1 ? "text-white/70" : "text-muted"}`}>{p.subtitle}</p>
+                <p className="text-[15px] leading-relaxed text-muted">{p.subtitle}</p>
                 <div className="flex flex-col gap-3 sm:items-end">
-                  <PriceTag pix={p.price.pix} installment={p.price.installment} plan={p.price.plan} size="sm" note={`${travelers} viajante(s) · ${days} dias`} align="right" invert={i === 1} commission={p.price.commission} />
+                  <PriceTag pix={p.price.pix} installment={p.price.installment} plan={p.price.plan} size="sm" note={`${travelers} viajante(s) · ${days} dias`} align="right" commission={p.price.commission} />
                   <AddToCartForm
                     action={add}
                     label="Contratar"
-                    buttonClassName={i === 1 ? "w-full sm:w-auto" : "w-full sm:w-auto"}
+                    buttonClassName="w-full sm:w-auto"
                     hidden={{ ref: productRef(p.supplierCode, p.productId), optionId: d.destino || "Europa", startDate: d.ida, endDate: d.volta, adults: params2.pax?.adults ?? 1, children: 0, seniors: d.seniores }}
                   />
                 </div>
@@ -78,6 +94,7 @@ export default async function InsurancePage({ params, searchParams }: { params: 
           </div>
         )}
       </div>
+      <Faq title="Antes de contratar." mark="contratar." items={insuranceFaq({ base: sb, max: settings.maxInstallments, pix: pixOn() })} />
     </main>
   );
 }

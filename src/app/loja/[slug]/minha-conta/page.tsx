@@ -25,13 +25,13 @@ export default async function AccountPage({ params }: { params: Promise<{ slug: 
     .where(and(eq(orders.customerId, viewer.customer.id), eq(orders.affiliateId, store.id)))
     .orderBy(desc(orders.createdAt));
   return (
-    <main className="mx-auto max-w-[1100px] px-4 py-10 sm:px-8">
+    <main data-page="" className="mx-auto max-w-[1100px] px-4 py-10 sm:px-8">
       <h1 data-enter className="display text-[clamp(3rem,7vw,6rem)] text-ink">
         <Marked text={`Olá, ${viewer.customer.name.split(" ")[0]}.`} mark={`${viewer.customer.name.split(" ")[0]}.`} />
       </h1>
       <p className="mt-3 text-[15px] text-muted">{viewer.customer.email}</p>
       <Card className="mt-10">
-        <CardHeader title="Meus pedidos" />
+        <CardHeader heading="h2" title="Meus pedidos" />
         {list.length === 0 ? (
           <EmptyState title="Você ainda não tem pedidos" />
         ) : (
@@ -65,7 +65,7 @@ export default async function AccountPage({ params }: { params: Promise<{ slug: 
       </Card>
 
       <Card className="mt-6">
-        <CardHeader title="Seus dados" subtitle="Privacidade (LGPD): baixe uma cópia dos seus dados ou exclua a sua conta" />
+        <CardHeader heading="h2" title="Seus dados" subtitle="Privacidade (LGPD): baixe uma cópia dos seus dados ou exclua a sua conta" />
         <CardBody className="flex flex-wrap items-center gap-3">
           <a href={`${sb}/minha-conta/dados`} className={buttonClass("outline", "md")} download>
             Baixar meus dados

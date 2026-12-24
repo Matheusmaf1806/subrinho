@@ -45,7 +45,6 @@ export async function CompleteTrip({
     const t = { ...d, destino: city, data: day };
     return (
       <RelatedProducts
-        eyebrow="Complete sua viagem"
         order="best"
         title={`Experiências em ${city}`}
         category="TICKETS"
@@ -70,7 +69,6 @@ export async function CompleteTrip({
   const s = { ...d, destino: city, dest: "", checkin, checkout };
   return (
     <RelatedProducts
-      eyebrow="Complete sua viagem"
       order="best"
       title={lodging ? `Onde ficar em ${city}` : `Casas em ${city}`}
       category={lodging ? "LODGING" : "HOUSES"}

@@ -33,7 +33,7 @@ export function FactsBar({ items }: { items: { label: string; value: string }[] 
   if (!items.length) return null;
   const few = items.length <= 3;
   return (
-    <dl className={cn("overflow-hidden rounded-[1.75rem] bg-surface", few ? "flex flex-col sm:flex-row" : "grid grid-cols-1 min-[420px]:grid-cols-2 sm:grid-cols-3")}>
+    <dl className={cn("overflow-hidden rounded-card bg-surface", few ? "flex flex-col sm:flex-row" : "grid grid-cols-1 min-[420px]:grid-cols-2 sm:grid-cols-3")}>
       {items.map((i, k) => {
         const Icon = ICONS.find(([re]) => re.test(i.label))?.[1] ?? Info;
         const [head, tail] = splitFact(i.value);
@@ -70,7 +70,7 @@ export function Highlights({ items }: { items: string[] }) {
   );
   return (
     <section aria-label="Destaques">
-      <h2 className="text-[17px] font-semibold tracking-[-0.02em] text-ink">Destaques</h2>
+      <h2 className="text-[1.6rem] font-semibold leading-none tracking-[-0.02em] text-ink">Destaques</h2>
       <ul className="mt-4 space-y-3">{list.slice(0, FIRST).map(row)}</ul>
       {list.length > FIRST && (
         <details className="group">

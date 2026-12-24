@@ -252,7 +252,7 @@ export function BrandingEditor({
               {FONT_OPTIONS.map((f) => (
                 <label key={f.id} className={cn("cursor-pointer rounded-2xl p-4 transition", font === f.id ? "bg-ink text-white" : "bg-surface hover:bg-surface-2")}>
                   <input type="radio" name="fontFamily" value={f.id} checked={font === f.id} onChange={() => setFont(f.id)} className="sr-only" />
-                  <span className="block text-[2rem] font-semibold leading-none" style={{ fontFamily: f.family, letterSpacing: f.tracking }}>
+                  <span className="block text-[2rem] font-semibold leading-none" style={{ fontFamily: f.display ?? f.family, letterSpacing: f.tracking }}>
                     Aa
                   </span>
                   <span className="mt-3 block text-sm font-semibold">{f.label}</span>

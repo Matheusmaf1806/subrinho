@@ -12,7 +12,7 @@ type Props = { all: HotelVM[]; f: HotelFilters; near: Landmark | null; landmarks
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="border-t border-line py-5 first:border-0 first:pt-0">
-      <h2 className="mb-3 text-[14px] font-semibold tracking-[-0.01em] text-ink">{title}</h2>
+      <h2 className="mb-3 text-[1.2rem] leading-none font-semibold tracking-[-0.01em] text-ink">{title}</h2>
       {children}
     </section>
   );

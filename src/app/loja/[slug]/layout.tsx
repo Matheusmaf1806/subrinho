@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { cartBadgeCount, currentCartToken, getStore, storeBase, storeBrand, storePublicUrl, viewerFor } from "./_lib/store";
-import { themeStyle } from "@/lib/theme";
+import { fontOf, themeStyle } from "@/lib/theme";
 import { ThemeRoot } from "@/components/theme-root";
 import { StoreFooter } from "./_components/store-footer";
 import { StoreHeader } from "./_components/store-header";
@@ -42,7 +42,7 @@ export default async function StoreLayout({ children, params }: { children: Reac
   const pixAvailable = paymentProvider().pixAvailable;
   const tracking = !!(store.metaPixelId || store.ga4Id);
   return (
-    <div style={themeStyle(store)} data-agency={agency && !agency.asClient ? "" : undefined} className="store-root flex min-h-screen flex-col bg-white font-sans text-ink">
+    <div style={themeStyle(store)} data-serif={fontOf(store.fontFamily).display ? "" : undefined} data-agency={agency && !agency.asClient ? "" : undefined} className="store-root flex min-h-screen flex-col bg-paper font-sans text-ink">
       <ThemeRoot theme={store} />
       <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-ink focus:px-5 focus:py-3 focus:text-[15px] focus:font-semibold focus:text-white">
         Pular para o conteúdo

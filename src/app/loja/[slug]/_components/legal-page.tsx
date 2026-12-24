@@ -23,7 +23,7 @@ export function LegalPage({ doc, base }: { doc: LegalDoc; base: string }) {
       <div className="mt-10 space-y-9">
         {doc.sections.map((s) => (
           <section key={s.title}>
-            <h2 className="text-xl font-semibold text-ink">{s.title}</h2>
+            <h2 className="text-[1.7rem] leading-tight font-semibold text-ink">{s.title}</h2>
             {s.paragraphs.map((p, i) => (
               <p key={i} className="mt-3 text-[15px] leading-relaxed text-ink/80">
                 {p}

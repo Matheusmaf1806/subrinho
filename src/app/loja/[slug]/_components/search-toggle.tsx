@@ -16,7 +16,7 @@ export function MobileSearchToggle({ summary, detail, children }: { summary: str
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="flex w-full items-center gap-3 rounded-[1.5rem] bg-white p-3 pl-4 text-left shadow-[0_30px_80px_-40px_rgba(10,10,11,0.45)] ring-1 ring-inset ring-black/[0.06] sm:hidden"
+          className="flex w-full items-center gap-3 rounded-card bg-white p-3 pl-4 text-left shadow-[0_30px_80px_-40px_rgba(10,10,11,0.45)] ring-1 ring-inset ring-black/[0.06] sm:hidden"
           aria-expanded={false}
         >
           <Search className="h-5 w-5 shrink-0 text-muted" />

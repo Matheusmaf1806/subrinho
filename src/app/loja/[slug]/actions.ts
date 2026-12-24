@@ -24,8 +24,7 @@ import {
   removeItem,
   setAffiliateMarginOverride,
 } from "@/server/cart/service";
-import { CheckoutError, findOrCreateCustomer, markOrderPaid, placeOrder } from "@/server/checkout/service";
-import { validOrderAccessKey } from "@/server/order-access";
+import { type CheckoutCustomer, CheckoutError, findOrCreateCustomer, markOrderPaid, placeOrder } from "@/server/checkout/service";
 import { deleteCustomerAccount } from "@/server/customer-data";
 import { recordAudit } from "@/server/audit";
 import { loginBlocked, recordLogin, registerBlocked } from "@/server/auth/limits";
@@ -51,6 +50,8 @@ import { crossSellFor, type CrossSell } from "./_lib/cross-sell";
 import { toItemVMs, totalsVM } from "./_components/cart-vm";
 import { categoryLabel } from "./_components/category";
 import { actorOf, currentCartToken, getStore, getStorePricing, revalidateStore, safeNext, setCurrentCartToken, storePath, viewerFor } from "./_lib/store";
+import { forgetOrders, orderKeyFor, rememberOrder } from "./_lib/order-access";
+import { randomToken } from "@/lib/random";
 import { parseSearch, supplierParams } from "./_components/search-params";
 
 /** Mensagem para o cliente. Falha técnica de fornecedor (credencial, rede) nunca aparece crua. */
@@ -396,6 +397,7 @@ export async function deleteAccountAction(slug: string, _prev: ActionState, fd: 
 export async function logoutAction(slug: string) {
   const store = await getStore(slug);
   await endSession("loja");
+  await forgetOrders();
   redirect(await storePath(store));
 }
 
@@ -424,6 +426,32 @@ const personSchema = z.object({
   phone: z.string().trim().optional(),
 });
 
+async function customerByEmail(affiliateId: string, email: string) {
+  const [c] = await db.select({ id: customers.id }).from(customers).where(and(eq(customers.affiliateId, affiliateId), eq(customers.email, email)));
+  return c ?? null;
+}
+
+/**
+ * E-mail novo na loja: a compra abre a conta e a pessoa já fica dentro dela (com a senha que escolheu ou
+ * uma aleatória, trocada por "Esqueci minha senha"). E-mail que já tem conta: o pedido fica avulso.
+ * O pedido já existe (e pode estar pago): uma falha aqui não pode derrubar a compra.
+ */
+async function openGuestAccount(affiliateId: string, orderId: string, c: CheckoutCustomer, password?: string) {
+  try {
+    const [created] = await db
+      .insert(customers)
+      .values({ affiliateId, name: c.name, email: c.email, phone: c.phone, document: c.document, passwordHash: await hashPassword(password || randomToken()) })
+      .onConflictDoNothing()
+      .returning({ id: customers.id });
+    if (!created) return;
+    await db.update(orders).set({ customerId: created.id }).where(eq(orders.id, orderId));
+    await endSession("loja");
+    await startSession("loja", { userType: "CUSTOMER", userId: created.id, storeAffiliateId: affiliateId });
+  } catch (e) {
+    console.error("[checkout] conta de quem comprou sem entrar:", e instanceof Error ? e.message : e);
+  }
+}
+
 export async function placeOrderAction(slug: string, token: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
   const { store, cart } = await loadCart(slug, token);
   const viewer = await viewerFor(store);
@@ -431,7 +459,8 @@ export async function placeOrderAction(slug: string, token: string, _prev: Actio
   let orderId: string;
   try {
     // Quem tem a conta
-    let customer;
+    let customer: CheckoutCustomer;
+    let guest: { password?: string } | null = null;
     if (viewer?.kind === "CUSTOMER") customer = viewer.customer;
     else if (viewer?.kind === "AFFILIATE") {
       const c = registerSchema.omit({ password: true }).safeParse({
@@ -443,7 +472,23 @@ export async function placeOrderAction(slug: string, token: string, _prev: Actio
       });
       if (!c.success) return { error: `Cliente: ${c.error.issues[0].message}` };
       customer = (await findOrCreateCustomer(db, store.id, c.data)).customer;
-    } else return { error: "Entre ou crie sua conta para finalizar" };
+    } else {
+      // Compra sem conta: vale o que a pessoa digitou. O pedido nunca é ligado a uma conta que já existe com
+      // este e-mail (ninguém provou ser o dono dele) nem mostra dados dela.
+      const password = str(fd.get("customerPassword"));
+      const g = registerSchema.extend({ password: registerSchema.shape.password.optional() }).safeParse({
+        name: fd.get("customerName"),
+        email: fd.get("customerEmail"),
+        phone: fd.get("customerPhone"),
+        document: fd.get("customerDocument"),
+        password,
+      });
+      if (!g.success) return { error: g.error.issues[0].message };
+      if (await registerBlocked(db, `guest:${store.id}`, meta.ip)) return { error: "Muitos pedidos desta rede na última hora. Entre na sua conta para continuar ou tente mais tarde." };
+      if (password && (await customerByEmail(store.id, g.data.email))) return { error: "Já existe uma conta com este e-mail. Entre nela ou deixe a senha em branco para comprar sem entrar." };
+      customer = { id: null, affiliateId: store.id, name: g.data.name, email: g.data.email, phone: g.data.phone, document: g.data.document, birthDate: null };
+      guest = { password };
+    }
 
     // Quem paga
     const same = fd.get("payerSame") === "on";
@@ -524,7 +569,7 @@ export async function placeOrderAction(slug: string, token: string, _prev: Actio
         paymentMethod: method,
         installments: int(fd.get("installments"), 1),
         card,
-        placedByAffiliateUserId: viewer.kind === "AFFILIATE" ? viewer.user.id : null,
+        placedByAffiliateUserId: viewer?.kind === "AFFILIATE" ? viewer.user.id : null,
         specialRequests: str(fd.get("specialRequests")) ?? null,
         ip: meta.ip,
         userAgent: meta.userAgent,
@@ -539,9 +584,10 @@ export async function placeOrderAction(slug: string, token: string, _prev: Actio
       after(() => autoIssueOrder(paidId));
     }
 
-    // Cliente que comprou fica logado na loja (para acompanhar o pedido).
-    if (viewer.kind === "AFFILIATE") {
-      /* a agência continua logada */
+    if (guest) {
+      await rememberOrder(orderId);
+      await db.insert(loginAttempts).values({ scope: `guest:${store.id}`, identifier: customer.email, ip: meta.ip, success: true });
+      await openGuestAccount(store.id, orderId, customer, guest.password);
     }
   } catch (e) {
     const msg = userError(e);
@@ -591,7 +637,7 @@ async function payableOrder(slug: string, orderId: string, accessKey?: string | 
   if (!/^[0-9a-f-]{36}$/i.test(orderId)) throw new CheckoutError("Pedido não encontrado");
   const viewer = await viewerFor(store);
   // link do e-mail do pedido (?k=) também permite pagar este pedido
-  const byLink = validOrderAccessKey(orderId, accessKey);
+  const byLink = !!(await orderKeyFor(orderId, accessKey));
   if (!viewer && !byLink) throw new CheckoutError("Entre na sua conta para pagar");
   const [o] = await db.select().from(orders).where(and(eq(orders.id, orderId), eq(orders.affiliateId, store.id)));
   if (!o || (!byLink && viewer?.kind === "CUSTOMER" && o.customerId !== viewer.customer.id)) throw new CheckoutError("Pedido não encontrado");

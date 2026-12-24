@@ -66,10 +66,10 @@ export function DestinationExplorer({ base, query, others }: { base: string; /**
         </div>
         <ul key={tab} className="mt-7 grid auto-rows-[190px] grid-cols-2 gap-3 sm:auto-rows-[250px] sm:gap-4 lg:grid-cols-12">
           {tiles.map((p, i) => (
-            <li key={p.id} data-enter style={{ "--d": `${i * 45}ms` } as React.CSSProperties} className={cn("group relative overflow-hidden rounded-[1.75rem] bg-ink", i === 0 && tiles.length % 2 === 1 && "col-span-2", span[i])}>
+            <li key={p.id} data-enter style={{ "--d": `${i * 45}ms` } as React.CSSProperties} className={cn("group relative overflow-hidden rounded-card bg-ink", i === 0 && tiles.length % 2 === 1 && "col-span-2", span[i])}>
               <Link href={href(p.id, p.name)} className="absolute inset-0 text-white">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img {...fit(photo(p.image, 1000, 640), i === 0 ? "(max-width: 1023px) 100vw, 700px" : "(max-width: 1023px) 50vw, 345px", 1280)} alt="" loading={i < 3 ? "eager" : "lazy"} className="h-full w-full object-cover transition duration-[1.2s] ease-out group-hover:scale-[1.07]" />
+                <img {...fit(photo(p.image, 1000, 640), i === 0 ? "(max-width: 1023px) 100vw, 700px" : "(max-width: 1023px) 50vw, 345px", 1280)} alt="" loading="lazy" className="h-full w-full object-cover transition duration-[1.2s] ease-out group-hover:scale-[1.07]" />
                 <span aria-hidden className="absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,.72),rgba(0,0,0,.08)_60%)]" />
                 <ArrowUpRight aria-hidden className="absolute right-4 top-4 h-6 w-6 opacity-80 transition duration-300 group-hover:-translate-y-1 group-hover:translate-x-1 sm:right-6 sm:top-6" />
                 <span className="absolute inset-x-4 bottom-4 sm:inset-x-6 sm:bottom-5">
@@ -91,7 +91,7 @@ export function DestinationExplorer({ base, query, others }: { base: string; /**
         )}
       </section>
 
-      <section aria-labelledby="globo-hotel" className="relative scroll-mt-[calc(var(--store-top,72px)+12px)] overflow-hidden rounded-[2rem] bg-ink text-white sm:rounded-[2.5rem]">
+      <section aria-labelledby="globo-hotel" className="relative scroll-mt-[calc(var(--store-top,72px)+12px)] overflow-hidden rounded-card bg-ink text-white sm:rounded-card">
         <div aria-hidden className="pointer-events-none absolute -right-32 top-1/2 h-[640px] w-[640px] -translate-y-1/2 rounded-full bg-accent opacity-25 blur-[130px]" />
         <div className="relative grid lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)]">
           <div className="p-7 pb-2 sm:p-10 lg:flex lg:max-h-[540px] lg:flex-col lg:pb-10">
@@ -116,7 +116,7 @@ export function DestinationExplorer({ base, query, others }: { base: string; /**
 
       {others.length > 0 && (
         <section aria-labelledby="mais-destinos">
-          <h2 id="mais-destinos" className="text-[1.5rem] font-semibold tracking-[-0.035em] text-ink">Mais destinos</h2>
+          <h2 id="mais-destinos" className="text-[clamp(1.9rem,3vw,2.75rem)] font-semibold tracking-[-0.035em] text-ink">Mais destinos</h2>
           <div className="mt-4 flex flex-wrap gap-2">
             {others.map((p) => (
               <Link key={p.id} href={href(p.id, p.label)} prefetch={false} className="rounded-full bg-surface px-4 py-2.5 text-[14px] font-semibold text-ink transition hover:bg-ink hover:text-white">

@@ -26,7 +26,7 @@ function Screen({ step }: { step: number }) {
       <div className="flex h-full flex-col items-center px-5 pt-20 text-center">
         <p className="text-[19px] font-semibold tracking-[-0.03em]">Seu eSIM está pronto</p>
         <p className="mt-1 text-[13px] opacity-60">Aponte a câmera ou toque em instalar</p>
-        <div className="relative mt-6 w-full overflow-hidden rounded-3xl bg-white p-5 shadow-sm">
+        <div className="relative mt-6 w-full overflow-hidden rounded-card bg-white p-5 shadow-sm">
           <FakeQr className="w-full" />
           <span className="scan-line absolute inset-x-3 top-3 h-1 rounded-full bg-accent shadow-[0_0_18px_4px_var(--color-accent)]" />
         </div>
@@ -107,7 +107,7 @@ export function InstallSteps() {
   }, []);
 
   return (
-    <div ref={root} className="grid items-center gap-10 overflow-hidden rounded-[2rem] bg-brand-50 px-6 pt-10 sm:rounded-[2.5rem] sm:px-12 lg:grid-cols-[1.15fr_1fr] lg:px-16 lg:pt-0">
+    <div ref={root} className="grid items-center gap-10 overflow-hidden rounded-card bg-brand-50 px-6 pt-10 sm:rounded-card sm:px-12 lg:grid-cols-[1.15fr_1fr] lg:px-16 lg:pt-0">
       <div className="lg:py-16">
         <h2 className="text-[clamp(2rem,4vw,3.25rem)] font-semibold leading-[1.02] tracking-[-0.045em] text-ink">Instala no sofá. Usa quando pousar.</h2>
         <ol className="mt-8 space-y-2">
@@ -120,7 +120,7 @@ export function InstallSteps() {
                   touched.current = true;
                   setStep(i);
                 }}
-                className={cn("flex w-full items-start gap-4 rounded-[1.5rem] p-4 text-left transition duration-300 sm:p-5", i === step ? "bg-white shadow-[0_24px_44px_-32px_rgba(10,10,20,.45)]" : "hover:bg-white/50")}
+                className={cn("flex w-full items-start gap-4 rounded-card p-4 text-left transition duration-300 sm:p-5", i === step ? "bg-white shadow-[0_24px_44px_-32px_rgba(10,10,20,.45)]" : "hover:bg-white/50")}
               >
                 <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-2xl transition", i === step ? "bg-accent text-accent-fg" : "bg-white text-ink")} aria-hidden>
                   <s.icon className="h-5 w-5" />

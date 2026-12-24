@@ -15,7 +15,7 @@ export function Faq({ title, mark, sub, items, className = "mt-28" }: { title: s
     <section className={`mx-auto grid max-w-[1440px] gap-x-16 gap-y-8 px-4 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] ${className}`}>
       <JsonLd graph={[faqLd(items)]} />
       <div data-reveal className="self-start lg:sticky lg:top-[calc(var(--store-top,72px)+48px)]">
-        <h2 className="text-[clamp(2rem,4vw,3.25rem)] font-semibold leading-[1.02] tracking-[-0.045em] text-ink">
+        <h2 className="max-w-[12ch] text-balance text-[clamp(2.4rem,5.2vw,4.75rem)] font-semibold leading-[0.96] tracking-[-0.045em] text-ink">
           <Marked text={title} mark={mark} />
         </h2>
         {sub && <p className="mt-4 max-w-sm text-[17px] leading-relaxed text-muted">{sub}</p>}

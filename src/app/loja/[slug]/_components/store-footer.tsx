@@ -14,7 +14,7 @@ import { CookiePrefsButton } from "./tracking";
 function Column({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div>
-      <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-white">{title}</h2>
+      <p className="text-[15px] font-semibold tracking-[-0.01em] text-white">{title}</p>
       <ul className="mt-4 space-y-1">{children}</ul>
     </div>
   );
@@ -59,9 +59,7 @@ export function StoreFooter({
         <ul className="grid gap-x-8 gap-y-6 border-b border-white/12 py-9 sm:grid-cols-3 sm:py-10">
           {promises.map((p) => (
             <li key={p.title} className="flex items-center gap-4">
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/10" aria-hidden>
-                <p.icon className="h-5 w-5" />
-              </span>
+              <p.icon className="h-6 w-6 shrink-0" strokeWidth={1.5} aria-hidden />
               <span>
                 <span className="block text-[16px] font-semibold tracking-[-0.02em]">{p.title}</span>
                 <span className="mt-0.5 block text-[14px] text-white/75">{p.text}</span>
@@ -76,7 +74,7 @@ export function StoreFooter({
               <StoreMark store={store} onDark className={store.logoOnDarkUrl ? "h-11" : "h-11 w-11"} />
               {!store.logoOnDarkUrl && <span className="text-[1.4rem] font-semibold tracking-[-0.04em]">{store.name}</span>}
             </div>
-            <p className="mt-5 max-w-[22rem] text-[1.35rem] font-semibold leading-[1.2] tracking-[-0.03em] text-white/90 [text-wrap:balance]">{tagline}</p>
+            <p className="mt-5 max-w-[22rem] serif text-[2rem] font-semibold leading-[1.02] tracking-[-0.03em] [text-wrap:balance]">{tagline}</p>
             {wa && (
               <a href={wa} target="_blank" rel="noreferrer" className="mt-7 inline-flex h-12 items-center gap-2.5 rounded-full bg-accent px-6 text-[15px] font-semibold text-accent-fg transition hover:brightness-110">
                 <MessageCircle className="h-5 w-5" aria-hidden /> Falar no WhatsApp
@@ -140,6 +138,16 @@ export function StoreFooter({
                 )}
               </Column>
             </div>
+          )}
+        </div>
+
+        {/* assinatura: a marca de ponta a ponta */}
+        <div aria-hidden className="pb-10 sm:pb-14">
+          {store.logoOnDarkUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={store.logoOnDarkUrl} alt="" loading="lazy" className="max-h-[260px] w-full object-contain object-left" />
+          ) : (
+            <p className="display overflow-hidden whitespace-nowrap pb-[0.12em] text-[clamp(3rem,13vw,13rem)] !leading-[0.95] text-accent">{store.name}</p>
           )}
         </div>
 

@@ -47,12 +47,11 @@ const GROUP_ICON: Record<string, LucideIcon> = {
   "Nos quartos": BedDouble,
 };
 
-export function SectionHeading({ eyebrow, title, children }: { eyebrow?: string; title: string; children?: ReactNode }) {
+export function SectionHeading({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        {eyebrow && <p className="mb-2 text-[12px] font-semibold uppercase tracking-[0.16em] text-accent-ink">{eyebrow}</p>}
-        <h2 className="text-[clamp(1.75rem,3vw,2.5rem)] font-semibold leading-none tracking-[-0.045em] text-ink">{title}</h2>
+        <h2 className="text-[clamp(2.2rem,3.8vw,3.4rem)] font-semibold leading-none tracking-[-0.045em] text-ink">{title}</h2>
       </div>
       {children}
     </div>
@@ -190,7 +189,7 @@ export function BookingSummary({
 }) {
   const t = h.times;
   return (
-    <div className="rounded-[1.75rem] bg-white p-6 ring-1 ring-inset ring-black/[0.07] shadow-[0_30px_80px_-50px_rgba(10,10,11,0.5)]">
+    <div className="rounded-card bg-white p-6 ring-1 ring-inset ring-black/[0.07] shadow-[0_30px_80px_-50px_rgba(10,10,11,0.5)]">
       {price ? (
         <>
           <p className="text-[13px] text-muted">a partir de</p>
@@ -255,7 +254,7 @@ export function BookingSummary({
 export function MobileBookingBar({ price, nights }: { price: Price | null; nights: number }) {
   if (!price) return null;
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 px-4 py-3 backdrop-blur-xl lg:hidden">
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper/95 px-4 py-3 backdrop-blur-xl lg:hidden">
       <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3">
         <div className="min-w-0 leading-tight">
           <p className="text-[11px] text-muted">a partir de · {nights} noite{nights > 1 ? "s" : ""}</p>
@@ -276,7 +275,7 @@ export function MobileBookingBar({ price, nights }: { price: Price | null; night
 export function HotelIssues({ h }: { h: HotelContent }) {
   if (!h.issues.length) return null;
   return (
-    <div className="rounded-[1.5rem] bg-amber-50 p-5 ring-1 ring-inset ring-amber-200 sm:p-6">
+    <div className="rounded-card bg-amber-50 p-5 ring-1 ring-inset ring-amber-200 sm:p-6">
       <p className="flex items-center gap-2 text-[15px] font-semibold text-amber-900">
         <TriangleAlert className="h-5 w-5" aria-hidden /> Avisos do hotel para as suas datas
       </p>
@@ -304,7 +303,7 @@ export function HotelAmenities({ h }: { h: HotelContent }) {
   if (!groups.length) return null;
   return (
     <section id="comodidades" className="scroll-mt-[calc(var(--store-top,72px)+72px)]">
-      <SectionHeading eyebrow="Comodidades" title="O que o hotel oferece" />
+      <SectionHeading title="O que o hotel oferece" />
       <div className="grid gap-x-8 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">
         {groups.map((g) => {
           const Icon = GROUP_ICON[g.group] ?? ConciergeBell;
@@ -361,7 +360,7 @@ export function HotelLocation({ h, address, title }: { h: HotelContent; address:
   );
   return (
     <section id="localizacao" className="scroll-mt-[calc(var(--store-top,72px)+72px)]">
-      <SectionHeading eyebrow="Localização" title="Onde fica">
+      <SectionHeading title="Onde fica">
         {open && (
           <a href={open} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2.5 text-[14px] font-semibold text-ink ring-1 ring-inset ring-black/10 transition hover:ring-ink/30">
             Abrir no mapa <ExternalLink className="h-4 w-4" aria-hidden />
@@ -369,7 +368,7 @@ export function HotelLocation({ h, address, title }: { h: HotelContent; address:
         )}
       </SectionHeading>
       {map && (
-        <div className="overflow-hidden rounded-[1.75rem] bg-surface ring-1 ring-inset ring-black/[0.06]">
+        <div className="overflow-hidden rounded-card bg-surface ring-1 ring-inset ring-black/[0.06]">
           <iframe title={`Mapa: ${title}`} src={map} loading="lazy" className="h-[320px] w-full border-0 sm:h-[380px]" referrerPolicy="no-referrer" />
           <p className="flex items-start gap-2 px-5 py-4 text-[14px] text-ink">
             <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent-ink" aria-hidden /> {address}
@@ -425,8 +424,8 @@ export function HotelPolicies({ h }: { h: HotelContent }) {
   if (!rows.length) return null;
   return (
     <section id="politicas" className="scroll-mt-[calc(var(--store-top,72px)+72px)]">
-      <SectionHeading eyebrow="Antes de reservar" title="Políticas e informações" />
-      <dl className="divide-y divide-line overflow-hidden rounded-[1.75rem] bg-white ring-1 ring-inset ring-black/[0.07]">
+      <SectionHeading title="Políticas e informações" />
+      <dl className="divide-y divide-line overflow-hidden rounded-card bg-white ring-1 ring-inset ring-black/[0.07]">
         {rows.map((r) => (
           <div key={r.title} className="grid gap-1.5 px-5 py-4 sm:grid-cols-[200px_minmax(0,1fr)] sm:gap-6 sm:px-6">
             <dt className="text-[15px] font-semibold text-ink">{r.title}</dt>

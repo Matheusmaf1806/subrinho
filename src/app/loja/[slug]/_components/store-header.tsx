@@ -7,6 +7,7 @@ import type { AgencyView } from "../_lib/insight";
 import type { StoreCategory } from "../_lib/categories";
 import { StoreMark } from "./store-mark";
 import { CartDrawer } from "./cart-drawer";
+import { NavLinks } from "./nav-links";
 
 export function StoreHeader({
   store,
@@ -30,10 +31,11 @@ export function StoreHeader({
   pixAvailable: boolean;
 }) {
   const pill = "inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-semibold";
+  const links = categories.map((c) => ({ slug: c.slug, short: c.short }));
   const asClient = !!agency?.asClient;
   const fromPanel = agency?.via === "painel" && !asClient;
   return (
-    <header className="store-header sticky top-0 z-40 print:static bg-white/90 backdrop-blur-xl backdrop-saturate-150">
+    <header className="store-header sticky top-0 z-40 print:static bg-paper/95 text-ink backdrop-blur-xl">
       {asClient ? (
         <div className="bg-ink text-white print:hidden">
           <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-4 py-2 text-[13px] sm:px-8">
@@ -105,19 +107,15 @@ export function StoreHeader({
       )}
       <div className="mx-auto flex h-[72px] max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-8 xl:gap-6">
         <Link href={base || "/"} aria-label={`${store.name}, página inicial`} className="flex min-w-0 items-center gap-3">
-          <StoreMark store={store} />
+          <StoreMark store={store} swap />
           {!store.logoUrl && (
             <span className="min-w-0 leading-none">
-              <span className="block truncate pb-0.5 leading-[1.25] text-[21px] font-semibold tracking-[-0.045em] text-ink">{store.name}</span>
+              <span className="block truncate pb-0.5 leading-[1.25] text-[21px] font-semibold tracking-[-0.045em]">{store.name}</span>
             </span>
           )}
         </Link>
-        <nav aria-label="Categorias" className="hidden items-center gap-1 rounded-full bg-surface p-1 lg:flex print:hidden">
-          {categories.map((c) => (
-            <Link key={c.slug} href={`${base}/${c.slug}`} className="whitespace-nowrap rounded-full px-3 py-2 text-[14px] font-medium text-ink/80 xl:px-4 transition hover:bg-white hover:text-ink">
-              {c.short}
-            </Link>
-          ))}
+        <nav aria-label="Categorias" className="store-nav hidden items-center gap-7 lg:flex print:hidden">
+          <NavLinks base={base} categories={links} />
         </nav>
         {/* o orçamento põe aqui as partes da viagem */}
         <div data-header-slot className="contents" />
@@ -126,35 +124,31 @@ export function StoreHeader({
             <div className="flex items-center gap-1">
               <Link
                 href={viewer.kind === "CUSTOMER" ? `${base}/minha-conta` : "/afiliado"}
-                className="hidden h-11 items-center gap-2 rounded-full bg-surface px-4 text-sm font-semibold text-ink hover:bg-surface-2 sm:inline-flex"
+                className="hidden h-11 items-center gap-2 rounded-full px-3 text-[15px] font-medium transition hover:bg-current/10 sm:inline-flex"
               >
                 <User className="h-4 w-4" />
                 <span className="lg:max-xl:sr-only">{(viewer.kind === "CUSTOMER" ? viewer.customer.name : viewer.user.name).split(" ")[0]}</span>
               </Link>
               <form action={logoutAction.bind(null, store.slug)}>
-                <button className="grid h-11 w-11 place-items-center rounded-full text-muted hover:bg-surface hover:text-ink" aria-label="Sair" title="Sair">
+                <button className="grid h-11 w-11 place-items-center rounded-full transition hover:bg-current/10" aria-label="Sair" title="Sair">
                   <LogOut className="h-4 w-4" aria-hidden />
                 </button>
               </form>
             </div>
           ) : fromPanel ? (
-            <a href="/afiliado" aria-label="Abrir o painel da agência" className="inline-flex h-11 items-center gap-2 rounded-full bg-surface px-4 text-sm font-semibold text-ink hover:bg-surface-2" title="Abrir o painel da agência">
+            <a href="/afiliado" aria-label="Abrir o painel da agência" className="inline-flex h-11 items-center gap-2 rounded-full px-3 text-[15px] font-medium transition hover:bg-current/10" title="Abrir o painel da agência">
               <User className="h-4 w-4" aria-hidden /> <span className="hidden sm:inline">{agency.name.split(" ")[0]}</span>
             </a>
           ) : (
-            <Link href={`${base}/entrar`} aria-label="Entrar" className="inline-flex h-11 items-center gap-2 rounded-full bg-surface px-4 text-sm font-semibold text-ink hover:bg-surface-2">
+            <Link href={`${base}/entrar`} aria-label="Entrar" className="inline-flex h-11 items-center gap-2 rounded-full px-3 text-[15px] font-medium transition hover:bg-current/10">
               <User className="h-4 w-4" aria-hidden /> <span className="hidden sm:inline">Entrar</span>
             </Link>
           )}
-          <CartDrawer slug={store.slug} base={base} count={cartCount} cartHref={cartHref} pixAvailable={pixAvailable} categories={categories.map((c) => ({ slug: c.slug, short: c.short }))} />
+          <CartDrawer slug={store.slug} base={base} count={cartCount} cartHref={cartHref} pixAvailable={pixAvailable} categories={links} />
         </div>
       </div>
-      <nav aria-label="Categorias" className="no-scrollbar flex gap-1.5 overflow-x-auto px-4 pb-3 lg:hidden print:hidden">
-        {categories.map((c) => (
-          <Link key={c.slug} href={`${base}/${c.slug}`} className="inline-flex h-10 shrink-0 items-center rounded-full bg-surface px-4 text-[14px] font-semibold text-ink transition active:scale-[0.97]">
-            {c.short}
-          </Link>
-        ))}
+      <nav aria-label="Categorias" className="store-tabs no-scrollbar flex justify-between gap-3 overflow-x-auto px-4 pb-2 sm:justify-start sm:gap-7 lg:hidden print:hidden">
+        <NavLinks base={base} categories={links} phone />
       </nav>
     </header>
   );

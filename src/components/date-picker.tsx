@@ -113,8 +113,8 @@ function Popover({ anchor, open, onClose, children, label }: { anchor: HTMLEleme
   if (!open || typeof document === "undefined") return null;
   return createPortal(
     phone ? (
-      <div data-date-popover className="fixed inset-0 z-[95] flex items-end bg-black/40" role="presentation">
-        <div ref={box} role="dialog" aria-label={label} className="max-h-[92vh] w-full overflow-y-auto rounded-t-[1.75rem] bg-white p-4 pb-6 shadow-2xl">
+      <div data-date-popover className="store-portal fixed inset-0 z-[95] flex items-end bg-black/40" role="presentation">
+        <div ref={box} role="dialog" aria-label={label} className="max-h-[92vh] w-full overflow-y-auto rounded-t-[var(--store-radius,1.75rem)] bg-white p-4 pb-6 shadow-2xl">
           <div className="mb-2 flex items-center justify-between">
             <p className="text-[15px] font-semibold text-ink">{label}</p>
             <button type="button" onClick={onClose} className="grid h-9 w-9 place-items-center rounded-full bg-surface text-ink" aria-label="Fechar calendário">
@@ -131,7 +131,7 @@ function Popover({ anchor, open, onClose, children, label }: { anchor: HTMLEleme
         aria-label={label}
         data-date-popover
         style={{ top: pos?.top ?? -9999, left: pos?.left ?? -9999 }}
-        className="fixed z-[95] max-h-[calc(100vh-16px)] overflow-y-auto overscroll-contain rounded-[1.5rem] bg-white p-4 shadow-[0_30px_80px_-20px_rgba(10,10,11,0.45)] ring-1 ring-black/[0.08]"
+        className="store-portal fixed z-[95] max-h-[calc(100vh-16px)] overflow-y-auto overscroll-contain rounded-[var(--store-radius,1.5rem)] bg-white p-4 shadow-[0_30px_80px_-20px_rgba(10,10,11,0.45)] ring-1 ring-black/[0.08]"
       >
         {children}
       </div>
@@ -267,8 +267,8 @@ export type DateVariant = "field" | "bar" | "card";
 
 const TRIGGER: Record<DateVariant, string> = {
   field: "ui-input flex h-12 w-full items-center gap-2.5 rounded-2xl bg-surface px-4 text-left text-[15px] text-ink ring-1 ring-inset ring-transparent transition hover:ring-ink/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink",
-  bar: "relative block w-full rounded-[1.25rem] px-5 py-3 text-left sm:max-lg:px-3 transition hover:bg-surface focus-visible:bg-surface focus-visible:outline-none max-sm:bg-surface/70 max-sm:px-4 max-sm:py-2.5",
-  card: "relative block w-full rounded-2xl border border-line bg-white py-2.5 pl-11 pr-4 max-sm:pl-3.5 max-sm:pr-2 text-left transition hover:border-ink/30 focus-visible:border-ink focus-visible:outline-none",
+  bar: "relative block w-full rounded-card px-5 py-3 text-left sm:max-lg:px-3 transition hover:bg-surface focus-visible:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink max-sm:bg-surface/70 max-sm:px-4 max-sm:py-2.5",
+  card: "relative block w-full rounded-2xl border border-line bg-white py-2.5 pl-11 pr-4 max-sm:pl-3.5 max-sm:pr-2 text-left transition hover:border-ink/30 focus-visible:border-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink",
 };
 
 function Trigger({ variant, label, value, placeholder, onClick, active, triggerRef, className, id }: { variant: DateVariant; label?: string; value: string | null; placeholder: string; onClick: () => void; active: boolean; triggerRef?: (el: HTMLButtonElement | null) => void; className?: string; id?: string }) {

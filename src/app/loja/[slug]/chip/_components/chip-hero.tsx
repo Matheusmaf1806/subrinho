@@ -83,14 +83,14 @@ export function ChipHero({ base, focus, title, subtitle, children }: { base: str
   }, [tour, playing]);
 
   return (
-    <section ref={root} className="relative z-20 px-3 pt-3 sm:px-4">
-      <div className={cn("relative isolate mx-auto max-w-[1440px] overflow-hidden rounded-[2rem] bg-ink text-white sm:rounded-[2.5rem]", tour ? "lg:h-[clamp(540px,calc(100svh-150px),720px)]" : "lg:h-[400px]")}>
+    <section ref={root} data-cover="" className="relative z-20">
+      <div className={cn("relative isolate overflow-hidden bg-ink pt-[var(--store-top,var(--top0))] text-white", tour ? "lg:h-[clamp(620px,calc(100svh-40px),860px)]" : "lg:h-[470px]")}>
         {/* clarão na cor da agência atrás do globo */}
         <div aria-hidden className="absolute right-[8%] top-1/2 -z-20 h-[620px] w-[620px] -translate-y-1/2 rounded-full bg-accent opacity-25 blur-[120px]" />
-        <div className="grid h-full lg:grid-cols-[1.02fr_1fr]">
-          <div className={cn("relative z-10 flex flex-col justify-center px-6 pt-10 sm:px-12 lg:pb-24", tour ? "lg:pt-6" : "pb-4 lg:pt-4")}>
-            <h1 className={cn("display [text-wrap:balance]", tour ? "text-[clamp(3.1rem,min(7.2vw,13.5svh),6.6rem)]" : "text-[clamp(2.6rem,5vw,4.6rem)]")}>{title}</h1>
-            <p className="mt-5 max-w-[30rem] text-[17px] leading-relaxed text-white/75 sm:text-[19px]">{subtitle}</p>
+        <div className="mx-auto grid h-full max-w-[1440px] lg:grid-cols-[1.02fr_1fr]">
+          <div className={cn("relative z-10 flex flex-col justify-center px-4 pt-10 sm:px-8 lg:pb-24", tour ? "lg:pt-6" : "pb-4 lg:pt-4")}>
+            <h1 className={cn("display [text-wrap:balance]", tour ? "text-[clamp(3.6rem,min(8.6vw,17svh),8.5rem)] !leading-[0.88]" : "text-[clamp(2.6rem,5vw,4.6rem)]")}>{title}</h1>
+            <p className="mt-5 max-w-[30rem] text-[17px] leading-relaxed text-white/85 sm:text-[19px]">{subtitle}</p>
             {tour && place && (
               <>
                 <Link href={`${base}?destino=${encodeURIComponent(place.name)}`} className="shine mt-7 inline-flex h-14 w-fit items-center gap-2.5 rounded-full bg-accent px-7 text-[16px] font-semibold text-accent-fg transition hover:brightness-110">

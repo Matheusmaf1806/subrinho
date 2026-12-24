@@ -51,12 +51,12 @@ function BoardingPass({ max }: { max: number }) {
   const each = total / n;
   return (
     <div className="h-full [perspective:1400px]" onPointerMove={tilt} onPointerLeave={rest}>
-      <div ref={card} className="ticket relative flex h-full flex-col overflow-hidden rounded-[2rem] bg-ink text-white transition-transform duration-300 ease-out [transform:rotateX(var(--rx,0deg))_rotateY(var(--ry,0deg))]">
+      <div ref={card} className="ticket relative flex h-full flex-col overflow-hidden rounded-card bg-ink text-white transition-transform duration-300 ease-out [transform:rotateX(var(--rx,0deg))_rotateY(var(--ry,0deg))]">
         <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(520px_circle_at_var(--gx,82%)_var(--gy,10%),color-mix(in_oklab,var(--color-accent)_42%,transparent),transparent_70%)]" />
         <div className="grain pointer-events-none absolute inset-0 opacity-20 mix-blend-overlay" aria-hidden />
         <div className="relative flex flex-1 flex-col justify-between gap-10 p-7 sm:p-10">
           <div className="flex items-start justify-between gap-4">
-            <h3 className="text-[clamp(1.6rem,2.6vw,2.25rem)] font-semibold leading-[1.02] tracking-[-0.04em]">
+            <h3 className="serif text-[clamp(1.9rem,3vw,2.75rem)] font-semibold leading-[1.02] tracking-[-0.04em]">
               A viagem cabe no mês.
             </h3>
             <Plane className="mt-1 h-6 w-6 shrink-0" aria-hidden />
@@ -116,10 +116,9 @@ function Chat({ store }: { store: string }) {
   ];
   const at = (i: number) => ({ "--d": `${200 + i * 650}ms` }) as React.CSSProperties;
   return (
-    <div ref={ref} data-on={seen || undefined} className="chat relative flex h-full min-h-[520px] flex-col overflow-hidden rounded-[2rem] bg-brand-50 p-5 sm:p-7">
-      <div className="grid-paper pointer-events-none absolute inset-0" aria-hidden />
-      <h3 className="relative px-1 text-[clamp(1.6rem,2.6vw,2.25rem)] font-semibold leading-[1.02] tracking-[-0.04em] text-ink">Gente de verdade do outro lado.</h3>
-      <div className="relative mt-6 flex flex-1 flex-col rounded-[1.5rem] bg-white p-4 shadow-[0_30px_60px_-40px_rgba(10,10,20,.5)]">
+    <div ref={ref} data-on={seen || undefined} className="chat relative flex h-full min-h-[520px] flex-col overflow-hidden rounded-card bg-brand-50 p-5 sm:p-7">
+      <h3 className="serif relative px-1 text-[clamp(1.9rem,3vw,2.75rem)] font-semibold leading-[1.02] tracking-[-0.04em] text-ink">Gente de verdade do outro lado.</h3>
+      <div className="relative mt-6 flex flex-1 flex-col rounded-card bg-white p-4 shadow-[0_30px_60px_-40px_rgba(10,10,20,.5)]">
         <div className="flex items-center gap-3 border-b border-line pb-3">
           <span aria-hidden className="grid h-9 w-9 place-items-center rounded-full bg-accent text-[14px] font-semibold text-accent-fg">{store.charAt(0).toUpperCase()}</span>
           <p className="min-w-0 leading-tight">
@@ -159,10 +158,9 @@ function Checked({ pix }: { pix: boolean }) {
   const [again, setAgain] = useState(0);
   const steps = ["Preço conferido", "Disponibilidade conferida", pix ? "Aí sim, você paga no Pix ou no cartão" : "Aí sim, você paga"];
   return (
-    <div ref={ref} data-on={seen || undefined} onMouseEnter={() => setAgain((x) => x + 1)} className="checked relative grid h-full overflow-hidden rounded-[2rem] bg-surface p-7 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-6 sm:p-10">
-      <div className="grid-paper grid-paper-ink pointer-events-none absolute inset-0" aria-hidden />
+    <div ref={ref} data-on={seen || undefined} onMouseEnter={() => setAgain((x) => x + 1)} className="checked relative grid h-full overflow-hidden rounded-card bg-surface p-7 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-6 sm:p-10">
       <div className="relative">
-        <h3 className="text-[clamp(1.6rem,2.6vw,2.25rem)] font-semibold leading-[1.02] tracking-[-0.04em] text-ink">Primeiro a gente confere. Depois cobra.</h3>
+        <h3 className="serif text-[clamp(1.9rem,3vw,2.75rem)] font-semibold leading-[1.02] tracking-[-0.04em] text-ink">Primeiro a gente confere. Depois cobra.</h3>
         <ul className="mt-6 space-y-3">
           {steps.map((s, i) => (
             <li key={s} style={{ "--d": `${200 + i * 380}ms` } as React.CSSProperties} className="flex items-center gap-3 text-[16px] font-medium text-ink">
@@ -175,7 +173,7 @@ function Checked({ pix }: { pix: boolean }) {
         </ul>
       </div>
       <div key={again} className="stamp-slam relative max-sm:mb-3 max-sm:mt-10 max-sm:justify-self-center" style={{ "--d": again ? "0ms" : "1450ms" } as React.CSSProperties}>
-        <RubberStamp top="Preço e vaga" main="Conferido" bottom="antes de cobrar" className="scale-110 text-accent-ink opacity-90 mix-blend-multiply" />
+        <RubberStamp top="Preço e vaga" main="Conferido" bottom="antes de cobrar" className="scale-110 text-accent-ink mix-blend-multiply" />
       </div>
     </div>
   );

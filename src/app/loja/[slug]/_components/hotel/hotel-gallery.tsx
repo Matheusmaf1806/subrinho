@@ -119,7 +119,7 @@ export function HotelGallery({ photos: all, title }: { photos: Photo[]; title: s
       <div className="relative -mx-4 sm:hidden">
         <div className="no-scrollbar flex snap-x snap-mandatory gap-2 overflow-x-auto px-4">
           {photos.slice(0, 10).map((p, i) => (
-            <button key={p.url} type="button" onClick={() => show(i)} aria-label={label(p, i)} className="relative h-64 w-[86%] shrink-0 snap-center overflow-hidden rounded-[1.5rem] bg-surface">
+            <button key={p.url} type="button" onClick={() => show(i)} aria-label={label(p, i)} className="relative h-64 w-[86%] shrink-0 snap-center overflow-hidden rounded-card bg-surface">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img {...fit(p.url, "86vw", 960)} alt={i === 0 ? title : ""} className="h-full w-full object-cover" loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : undefined} />
             </button>
@@ -131,7 +131,7 @@ export function HotelGallery({ photos: all, title }: { photos: Photo[]; title: s
       </div>
 
       {/* computador: mosaico */}
-      <div className="relative hidden h-[480px] grid-cols-4 grid-rows-2 gap-2 overflow-hidden rounded-[2rem] sm:grid">
+      <div className="relative hidden h-[480px] grid-cols-4 grid-rows-2 gap-2 overflow-hidden rounded-card sm:grid">
         {tiles.map((p, i) => (
           <button
             key={p.url}

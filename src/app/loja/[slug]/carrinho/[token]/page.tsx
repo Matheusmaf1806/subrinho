@@ -12,6 +12,7 @@ import { CartItemCard } from "../../_components/cart-item";
 import { CartSummary } from "../../_components/cart-summary";
 import { toItemVMs, totalsVM } from "../../_components/cart-vm";
 import { storeInsight } from "../../_lib/insight";
+import { HelpLine } from "../../_components/help-line";
 import { TrackView } from "../../_components/track-view";
 import {
   acknowledgeNoticesAction,
@@ -53,12 +54,11 @@ export default async function CartPage({ params, searchParams }: { params: Promi
       <TrackView action={trackCartViewAction.bind(null, slug, token, "cart")} />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-[13px] text-muted">Criado em {dateTime(view.cart.createdAt)} · este carrinho não expira</p>
+          <p className="text-[13px] text-muted">{items.length > 0 ? `${items.length} ${items.length === 1 ? "item" : "itens"} · ` : ""}criado em {dateTime(view.cart.createdAt)}</p>
           <h1 data-enter className="display mt-3 text-[clamp(3rem,7vw,6rem)] text-ink">
             <Marked text="Seu carrinho" mark="carrinho" />
           </h1>
         </div>
-        {items.length > 0 && <p className="text-[15px] text-muted">{items.length} {items.length === 1 ? "item" : "itens"}</p>}
       </div>
 
       <div className="mt-8 space-y-3">
@@ -97,7 +97,7 @@ export default async function CartPage({ params, searchParams }: { params: Promi
       </div>
 
       {items.length === 0 ? (
-        <div className="mt-8 rounded-[2rem] bg-surface">
+        <div className="mt-8 rounded-card bg-surface">
           <EmptyState
             icon={<ShoppingCart className="h-10 w-10" />}
             title="Nenhum item no carrinho"
@@ -108,6 +108,7 @@ export default async function CartPage({ params, searchParams }: { params: Promi
       ) : (
         <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_420px] xl:gap-10">
           <div className="space-y-3">
+            <h2 className="sr-only">Itens</h2>
             {items.map((item) => (
               <CartItemCard
                 key={item.id}
@@ -122,7 +123,7 @@ export default async function CartPage({ params, searchParams }: { params: Promi
           </div>
           <aside className="space-y-3 lg:sticky lg:top-[calc(var(--store-top,72px)+24px)] lg:self-start">
             {!open ? (
-              <div className="rounded-[2rem] bg-surface p-6 text-[15px] text-muted">
+              <div className="rounded-card bg-surface p-6 text-[15px] text-muted">
                 Os valores pagos estão no pedido{paidOrder ? ` ${orderNumber(paidOrder.number)}` : ""}. Para uma nova viagem,{" "}
                 <a className="font-semibold text-ink underline" href={(sb || "/")}>
                   monte um novo carrinho
@@ -136,8 +137,9 @@ export default async function CartPage({ params, searchParams }: { params: Promi
                 </ButtonLink>
               </CartSummary>
             )}
+            {open && <HelpLine store={store} text={`Olá! Montei um carrinho na ${store.name} e fiquei com uma dúvida: ${shareUrl}`} />}
             {open && (
-              <div className="rounded-[2rem] bg-surface p-6">
+              <div className="rounded-card bg-surface p-6">
                 <p className="inline-flex items-center gap-2 text-[17px] font-semibold tracking-[-0.02em] text-ink">
                   <Share2 className="h-4 w-4 text-accent-ink" /> Compartilhar carrinho
                 </p>

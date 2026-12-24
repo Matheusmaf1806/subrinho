@@ -27,37 +27,34 @@ type Props = {
   note?: string;
   nights?: number;
   quick?: QuickCtx;
-  /** Texto pequeno acima do título. */
-  eyebrow?: string;
   /** "similar": mais parecidos com o atual (padrão); "best": de outra categoria, os mais indicados. */
   order?: "similar" | "best";
 };
 
 export function RelatedProducts(props: Props) {
   return (
-    <Suspense fallback={<RelatedSkeleton title={props.title} eyebrow={props.eyebrow} />}>
+    <Suspense fallback={<RelatedSkeleton title={props.title} />}>
       <RelatedList {...props} />
     </Suspense>
   );
 }
 
-function Shell({ title, eyebrow = "Você também pode gostar", children }: { title: string; eyebrow?: string; children: React.ReactNode }) {
+function Shell({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="border-t border-line pt-12">
-      <p className="mb-2 text-[12px] font-semibold uppercase tracking-[0.16em] text-accent-ink">{eyebrow}</p>
-      <h2 className="mb-6 text-[clamp(1.75rem,3vw,2.5rem)] font-semibold leading-none tracking-[-0.045em] text-ink">{title}</h2>
+      <h2 className="mb-6 text-[clamp(2.2rem,4.4vw,4rem)] font-semibold leading-none tracking-[-0.045em] text-ink">{title}</h2>
       {children}
     </section>
   );
 }
 
-function RelatedSkeleton({ title, eyebrow }: { title: string; eyebrow?: string }) {
+function RelatedSkeleton({ title }: { title: string }) {
   return (
-    <Shell title={title} eyebrow={eyebrow}>
+    <Shell title={title}>
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4" aria-hidden>
         {[0, 1, 2, 3].map((i) => (
           <div key={i} className={i > 1 ? "hidden lg:block" : ""}>
-            <div className="aspect-[4/3] animate-pulse rounded-[1.75rem] bg-surface" />
+            <div className="aspect-[4/3] animate-pulse rounded-card bg-surface" />
             <div className="mt-4 h-4 w-3/4 animate-pulse rounded bg-surface" />
             <div className="mt-2 h-4 w-1/2 animate-pulse rounded bg-surface" />
           </div>
@@ -67,7 +64,7 @@ function RelatedSkeleton({ title, eyebrow }: { title: string; eyebrow?: string }
   );
 }
 
-async function RelatedList({ ctx, reveal, category, params, current, hrefBase, query, title, note, nights, quick, eyebrow, order = "similar" }: Props) {
+async function RelatedList({ ctx, reveal, category, params, current, hrefBase, query, title, note, nights, quick, order = "similar" }: Props) {
   if (!params.destination) return null;
   const list = await searchCatalog(db, ctx, category, params, { reveal }).catch(() => []);
   const others = list.filter((x) => !(x.supplierCode === current.supplierCode && x.productId === current.productId) && !(current.groupKey && x.groupKey === current.groupKey));
@@ -80,7 +77,7 @@ async function RelatedList({ ctx, reveal, category, params, current, hrefBase, q
       ? rankCrossSell(others, category, 4)
       : [...others].sort((a, b) => score(a) - score(b)).slice(0, 4);
   return (
-    <Shell title={title} eyebrow={eyebrow}>
+    <Shell title={title}>
       <div className="grid grid-cols-1 gap-x-4 gap-y-6 sm:gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
         {top.map((p) => (
           <ProductCard key={productRef(p.supplierCode, p.productId)} p={p} href={`${hrefBase}/${productRef(p.supplierCode, p.productId)}${query ? `?${query}` : ""}`} note={note} nights={nights} quick={quick} compact />

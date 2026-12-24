@@ -6,16 +6,16 @@
 import type { CSSProperties } from "react";
 import { contrast, HEX_RE, mix, NEAR_BLACK, readableOn, textSafe, WHITE } from "./color";
 
-export const FONT_OPTIONS = [
-  { id: "inter-tight", label: "Moderna", sample: "Inter Tight", family: '"Inter Tight Variable"', tracking: "-0.045em" },
-  { id: "manrope", label: "Geométrica", sample: "Manrope", family: '"Manrope Variable"', tracking: "-0.04em" },
-  { id: "nunito", label: "Arredondada", sample: "Nunito", family: '"Nunito Variable"', tracking: "-0.035em" },
-  { id: "fraunces", label: "Elegante", sample: "Fraunces", family: '"Fraunces Variable"', tracking: "-0.03em" },
-] as const;
+/** `display`: letra dos títulos da loja (sem ela, a mesma do texto). O fundo da loja é sempre branco. */
+export const FONT_OPTIONS: readonly { id: string; label: string; sample: string; family: string; tracking: string; display?: string }[] = [
+  { id: "inter-tight", label: "Moderna", sample: "Inter Tight", family: '"Inter Tight Variable", "Inter Tight Reserva"', tracking: "-0.045em" },
+  { id: "manrope", label: "Geométrica", sample: "Manrope", family: '"Manrope Variable", "Manrope Reserva"', tracking: "-0.04em" },
+  { id: "nunito", label: "Arredondada", sample: "Nunito", family: '"Nunito Variable", "Nunito Reserva"', tracking: "-0.035em" },
+  { id: "fraunces", label: "Elegante", sample: "Fraunces", family: '"Fraunces Variable", "Fraunces Reserva"', tracking: "-0.03em" },
+  { id: "instrument-serif", label: "Editorial", sample: "Instrument Serif", family: '"Inter Tight Variable", "Inter Tight Reserva"', tracking: "-0.025em", display: '"Loja Serif", "Loja Serif Reserva"' },
+];
 
-export type FontId = (typeof FONT_OPTIONS)[number]["id"];
-
-export const DEFAULT_THEME = { brandColor: "#E4113F", darkColor: "#0A0A0B", fontFamily: "inter-tight" as FontId };
+export const DEFAULT_THEME = { brandColor: "#E4113F", darkColor: "#0A0A0B", fontFamily: "inter-tight" };
 
 /** A cor escura é usada em blocos, botões e TEXTO: precisa ter contraste alto com branco. */
 export const MIN_DARK_CONTRAST = 7;
@@ -34,7 +34,7 @@ export function resolveTheme(t: ThemeInput) {
   return {
     brand,
     brandFg: readableOn(brand), // texto sobre a cor principal
-    brandInk: textSafe(brand, mix(WHITE, brand, 0.08), 4.6), // cor principal como texto: legível no branco e no fundo claro da marca (brand-50)
+    brandInk: textSafe(brand, mix(WHITE, brand, 0.08), 4.6), // cor principal como texto: legível no fundo da loja e no fundo claro da marca (brand-50)
     ink,
     ink2: mix(ink, WHITE, 0.12),
     font,
@@ -54,6 +54,7 @@ export function themeStyle(t: ThemeInput): CSSProperties {
     ["--theme-ink-2" as string]: r.ink2,
     ["--theme-font" as string]: r.font.family,
     ["--theme-display-tracking" as string]: r.font.tracking,
+    ["--theme-display" as string]: r.font.display ?? r.font.family,
   };
 }
 

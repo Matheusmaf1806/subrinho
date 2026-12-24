@@ -154,12 +154,12 @@ export default async function HotelDetail({
         {h.photos.length ? (
           <HotelGallery photos={h.photos} title={p.title} />
         ) : (
-          <div className="grid h-[220px] place-items-center rounded-[2rem] bg-surface text-[14px] font-semibold text-muted">O hotel ainda não enviou fotos.</div>
+          <div className="grid h-[220px] place-items-center rounded-card bg-surface text-[14px] font-semibold text-muted">O hotel ainda não enviou fotos.</div>
         )}
       </div>
 
       {/* ───────── Menu das seções ───────── */}
-      <nav className="no-scrollbar sticky top-[var(--store-top,72px)] z-30 -mx-4 mt-8 flex gap-1 overflow-x-auto border-b border-line bg-white/90 px-4 backdrop-blur-xl sm:-mx-8 sm:px-8" aria-label="Seções do hotel">
+      <nav className="no-scrollbar sticky top-[var(--store-top,72px)] z-30 -mx-4 mt-8 flex gap-1 overflow-x-auto border-b border-line bg-paper/95 px-4 backdrop-blur-xl sm:-mx-8 sm:px-8" aria-label="Seções do hotel">
         {nav.map((n) => (
           <a key={n.href} href={n.href} className="shrink-0 border-b-2 border-transparent px-3 py-4 text-[14px] font-semibold text-muted transition hover:border-ink/30 hover:text-ink">
             {n.label}
@@ -179,7 +179,7 @@ export default async function HotelDetail({
 
         {/* ───────── Quartos ───────── */}
         <section id="quartos" className="scroll-mt-[calc(var(--store-top,72px)+72px)]">
-          <SectionHeading eyebrow="Quartos" title="Escolha o seu quarto" />
+          <SectionHeading title="Escolha o seu quarto" />
           <p className="-mt-3 mb-5 text-[15px] text-muted">
             {date(d.checkin)} a {date(d.checkout)} · {nights} noite{nights > 1 ? "s" : ""} · {pax}
             {ages.length ? ` (${ages.map((a) => (a === 0 ? "< 1 ano" : `${a} ano${a > 1 ? "s" : ""}`)).join(", ")})` : ""}
@@ -190,7 +190,7 @@ export default async function HotelDetail({
             </MobileSearchToggle>
           </div>
           {common.length > 0 && (
-            <div id="avisos-quartos" className="mb-5 scroll-mt-[calc(var(--store-top,72px)+72px)] rounded-[1.25rem] bg-amber-50/70 p-4 ring-1 ring-inset ring-amber-200/70 sm:px-5">
+            <div id="avisos-quartos" className="mb-5 scroll-mt-[calc(var(--store-top,72px)+72px)] rounded-card bg-amber-50/70 p-4 ring-1 ring-inset ring-amber-200/70 sm:px-5">
               <p className="text-[13px] font-semibold text-ink">Avisos das opções</p>
               <ul className="mt-1.5 space-y-1">
                 {common.map((n) => (
@@ -206,7 +206,7 @@ export default async function HotelDetail({
             </div>
           )}
           {p.options.length === 0 ? (
-            <div className="rounded-[2rem] bg-surface p-8 text-center">
+            <div className="rounded-card bg-surface p-8 text-center">
               <p className="text-xl font-semibold tracking-[-0.03em] text-ink">Sem quartos disponíveis para estas datas e hóspedes.</p>
               <p className="mt-2 text-[15px] text-muted">Altere as datas ou a quantidade de hóspedes acima.</p>
             </div>
@@ -226,7 +226,7 @@ export default async function HotelDetail({
                       data-room
                       data-cafe={breakfast ? "" : undefined}
                       data-gratis={o.freeCancellationUntil ? "" : undefined}
-                      className={cn("grid overflow-hidden rounded-[1.75rem] bg-white ring-1 ring-inset ring-black/[0.07]", photo ? "sm:grid-cols-[200px_minmax(0,1fr)_minmax(210px,auto)]" : "sm:grid-cols-[minmax(0,1fr)_minmax(210px,auto)]")}
+                      className={cn("grid overflow-hidden rounded-card bg-white ring-1 ring-inset ring-black/[0.07]", photo ? "sm:grid-cols-[200px_minmax(0,1fr)_minmax(210px,auto)]" : "sm:grid-cols-[minmax(0,1fr)_minmax(210px,auto)]")}
                     >
                       {photo && <RoomPhoto src={photo} own={own.length > 0} count={own.length} urls={own} />}
                       <div className="min-w-0 p-5 sm:p-6">

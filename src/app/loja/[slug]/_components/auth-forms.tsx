@@ -13,7 +13,6 @@ export function CustomerAuth({ login, register, agency, next, initial = "login",
   const tabs = [
     { k: "login" as const, l: "Já tenho conta" },
     { k: "register" as const, l: "Criar conta" },
-    ...(agency ? [{ k: "agency" as const, l: "Sou da agência" }] : []),
   ];
   return (
     <div>
@@ -67,7 +66,7 @@ export function CustomerAuth({ login, register, agency, next, initial = "login",
             <Input name="document" required inputMode="numeric" placeholder="000.000.000-00" />
           </label>
           <label className="block">
-            <span className={lab}>Data de nascimento</span>
+            <span className={lab}>Data de nascimento (opcional)</span>
             <DateInput name="birthDate" birth placeholder="Escolha a data" />
           </label>
           <label className="block sm:col-span-2">
@@ -78,6 +77,13 @@ export function CustomerAuth({ login, register, agency, next, initial = "login",
             Criar conta e continuar
           </SubmitButton>
         </ActionForm>
+      )}
+      {agency && tab !== "agency" && (
+        <p className="mt-6 border-t border-line pt-4 text-center text-[13px] text-muted">
+          <button type="button" onClick={() => setTab("agency")} className="inline-flex min-h-9 items-center underline-offset-4 hover:text-ink hover:underline">
+            Trabalha na agência? Entre por aqui
+          </button>
+        </p>
       )}
       {tab === "agency" && agency && (
         <ActionForm action={agency} className="space-y-3">

@@ -24,11 +24,8 @@ export function CrossSellBlock({ slug, data, pixAvailable, onNavigate }: { slug:
     pix: pixAvailable,
   };
   return (
-    <section className="mt-2 rounded-[1.5rem] bg-surface p-4" aria-label={data.heading}>
-      <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-ink">
-        <Sparkles className="h-3.5 w-3.5" aria-hidden /> Complete sua viagem
-      </p>
-      <h3 className="mt-1 text-[18px] font-semibold leading-tight tracking-[-0.03em] text-ink">{data.heading}</h3>
+    <section className="mt-2 rounded-card bg-surface p-4" aria-label={data.heading}>
+      <h3 className="serif text-[1.55rem] font-semibold leading-tight tracking-[-0.03em] text-ink">{data.heading}</h3>
       <p className="mt-0.5 text-[12px] text-muted">{data.lead}</p>
       <ul className="mt-3 space-y-2">
         {data.items.map((s) => (
@@ -79,7 +76,7 @@ export function CrossSellBlock({ slug, data, pixAvailable, onNavigate }: { slug:
 
 export function CrossSellSkeleton() {
   return (
-    <div className="mt-2 rounded-[1.5rem] bg-surface p-4" aria-busy="true" aria-label="Carregando sugestões">
+    <div className="mt-2 rounded-card bg-surface p-4" aria-busy="true" aria-label="Carregando sugestões">
       <span className="block h-3 w-32 animate-pulse rounded bg-surface-2" />
       <span className="mt-2 block h-5 w-48 animate-pulse rounded bg-surface-2" />
       <ul className="mt-3 space-y-2">

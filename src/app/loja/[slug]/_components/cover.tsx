@@ -11,7 +11,7 @@ export function Cover({
   imageUrl,
   className,
   big,
-  rounded = "rounded-3xl",
+  rounded = "rounded-card",
   overlay,
   stock = false,
   eager = big,
