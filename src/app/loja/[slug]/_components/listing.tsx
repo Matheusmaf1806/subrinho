@@ -59,7 +59,7 @@ export function ListingHeader({ title, subtitle, children, image, eyebrow, compa
       <div className={cn("relative isolate mx-auto flex max-w-[1440px] flex-col justify-end overflow-hidden rounded-[2rem] bg-ink text-white sm:rounded-[2.5rem]", children ? "min-h-[430px] pb-24 sm:min-h-[520px] sm:pb-28 lg:h-[min(68vh,640px)]" : "min-h-[380px] pb-9 sm:min-h-[460px] sm:pb-12 lg:h-[min(60vh,560px)]")}>
         {image && (
           <picture className="hero-photo absolute inset-0 -z-20">
-            <source media="(max-width: 639px)" srcSet={fit(photo(image, 800, 940) + (FRAME[image]?.tall ?? ""), "100vw", 960).srcSet} sizes="100vw" />
+            <source media="(max-width: 639px)" srcSet={fit(photo(image, 800, 940) + (FRAME[image]?.tall ?? ""), "calc(100vw - 24px)", 960).srcSet} sizes="calc(100vw - 24px)" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img {...fit(photo(image, 1600, 720) + (FRAME[image]?.wide ?? ""), "(max-width: 1439px) 100vw, 1440px")} alt="" loading="eager" fetchPriority="high" className="h-full w-full object-cover" />
           </picture>

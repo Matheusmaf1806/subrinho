@@ -87,7 +87,7 @@ export function photo(idOrKey: PhotoKey | string, w = 1200, h?: number): string 
 }
 
 /** Larguras em que a loja pede fotos (as de fornecedor são reduzidas em /m, ver src/app/m). */
-export const WIDTHS = [160, 320, 480, 640, 960, 1280, 1600] as const;
+export const WIDTHS = [160, 320, 480, 640, 800, 960, 1280, 1600] as const;
 
 /** A mesma foto em outra largura: Unsplash pelo endereço, foto de fornecedor pelo /m. Outras ficam como estão. */
 export function atWidth(url: string, w: number): string {
@@ -97,7 +97,7 @@ export function atWidth(url: string, w: number): string {
   const [ow, oh] = [Number(u.searchParams.get("w")), Number(u.searchParams.get("h"))];
   u.searchParams.set("w", String(w));
   // foto grande aguenta mais compressão sem a diferença aparecer
-  if (w >= 640) u.searchParams.set("q", "60");
+  if (w >= 640) u.searchParams.set("q", "38");
   if (ow && oh) u.searchParams.set("h", String(Math.round((oh * w) / ow)));
   return u.toString();
 }

@@ -69,7 +69,7 @@ export function DestinationExplorer({ base, query, others }: { base: string; /**
             <li key={p.id} data-enter style={{ "--d": `${i * 45}ms` } as React.CSSProperties} className={cn("group relative overflow-hidden rounded-[1.75rem] bg-ink", i === 0 && tiles.length % 2 === 1 && "col-span-2", span[i])}>
               <Link href={href(p.id, p.name)} className="absolute inset-0 text-white">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img {...fit(photo(p.image, 1000, 640), i === 0 ? "(max-width: 1023px) 100vw, 700px" : "(max-width: 1023px) 50vw, 345px", 1280)} alt="" loading={i < 3 ? "eager" : "lazy"} className="h-full w-full object-cover transition duration-[1.2s] ease-out group-hover:scale-[1.07]" />
+                <img {...fit(photo(p.image, 1000, 640), i === 0 ? "(max-width: 1023px) 100vw, 700px" : "(max-width: 1023px) 50vw, 345px", 1280)} alt="" loading="lazy" className="h-full w-full object-cover transition duration-[1.2s] ease-out group-hover:scale-[1.07]" />
                 <span aria-hidden className="absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,.72),rgba(0,0,0,.08)_60%)]" />
                 <ArrowUpRight aria-hidden className="absolute right-4 top-4 h-6 w-6 opacity-80 transition duration-300 group-hover:-translate-y-1 group-hover:translate-x-1 sm:right-6 sm:top-6" />
                 <span className="absolute inset-x-4 bottom-4 sm:inset-x-6 sm:bottom-5">
