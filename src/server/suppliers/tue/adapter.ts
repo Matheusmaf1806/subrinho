@@ -36,6 +36,7 @@ import {
 import { cached, cachedStale, cacheSet } from "../hotels/cache";
 import { asCurrency, ascii, brDate, money2, normalizeText, splitName, stableId, titleCase } from "../hotels/common";
 import { cityPt, countryPt } from "@/lib/place-names";
+import { dropPlaces, venueName } from "@/lib/venue-name";
 import { notOperating, ticketTitlePt } from "./titles";
 import { TueApiError, TueClient, tueConfig, type TueConfig, type Transport } from "./client";
 
@@ -423,7 +424,8 @@ export function createTueAdapter(cfg: TueConfig, opts: { transport?: Transport }
     const d = (p.product_destinations ?? []).map((id) => dest.get(id)).find(Boolean);
     const city = v?.location_address?.city || d?.destination_city || d?.destination_name || "";
     const country = v?.location_address?.country || d?.destination_country || "";
-    return { city: city ? cityPt(titleCase(city)) : "", country: countryPt(country), venue: v?.location_name ?? null, raw: `${city} ${country}` };
+    const shown = city ? cityPt(titleCase(city)) : "";
+    return { city: shown, country: countryPt(country), venue: venueName(v?.location_name, shown, city, rawTitle(p)), names: [shown, city, country, countryPt(country)], raw: `${city} ${country}` };
   };
   const imagesOf = (p: TueProduct) => {
     const imgs = (p.product_content?.product_images ?? []).filter((i) => /^https?:\/\//.test(i.image_url ?? ""));
@@ -617,7 +619,7 @@ export function createTueAdapter(cfg: TueConfig, opts: { transport?: Transport }
         description,
         gallery,
         imageUrl: gallery[0] ?? null,
-        highlights: (c.product_highlights ?? []).map((h) => h.highlight_description?.trim()).filter((x): x is string => !!x).slice(0, 10),
+        highlights: dropPlaces((c.product_highlights ?? []).map((h) => h.highlight_description?.trim()).filter((x): x is string => !!x), place.names).slice(0, 10),
         options,
         paxRules: paxRulesOf(p, season),
         info: [

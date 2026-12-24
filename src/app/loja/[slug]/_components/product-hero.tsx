@@ -46,7 +46,9 @@ export function ProductHero({ p, back, cta }: { p: PricedDetail; back: { href: s
         <h1 data-enter className={cn("display mt-3 text-balance text-ink", p.title.length > 38 ? "text-[clamp(2rem,3.6vw,3.4rem)]" : "text-[clamp(2.4rem,5vw,4.5rem)]")}>
           {p.title}
         </h1>
-        {p.subtitle && <p className="mt-4 max-w-2xl text-[17px] text-muted">{p.subtitle}</p>}
+        {(p.subtitle || p.category === "TICKETS") && (
+          <p className="mt-4 max-w-2xl text-[17px] text-muted">{p.category === "TICKETS" && (!p.subtitle || foreign || textLang(p.subtitle) !== "pt") ? "Voucher no celular e preço em reais, sem conta de câmbio." : p.subtitle}</p>
+        )}
         {cta && (
           <div className={`mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 ${cta.mobileOnly ? "lg:hidden" : ""}`}>
             <a href={cta.href} className="inline-flex h-12 items-center gap-2 rounded-full bg-ink px-6 text-[15px] font-semibold text-white transition hover:bg-ink-2">

@@ -17,7 +17,7 @@ const pic = (key: PhotoKey) => fit(photo(key, 1600, 900), "(max-width: 639px) 10
 const delay = (i: number) => ({ "--slide-delay": `${i * 6}s` }) as CSSProperties;
 
 export function StoreHero({ name, lines, tabs, pixAvailable, maxInstallments }: { name: string; lines: string[]; tabs: Tab[]; pixAvailable: boolean; maxInstallments: number }) {
-  const trust = [`Até ${maxInstallments}x sem juros`, pixAvailable ? "desconto no Pix" : null, "preço confirmado antes de pagar"].filter((t): t is string => !!t);
+  const trust = [`Até ${maxInstallments}x sem juros`, pixAvailable ? "Desconto no Pix" : null, "Preço confirmado antes de pagar"].filter((t): t is string => !!t);
   return (
     <section className="px-3 pt-3 sm:px-4">
       {/* título só para leitores de tela e buscadores; o banner fica limpo */}

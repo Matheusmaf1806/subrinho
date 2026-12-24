@@ -40,6 +40,8 @@ export const loadProduct = (slug: string, ref: string, kind: Kind, raw: Record<s
 const val = (p: PricedDetail, re: RegExp) => p.info.find((i) => re.test(i.label))?.value.split(";")[0].trim();
 const inPlace = (p: PricedDetail) => (p.destination && !p.title.includes(p.destination) ? ` em ${p.destination}` : "");
 
+const starsPt = (n: number) => String(n).replace(".", ",");
+
 /** Resumo em português, só com dados do produto: vale para o buscador e para abrir a página. */
 export function productSummary(p: PricedDetail): string {
   if (p.category === "TICKETS") {
@@ -52,7 +54,7 @@ export function productSummary(p: PricedDetail): string {
     return `${p.title}: casa de temporada${facts}. Preço em reais, com taxas e impostos inclusos.`;
   }
   const near = p.hotel?.nearby?.[0];
-  return `${p.title}${p.stars ? `, hotel ${p.stars} estrelas` : ", hotel"}${inPlace(p)}. ${near ? "Veja fotos, quartos, localização" : "Veja fotos, quartos"} e regras de cancelamento, com preço em reais e parcelado no cartão.`;
+  return `${p.title}${p.stars ? `, hotel ${starsPt(p.stars)} estrelas` : ", hotel"}${inPlace(p)}. ${near ? "Veja fotos, quartos, localização" : "Veja fotos, quartos"} e regras de cancelamento, com preço em reais e parcelado no cartão.`;
 }
 
 const PATH: Record<Kind, string> = { tickets: "ingressos", lodging: "hospedagem", houses: "casas" };
@@ -73,7 +75,7 @@ export function hotelLead(p: PricedDetail, h: HotelContent, amenities: string[])
   const near = h.nearby.slice(0, 2).map((n) => `${n.name}${n.distance ? ` (${n.distance})` : ""}`);
   const offers = amenities.slice(0, 5).map((a) => a.charAt(0).toLowerCase() + a.slice(1));
   return [
-    `${p.title} é um hotel${p.stars ? ` ${p.stars} estrelas` : ""}${p.destination ? ` em ${p.destination}` : ""}.`,
+    `${p.title} é um hotel${p.stars ? ` ${starsPt(p.stars)} estrelas` : ""}${p.destination ? ` em ${p.destination}` : ""}.`,
     near.length ? `Fica perto de ${near.join(" e ")}.` : null,
     offers.length ? `Oferece ${offers.slice(0, -1).join(", ")}${offers.length > 1 ? " e " : ""}${offers.at(-1)}.` : null,
     h.times.checkInFrom ? `Check-in a partir das ${h.times.checkInFrom}${h.times.checkOutUntil ? ` e check-out até ${h.times.checkOutUntil}` : ""}.` : null,
