@@ -3,6 +3,8 @@ import type { PricedSummary } from "@/server/catalog";
 
 const ICONS = [/torre eiffel/i, /sagrada fam/i, /est[aá]tua da liberdade/i, /pante[aã]o de roma/i, /louvre/i, /castelo de santo [aâ]ngelo/i, /alhambra/i, /acr[oó]pole/i, /museu do prado|\bprado\b/i, /mesquita-catedral|real alc[aá]zar/i, /cristo redentor/i, /chich[eé]n itz/i, /one world/i, /versalhes/i, /grand canyon/i, /montju/i, /museu|catedral|pal[aá]cio/i];
 const rank = (p: PricedSummary) => {
+  // só o áudio, sem a entrada: não representa o lugar na vitrine
+  if (/^audioguia\b/i.test(p.title)) return ICONS.length;
   const i = ICONS.findIndex((r) => r.test(p.title));
   return i < 0 ? ICONS.length : i;
 };

@@ -170,6 +170,11 @@ type PartnerReservation = { reservation_id: number; unit_id: number; booking_ref
 // ───────────── Helpers puros (testados) ─────────────
 
 const VALID_ID = /^\d{1,12}$/;
+/**
+ * Casas fora da loja: as fotos mostram a marca da administradora nas TVs, e o fornecedor nunca aparece para o
+ * cliente. Tirar daqui quando as fotos forem trocadas (conferido em 25/12/2026).
+ */
+const BRANDED_PHOTOS = new Set(["409739"]);
 const idOf = (u: { unit_id?: number | string }) => String(u.unit_id ?? "").trim();
 
 function dec(v: Num): Decimal {
@@ -646,7 +651,7 @@ export function createMvhAdapter(cfg: MvhConfig, opts: MvhOptions = {}) {
         const rs = await availablePage(stay.checkIn, stay.checkOut, guests, offset);
         for (const row of rs.units) {
           const id = idOf(row);
-          if (seen.has(id)) continue;
+          if (seen.has(id) || BRANDED_PHOTOS.has(id)) continue;
           seen.add(id);
           // a busca não traz título nem foto: vêm do cadastro
           const u = { ...row, headline: row.headline ?? cat[id]?.headline ?? null, photo_url: row.photo_url ?? cat[id]?.photo_url ?? null };
@@ -665,6 +670,7 @@ export function createMvhAdapter(cfg: MvhConfig, opts: MvhOptions = {}) {
     },
 
     async getProduct(productId: string, params: SearchParams): Promise<ProductDetail | null> {
+      if (BRANDED_PHOTOS.has(productId)) return null;
       const u = await unit(productId);
       if (!u) return null;
       const id = idOf(u);
