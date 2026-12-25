@@ -42,23 +42,23 @@ export function ProductCard({ p, href, note, nights, quick, compact = false, eag
           </Link>
         </h3>
         {(stars || p.perks) && (
-          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] font-semibold">
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] font-semibold">
             {stars && (
               <span role="img" className="text-amber-700" aria-label={`${p.stars} estrelas`}>
                 {stars}
               </span>
             )}
             {p.perks?.breakfast && <span className="rounded-full bg-surface px-2 py-0.5 text-ink/80">Café da manhã</span>}
-            {p.perks?.refundable && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-800">Reembolsável</span>}
+            {p.perks?.refundable && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-800">Dá para cancelar</span>}
           </p>
         )}
         {p.house && (
-          <p className="mt-1 text-[13px] font-medium text-ink/80">
+          <p className="mt-1 text-[14px] font-medium text-ink/80">
             {p.house.bedrooms} quarto{p.house.bedrooms === 1 ? "" : "s"} · {bathroomsLabel(p.house.bathrooms)} · até {p.house.maxGuests} hóspedes
           </p>
         )}
         {p.house && p.tags.length > 0 && (
-          <p className={cn("mt-1.5 flex flex-wrap gap-1 text-[12px] font-semibold", compact && "max-sm:hidden")}>
+          <p className={cn("mt-1.5 flex flex-wrap gap-1 text-[14px] font-semibold", compact && "max-sm:hidden")}>
             {p.tags.slice(0, 3).map((t) => (
               <span key={t} className="rounded-full bg-surface px-2 py-0.5 text-ink/80">
                 {t}
@@ -66,28 +66,28 @@ export function ProductCard({ p, href, note, nights, quick, compact = false, eag
             ))}
           </p>
         )}
-        <p className="mt-1.5 text-[14px] text-muted">
+        <p className="mt-1.5 text-[15px] text-muted">
           <span className="line-clamp-1">{p.area ?? p.location}</span>
         </p>
         {/* mt-auto: preço e botão sempre no rodapé, alinhados entre cards com títulos de tamanhos diferentes */}
         <div className={cn("mt-auto flex items-end justify-between gap-3 pt-4", compact && "max-sm:flex-col max-sm:items-stretch max-sm:pt-3")}>
           <div className="leading-tight">
-            <p className="text-xs text-muted">{p.house ? "total da estadia" : "a partir de"}</p>
+            <p className="text-[14px] text-muted">{p.house ? "total da estadia" : "a partir de"}</p>
             <p className="text-[1.35rem] font-semibold tracking-[-0.03em] tabular">
-              {brl(shown(p.price))} {pixOn() && <span className="text-[13px] font-semibold tracking-normal text-accent-ink">Pix</span>}
+              {brl(shown(p.price))} {pixOn() && <span className="text-[14px] font-semibold tracking-normal text-accent-ink">Pix</span>}
             </p>
-            <p className="text-xs text-muted tabular">
+            <p className="text-[14px] text-muted tabular">
               {pixOn() ? "ou " : ""}
               {p.price.plan.count}x {pixOn() ? "" : "de "}
               {brl(p.price.plan.installment)}
               {note ? ` · ${note}` : ""}
             </p>
-            {perNight !== null && <p className="text-xs text-muted tabular">≈ {brl(perNight)} por noite</p>}
+            {perNight !== null && <p className="text-[14px] text-muted tabular">≈ {brl(perNight)} por noite</p>}
             <CommissionTag c={p.price.commission} className="mt-2" />
           </div>
           {quickable ? (
             <div className="relative z-10 shrink-0">
-              <QuickAdd ctx={quick!} productRef={productRef(p.supplierCode, p.productId)} category={p.category as "TICKETS" | "LODGING" | "HOUSES"} title={p.title} destination={p.destination} href={href}  className="h-11 !bg-accent px-5 !text-accent-fg text-[14px] hover:brightness-110 max-sm:w-full" />
+              <QuickAdd ctx={quick!} productRef={productRef(p.supplierCode, p.productId)} category={p.category as "TICKETS" | "LODGING" | "HOUSES"} title={p.title} destination={p.destination} href={href}  className="h-11 !bg-accent px-5 !text-accent-fg text-[15px] hover:brightness-110 max-sm:w-full" />
             </div>
           ) : (
             <span className="mb-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface text-ink transition duration-300 group-hover:-rotate-45 group-hover:bg-accent group-hover:text-accent-fg" aria-hidden>

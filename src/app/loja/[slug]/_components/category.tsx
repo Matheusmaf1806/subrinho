@@ -7,7 +7,7 @@ export const STORE_CATEGORIES: { category: Category; slug: string; short: string
   { category: "LODGING", slug: "hospedagem", short: "Hospedagem", icon: BedDouble },
   { category: "HOUSES", slug: "casas", short: "Casas", icon: House },
   { category: "INSURANCE", slug: "seguro-viagem", short: "Seguro Viagem", icon: ShieldCheck },
-  { category: "CHIP", slug: "chip", short: "Chip", icon: Smartphone },
+  { category: "CHIP", slug: "chip", short: "Internet", icon: Smartphone },
 ];
 
 export const COMING_SOON = [

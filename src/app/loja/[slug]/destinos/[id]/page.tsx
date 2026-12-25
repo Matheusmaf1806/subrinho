@@ -79,9 +79,9 @@ export default async function DestinationPage({ params }: Params) {
   ];
   const buy: { icon: LucideIcon; label: string; text: string; href: string }[] = [
     ...(live.has("LODGING") && hotelsOffered(p.id) ? [{ icon: BedDouble, label: `Hotéis em ${p.name}`, text: "Com mapa, filtros e distância dos pontos turísticos", href: `${sb}/hospedagem?${new URLSearchParams({ destino: p.name, dest: `p:${p.id}` })}` }] : []),
-    ...(live.has("TICKETS") ? [{ icon: Ticket, label: "Ingressos e passeios", text: "Com data marcada e voucher no celular", href: `${sb}/ingressos?${toQuery({ destino: p.name })}` }] : []),
+    ...(live.has("TICKETS") ? [{ icon: Ticket, label: "Ingressos e passeios", text: "Com data marcada e ingresso no celular", href: `${sb}/ingressos?${toQuery({ destino: p.name })}` }] : []),
     ...(live.has("HOUSES") && p.id === "orlando" ? [{ icon: House, label: "Casas em Orlando", text: "Cozinha, piscina e espaço para o grupo", href: `${sb}/casas` }] : []),
-    ...(live.has("CHIP") && abroad ? [{ icon: Smartphone, label: "Chip de internet", text: "eSIM que já chega conectado", href: `${sb}/chip?${toQuery({ destino: p.country })}` }] : []),
+    ...(live.has("CHIP") && abroad ? [{ icon: Smartphone, label: "Internet para a viagem", text: "Chip digital (eSIM): chegue já conectado", href: `${sb}/chip?${toQuery({ destino: p.country })}` }] : []),
   ];
   const faq: FaqItem[] = [
     { q: `Quantos dias ficar em ${p.name}?`, a: `O ideal é ficar ${g.days}, tempo para ver ${g.see.slice(0, 3).join(", ")} sem correria.` },
@@ -101,7 +101,7 @@ export default async function DestinationPage({ params }: Params) {
       />
       <section data-cover="" className="relative">
         {/* fora da foto: a sombra do topo (globals.css) passaria por cima do texto */}
-        <nav aria-label="Você está em" className="absolute left-4 top-[calc(var(--store-top,var(--top0))+16px)] z-[2] sm:left-8 rounded-full bg-black/55 px-4 text-[14px] font-semibold text-white backdrop-blur-sm">
+        <nav aria-label="Você está em" className="absolute left-4 top-[calc(var(--store-top,var(--top0))+16px)] z-[2] sm:left-8 rounded-full bg-black/55 px-4 text-[15px] font-semibold text-white backdrop-blur-sm">
           <Link href={`${sb}/destinos`} className="inline-flex min-h-9 items-center underline-offset-4 hover:underline">
             Destinos
           </Link>{" "}
@@ -124,7 +124,7 @@ export default async function DestinationPage({ params }: Params) {
         <dl className="grid gap-px overflow-hidden rounded-card bg-line ring-1 ring-line sm:grid-cols-2 lg:grid-cols-3">
           {facts.map((f) => (
             <div key={f.label} className="bg-white p-6">
-              <dt className="flex items-center gap-2.5 text-[14px] text-muted">
+              <dt className="flex items-center gap-2.5 text-[15px] text-muted">
                 <f.icon className="h-5 w-5 text-accent-ink" aria-hidden /> {f.label}
               </dt>
               <dd className="mt-2 text-[17px] font-semibold leading-snug tracking-[-0.02em] text-ink">{f.value}</dd>
@@ -140,7 +140,7 @@ export default async function DestinationPage({ params }: Params) {
             <ol className="mt-8 border-t border-line">
               {g.see.map((s, i) => (
                 <li key={s} className="flex items-baseline gap-6 border-b border-line py-4 text-[clamp(1.15rem,2vw,1.5rem)] font-semibold leading-snug tracking-[-0.025em] text-ink">
-                  <span aria-hidden className="w-6 shrink-0 text-[15px] tabular text-accent-ink">
+                  <span aria-hidden className="w-6 shrink-0 text-[16px] tabular text-accent-ink">
                     {i + 1}
                   </span>
                   {s}
@@ -163,7 +163,7 @@ export default async function DestinationPage({ params }: Params) {
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block text-[17px] font-semibold tracking-[-0.02em]">{b.label}</span>
-                        <span className="mt-0.5 block text-[14px] text-white/70">{b.text}</span>
+                        <span className="mt-0.5 block text-[15px] text-white/70">{b.text}</span>
                       </span>
                       <ArrowRight className="h-5 w-5 shrink-0 transition group-hover:translate-x-1" aria-hidden />
                     </Link>
@@ -189,7 +189,7 @@ export default async function DestinationPage({ params }: Params) {
           <ul className="mt-4 flex flex-wrap gap-2">
             {others.map((o) => (
               <li key={o.id}>
-                <Link href={`${sb}/destinos/${o.id}`} className="inline-flex h-11 items-center rounded-full bg-surface px-5 text-[15px] font-semibold text-ink transition hover:bg-ink hover:text-white">
+                <Link href={`${sb}/destinos/${o.id}`} className="inline-flex h-11 items-center rounded-full bg-surface px-5 text-[16px] font-semibold text-ink transition hover:bg-ink hover:text-white">
                   {HOTEL_PLACES.find((h) => h.id === o.id)!.name}
                 </Link>
               </li>

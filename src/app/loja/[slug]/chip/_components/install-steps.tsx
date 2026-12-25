@@ -13,7 +13,7 @@ const STEPS = [
   { icon: Radio, title: "Ligue quando pousar", text: "Ative o eSIM e os dados em roaming dele. A validade começa na primeira conexão lá." },
 ];
 
-const row = "flex items-center justify-between gap-3 px-4 py-3 text-[13px]";
+const row = "flex items-center justify-between gap-3 px-4 py-3 text-[14px]";
 const Toggle = ({ on }: { on: boolean }) => (
   <span className={cn("flex h-6 w-10 rounded-full p-0.5", on ? "justify-end bg-success" : "bg-black/15")}>
     <span className="h-5 w-5 rounded-full bg-white shadow" />
@@ -25,12 +25,12 @@ function Screen({ step }: { step: number }) {
     return (
       <div className="flex h-full flex-col items-center px-5 pt-20 text-center">
         <p className="text-[19px] font-semibold tracking-[-0.03em]">Seu eSIM está pronto</p>
-        <p className="mt-1 text-[13px] opacity-60">Aponte a câmera ou toque em instalar</p>
+        <p className="mt-1 text-[14px] opacity-60">Aponte a câmera ou toque em instalar</p>
         <div className="relative mt-6 w-full overflow-hidden rounded-card bg-white p-5 shadow-sm">
           <FakeQr className="w-full" />
           <span className="scan-line absolute inset-x-3 top-3 h-1 rounded-full bg-accent shadow-[0_0_18px_4px_var(--color-accent)]" />
         </div>
-        <span className="mt-6 flex h-11 w-full items-center justify-center rounded-full bg-[#0a0a0b] text-[14px] font-semibold text-white">Instalar neste celular</span>
+        <span className="mt-6 flex h-11 w-full items-center justify-center rounded-full bg-[#0a0a0b] text-[15px] font-semibold text-white">Instalar neste celular</span>
       </div>
     );
   if (step === 1)
@@ -49,18 +49,18 @@ function Screen({ step }: { step: number }) {
           <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-accent text-accent-fg">
             <Smartphone className="h-6 w-6" />
           </span>
-          <p className="mt-3 text-[15px] font-semibold">Instalando eSIM</p>
+          <p className="mt-3 text-[16px] font-semibold">Instalando eSIM</p>
           <span className="mt-4 block h-1.5 overflow-hidden rounded-full bg-black/10">
             <span className="install-bar block h-full rounded-full bg-accent" />
           </span>
-          <p className="mt-3 text-[12px] opacity-60">Leva um ou dois minutos</p>
+          <p className="mt-3 text-[14px] opacity-60">Leva um ou dois minutos</p>
         </div>
       </div>
     );
   return (
     <div className="px-4 pt-16">
       <p className="px-1 text-[22px] font-semibold tracking-[-0.03em]">Celular</p>
-      <p className="mt-5 px-1 text-[12px] font-semibold opacity-55">Viagem (eSIM)</p>
+      <p className="mt-5 px-1 text-[14px] font-semibold opacity-55">Viagem (eSIM)</p>
       <div className="mt-1.5 divide-y divide-black/5 rounded-2xl bg-white">
         <p className={row}>
           Dados celulares <Toggle on />
@@ -69,13 +69,13 @@ function Screen({ step }: { step: number }) {
           Roaming de dados <Toggle on />
         </p>
       </div>
-      <p className="mt-5 px-1 text-[12px] font-semibold opacity-55">Brasil (chip físico)</p>
+      <p className="mt-5 px-1 text-[14px] font-semibold opacity-55">Brasil (chip físico)</p>
       <div className="mt-1.5 rounded-2xl bg-white">
         <p className={row}>
           Roaming de dados <Toggle on={false} />
         </p>
       </div>
-      <p className="mt-5 flex items-center gap-2.5 rounded-2xl bg-success/12 px-4 py-3.5 text-[13px] font-semibold text-success">
+      <p className="mt-5 flex items-center gap-2.5 rounded-2xl bg-success/12 px-4 py-3.5 text-[14px] font-semibold text-success">
         <Check className="h-4 w-4" strokeWidth={3} /> Conectado
       </p>
     </div>
@@ -129,7 +129,7 @@ export function InstallSteps() {
                   <span className="block text-[18px] font-semibold tracking-[-0.03em] text-ink">
                     {i + 1}. {s.title}
                   </span>
-                  <span className="mt-1 block max-w-md text-[15px] leading-relaxed text-ink/70">{s.text}</span>
+                  <span className="mt-1 block max-w-md text-[16px] leading-relaxed text-ink/70">{s.text}</span>
                 </span>
               </button>
             </li>

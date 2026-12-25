@@ -20,13 +20,13 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 
 function Tick({ on, onChange, n, children }: { on: boolean; onChange: () => void; n: number; children: React.ReactNode }) {
   return (
-    <label className={cn("flex cursor-pointer items-center gap-3 rounded-xl py-1.5 text-[14px] text-ink", !on && n === 0 && "opacity-60")}>
+    <label className={cn("flex cursor-pointer items-center gap-3 rounded-xl py-1.5 text-[15px] text-ink", !on && n === 0 && "opacity-60")}>
       <input type="checkbox" className="peer sr-only" checked={on} onChange={onChange} />
       <span aria-hidden className={cn("grid h-5 w-5 shrink-0 place-items-center rounded-md transition peer-focus-visible:ring-2 peer-focus-visible:ring-accent peer-focus-visible:ring-offset-2", on ? "bg-accent text-accent-fg" : "ring-[1.5px] ring-inset ring-ink/25")}>
         {on && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
       </span>
       <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate">{children}</span>
-      <span className="text-[12px] text-muted tabular">{n}</span>
+      <span className="text-[14px] text-muted tabular">{n}</span>
     </label>
   );
 }
@@ -58,7 +58,7 @@ function PriceRange({ all, f, near, set }: Omit<Props, "landmarks">) {
         <input type="range" aria-label="Preço mínimo por noite" className="range-thumb" min={low} max={high} step={step} value={from} onChange={(e) => { const v = Math.min(Number(e.target.value), to - step * 4); set({ min: v <= low + step / 2 ? null : Math.round(v) }); }} />
         <input type="range" aria-label="Preço máximo por noite" className="range-thumb" min={low} max={high} step={step} value={to} onChange={(e) => { const v = Math.max(Number(e.target.value), from + step * 4); set({ max: v >= high - step / 2 ? null : Math.round(v) }); }} />
       </div>
-      <p className="mt-1.5 flex justify-between text-[13px] font-semibold text-ink tabular">
+      <p className="mt-1.5 flex justify-between text-[14px] font-semibold text-ink tabular">
         <span>{money(from, false)}</span>
         <span>
           {money(to, false)}
@@ -84,7 +84,7 @@ export function FilterPanel({ all, f, near, landmarks, set }: Props) {
       <Group title="Nome do hotel">
         <div className="flex h-11 items-center gap-2 rounded-full bg-surface px-4 transition focus-within:ring-2 focus-within:ring-inset focus-within:ring-ink">
           <Search className="h-4 w-4 shrink-0 text-muted" aria-hidden />
-          <input value={f.nome} onChange={(e) => set({ nome: e.target.value.slice(0, 60) })} placeholder="Ex.: Hilton" aria-label="Nome do hotel" className="w-full min-w-0 border-0 bg-transparent p-0 text-[14px] text-ink outline-none placeholder:text-muted focus:ring-0" />
+          <input value={f.nome} onChange={(e) => set({ nome: e.target.value.slice(0, 60) })} placeholder="Ex.: Hilton" aria-label="Nome do hotel" className="w-full min-w-0 border-0 bg-transparent p-0 text-[15px] text-ink outline-none placeholder:text-muted focus:ring-0" />
           {f.nome && (
             <button type="button" onClick={() => set({ nome: "" })} aria-label="Limpar nome" className="-mr-2 grid h-8 w-8 shrink-0 place-items-center text-muted hover:text-ink">
               <X className="h-4 w-4" />
@@ -99,7 +99,7 @@ export function FilterPanel({ all, f, near, landmarks, set }: Props) {
               const on = f.perto === l.id;
               const Icon = l.kind === "airport" ? Plane : MapPin;
               return (
-                <button key={l.id} type="button" aria-pressed={on} onClick={() => set(on ? { perto: null, km: null, ordem: f.ordem === "perto" ? "recomendados" : f.ordem } : { perto: l.id, ordem: "perto" })} className={cn("inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition", on ? "bg-ink text-white" : "bg-surface text-ink hover:bg-surface-2")}>
+                <button key={l.id} type="button" aria-pressed={on} onClick={() => set(on ? { perto: null, km: null, ordem: f.ordem === "perto" ? "recomendados" : f.ordem } : { perto: l.id, ordem: "perto" })} className={cn("inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[14px] font-semibold transition", on ? "bg-ink text-white" : "bg-surface text-ink hover:bg-surface-2")}>
                   <Icon className="h-3.5 w-3.5" aria-hidden /> {l.name}
                 </button>
               );
@@ -108,7 +108,7 @@ export function FilterPanel({ all, f, near, landmarks, set }: Props) {
           {near && (
             <div className="mt-3 grid grid-cols-5 gap-1 rounded-full bg-surface p-1">
               {[null, ...KM].map((k) => (
-                <button key={k ?? "todos"} type="button" aria-pressed={f.km === k} onClick={() => set({ km: k })} className={cn("h-8 rounded-full text-[12px] font-semibold transition", f.km === k ? "bg-white text-ink shadow-sm" : "text-muted hover:text-ink")}>
+                <button key={k ?? "todos"} type="button" aria-pressed={f.km === k} onClick={() => set({ km: k })} className={cn("h-8 rounded-full text-[14px] font-semibold transition", f.km === k ? "bg-white text-ink shadow-sm" : "text-muted hover:text-ink")}>
                   {k ? `${k} km` : "Todos"}
                 </button>
               ))}
@@ -134,7 +134,7 @@ export function FilterPanel({ all, f, near, landmarks, set }: Props) {
           <Coffee className="h-4 w-4 text-muted" aria-hidden /> Café da manhã
         </Tick>
         <Tick on={f.reembolsavel} onChange={() => set({ reembolsavel: !f.reembolsavel })} n={count("reembolsavel", (h) => h.refundable)}>
-          <BadgeCheck className="h-4 w-4 text-muted" aria-hidden /> Tarifa reembolsável
+          <BadgeCheck className="h-4 w-4 text-muted" aria-hidden /> Dá para cancelar
         </Tick>
       </Group>
       {areas.length > 1 && (
@@ -145,7 +145,7 @@ export function FilterPanel({ all, f, near, landmarks, set }: Props) {
             </Tick>
           ))}
           {areas.length > shown.length || more ? (
-            <button type="button" onClick={() => setMore(!more)} className="mt-1.5 min-h-8 text-[13px] font-semibold text-ink underline decoration-ink/25 underline-offset-4 hover:decoration-ink">
+            <button type="button" onClick={() => setMore(!more)} className="mt-1.5 min-h-8 text-[14px] font-semibold text-ink underline decoration-ink/25 underline-offset-4 hover:decoration-ink">
               {more ? "Mostrar menos" : `Ver todos os ${areas.length}`}
             </button>
           ) : null}

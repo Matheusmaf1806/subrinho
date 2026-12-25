@@ -4,6 +4,7 @@
  */
 import { Bath, BedDouble, Building2, CalendarCheck, Check, Clock, DoorOpen, Info, LogIn, LogOut, MapPin, Moon, Ruler, Ticket, Users, type LucideIcon } from "lucide-react";
 import { LANG_TAG, textLang } from "@/lib/text-lang";
+import { plainCancel } from "@/lib/plain-cancel";
 import { cn } from "@/components/ui";
 
 const ICONS: [RegExp, LucideIcon][] = [
@@ -36,19 +37,19 @@ export function FactsBar({ items }: { items: { label: string; value: string }[] 
     <dl className={cn("overflow-hidden rounded-card bg-surface", few ? "flex flex-col sm:flex-row" : "grid grid-cols-1 min-[420px]:grid-cols-2 sm:grid-cols-3")}>
       {items.map((i, k) => {
         const Icon = ICONS.find(([re]) => re.test(i.label))?.[1] ?? Info;
-        const [head, tail] = splitFact(i.value);
+        const [head, tail] = splitFact(/^cancel/i.test(i.label) ? plainCancel(i.value) : i.value);
         const free = /^cancel/i.test(i.label) && /gr[áa]tis/i.test(head);
         return (
           <div key={i.label} className={cn("relative min-w-0 p-4 pl-[4.25rem] sm:p-5 sm:pl-[4.75rem]", few && "sm:flex-1", few && i.value.length > 32 && "sm:flex-[1.7]", few && k > 0 && "border-line max-sm:border-t sm:border-l")}>
-            <dt className="text-[13px] text-muted">
+            <dt className="text-[14px] text-muted">
               <span className={cn("absolute left-4 top-4 grid h-10 w-10 place-items-center rounded-xl bg-white sm:left-5 sm:top-5", free ? "text-success" : "text-accent-ink")} aria-hidden>
                 <Icon className="h-5 w-5" />
               </span>
               {i.label}
             </dt>
-            <dd className="mt-0.5 break-words text-[15px] font-semibold leading-snug text-ink">
+            <dd className="mt-0.5 break-words text-[16px] font-semibold leading-snug text-ink">
               {head}
-              {tail && <span className="mt-0.5 block text-[13px] font-normal text-muted">{tail}</span>}
+              {tail && <span className="mt-0.5 block text-[14px] font-normal text-muted">{tail}</span>}
             </dd>
           </div>
         );
@@ -66,7 +67,7 @@ export function Highlights({ items }: { items: string[] }) {
   const list = [...all.filter((h) => textLang(h) === "pt"), ...all.filter((h) => textLang(h) !== "pt")];
   if (!list.length) return null;
   const row = (h: string) => (
-    <li key={h} className="flex items-start gap-3 text-[15px] leading-snug text-ink">
+    <li key={h} className="flex items-start gap-3 text-[16px] leading-snug text-ink">
       <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent-ink" strokeWidth={3} aria-hidden /> <span lang={textLang(h) === "pt" ? undefined : LANG_TAG[textLang(h)]}>{h}</span>
     </li>
   );
@@ -76,7 +77,7 @@ export function Highlights({ items }: { items: string[] }) {
       <ul className="mt-4 space-y-3">{list.slice(0, FIRST).map(row)}</ul>
       {list.length > FIRST && (
         <details className="group">
-          <summary className="mt-3 inline-flex cursor-pointer list-none text-[14px] font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink group-open:hidden">Ver mais {list.length - FIRST}</summary>
+          <summary className="mt-3 inline-flex cursor-pointer list-none text-[15px] font-semibold text-ink underline decoration-ink/30 underline-offset-4 hover:decoration-ink group-open:hidden">Ver mais {list.length - FIRST}</summary>
           <ul className="mt-3 space-y-3">{list.slice(FIRST).map(row)}</ul>
         </details>
       )}

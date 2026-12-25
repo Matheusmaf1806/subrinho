@@ -36,14 +36,14 @@ export function RoomFilters({ rooms, children }: { rooms: Flags[]; children: Rea
                 type="button"
                 aria-pressed={active}
                 onClick={() => toggle(f.key)}
-                className={cn("rounded-full px-4 py-2 text-[14px] font-semibold ring-1 ring-inset transition", active ? "bg-ink text-white ring-ink" : "bg-white text-ink ring-black/10 hover:ring-ink/30")}
+                className={cn("rounded-full px-4 py-2 text-[15px] font-semibold ring-1 ring-inset transition", active ? "bg-ink text-white ring-ink" : "bg-white text-ink ring-black/10 hover:ring-ink/30")}
               >
                 {f.label} <span className={active ? "text-white/60" : "text-muted"}>{rooms.filter((r) => r[f.key]).length}</span>
               </button>
             );
           })}
           {on.length > 0 && (
-            <span className="text-[13px] text-muted" aria-live="polite">
+            <span className="text-[14px] text-muted" aria-live="polite">
               {visible} de {rooms.length} opções
             </span>
           )}

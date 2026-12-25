@@ -1,18 +1,18 @@
 "use client";
 
 import { DateInput } from "@/components/date-picker";
-import { CreditCard, QrCode } from "lucide-react";
-import { useState } from "react";
+import { ChevronRight, CreditCard, QrCode } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { cn, Input, Select } from "@/components/ui";
 
 const fmt = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const lab = "mb-2 block text-[13px] font-medium text-muted";
+const lab = "mb-2 block text-[14px] font-medium text-muted";
 
 export function PayerFields({ defaultSame = true, sameLabel }: { defaultSame?: boolean; sameLabel: string }) {
   const [same, setSame] = useState(defaultSame);
   return (
     <div className="space-y-3">
-      <label className="flex cursor-pointer items-center gap-3 rounded-card bg-surface px-4 py-3.5 text-[15px] font-semibold text-ink">
+      <label className="flex cursor-pointer items-center gap-3 rounded-card bg-surface px-4 py-3.5 text-[16px] font-semibold text-ink">
         <input type="checkbox" name="payerSame" checked={same} onChange={(e) => setSame(e.target.checked)} className="h-5 w-5 shrink-0 accent-brand" />
         {sameLabel}
       </label>
@@ -37,7 +37,7 @@ export function PayerFields({ defaultSame = true, sameLabel }: { defaultSame?: b
         </div>
       )}
       <details className="group rounded-card bg-surface px-4 py-3.5 [&_input]:bg-white">
-        <summary className="cursor-pointer list-none text-[15px] font-semibold text-ink">
+        <summary className="cursor-pointer list-none text-[16px] font-semibold text-ink">
           <span className="mr-2 inline-block transition group-open:rotate-90">›</span>Endereço de cobrança (opcional)
         </summary>
         <div className="mt-3 grid gap-3 sm:grid-cols-6">
@@ -111,17 +111,17 @@ export function PaymentFields({
           <label key={m.key} className={cn("flex cursor-pointer gap-3 rounded-card p-5 transition", method === m.key ? "bg-ink text-white" : "bg-surface text-ink hover:bg-surface-2")}>
             <input type="radio" name="paymentMethod" value={m.key} checked={method === m.key} onChange={() => setMethod(m.key)} className="mt-1 accent-brand" />
             <span>
-              <span className="flex items-center gap-1.5 text-[15px] font-semibold">
+              <span className="flex items-center gap-1.5 text-[16px] font-semibold">
                 <m.icon className={cn("h-4 w-4", method === m.key ? "text-accent" : "text-accent-ink")} /> {m.title}
               </span>
               <span className="mt-2 block text-[1.6rem] font-semibold leading-none tracking-[-0.04em] tabular">{m.price}</span>
-              <span className={cn("mt-1.5 block text-xs", method === m.key ? "text-white/60" : "text-muted")}>{m.sub}</span>
+              <span className={cn("mt-1.5 block text-[14px]", method === m.key ? "text-white/60" : "text-muted")}>{m.sub}</span>
             </span>
           </label>
         ))}
       </div>
       {method === "CARD" && paypal && (
-        <p className="rounded-card bg-surface p-4 text-[14px] text-ink sm:p-5">
+        <p className="rounded-card bg-surface p-4 text-[15px] text-ink sm:p-5">
           Na próxima tela você paga com <strong>cartão de crédito</strong> ou com a sua <strong>conta PayPal</strong>, em ambiente seguro do PayPal, e escolhe as parcelas (até {maxInstallments}x).
         </p>
       )}
@@ -153,10 +153,25 @@ export function PaymentFields({
               ))}
             </Select>
           </label>
-          {simulated && <p className="text-xs text-muted sm:col-span-4">Ambiente de testes: qualquer cartão é aprovado, exceto final 0002 (recusado). Pagamento simulado: nenhuma reserva é feita.</p>}
+          {simulated && <p className="text-[14px] text-muted sm:col-span-4">Ambiente de testes: qualquer cartão é aprovado, exceto final 0002 (recusado). Pagamento simulado: nenhuma reserva é feita.</p>}
         </div>
       )}
     </div>
+  );
+}
+
+/** Campos que ninguém precisa preencher: fechados, para a página pedir só o necessário. */
+function Optional({ title, plain, children }: { title: string; plain?: boolean; children: ReactNode }) {
+  return (
+    <details className={cn("[&[open]>summary>svg]:rotate-90", !plain && "rounded-card bg-surface p-4")}>
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-[16px] font-semibold text-ink [&::-webkit-details-marker]:hidden">
+        <ChevronRight className="h-4 w-4 shrink-0 transition" aria-hidden />
+        <span>
+          {title} <span className="font-normal text-muted">(opcional)</span>
+        </span>
+      </summary>
+      <div className="mt-2 space-y-3">{children}</div>
+    </details>
   );
 }
 
@@ -186,55 +201,75 @@ export function TravelerFields({
     ...Array.from({ length: nAdults }, (_, i) => ({ type: "ADULT" as const, i, age: null as number | null })),
     ...childAges.map((age, i) => ({ type: "CHILD" as const, i, age })),
   ];
+  // só o viajante principal é obrigatório: os outros nomes ficam recolhidos
+  const lead1 = !hotel && !flight;
+  const row = (r: (typeof rows)[number], k: number) => {
+    const lead = r.type === "ADULT" && r.i === 0;
+    const label = r.type === "CHILD" ? `Criança ${r.i + 1}${r.age === null ? "" : ` · ${r.age === 0 ? "menos de 1 ano" : `${r.age} ano${(r.age ?? 0) > 1 ? "s" : ""}`}`}` : lead ? "Viajante principal" : `Adulto ${r.i + 1}`;
+    const flies = !!flight && r.i < (r.type === "CHILD" ? flight.children : flight.adults);
+    const fullName = hotel || flies;
+    const optional = !flies;
+    const papers = (
+      <>
+        <label className={cn("block", flight && "sm:col-span-2")}>
+          <span className={lab}>Documento</span>
+          <Input name="travelerDocument" required={flies} minLength={flies ? 5 : undefined} placeholder="CPF ou passaporte" />
+        </label>
+        <label className="block">
+          <span className={lab}>Nascimento</span>
+          <DateInput name="travelerBirthDate" birth placeholder="Escolha a data" />
+        </label>
+      </>
+    );
+    return (
+      <div key={k} className={cn("grid gap-3 rounded-card bg-surface p-4 [&_input]:bg-white [&_select]:bg-white [&_button.ui-input]:bg-white", flight ? "sm:grid-cols-[7rem_1fr_minmax(11rem,1fr)]" : hotel && r.type === "ADULT" ? "sm:grid-cols-[0.7fr_2fr]" : "")}>
+        <input type="hidden" name="travelerType" value={r.type} />
+        <input type="hidden" name="travelerAge" value={r.age ?? ""} />
+        {hotel && r.type === "ADULT" ? (
+          <label className="block">
+            <span className={lab}>Tratamento</span>
+            <Select name="travelerTitle" defaultValue="MR">
+              <option value="MR">Sr.</option>
+              <option value="MRS">Sra.</option>
+            </Select>
+          </label>
+        ) : (
+          <input type="hidden" name="travelerTitle" value="" />
+        )}
+        {/* com voo, documento e nascimento são obrigatórios: ganham uma linha só deles */}
+        <label className={cn("block", flight && (hotel && r.type === "ADULT" ? "sm:col-span-2" : "sm:col-span-3"))}>
+          <span className={lab}>{label}{!lead && !fullName && <span className="font-normal"> · opcional</span>}</span>
+          <Input
+            name="travelerName"
+            required={lead || fullName}
+            defaultValue={lead ? firstName : undefined}
+            placeholder="Nome e sobrenome"
+            autoComplete={lead ? "name" : "off"}
+            pattern={fullName ? "\\s*\\S+(\\s+\\S+)+\\s*" : undefined}
+            title={fullName ? "Informe nome e sobrenome" : undefined}
+          />
+        </label>
+        {optional ? (
+          <div className="sm:col-span-full">
+            <Optional title="Documento e nascimento" plain>
+              <div className="grid gap-3 sm:grid-cols-2">{papers}</div>
+            </Optional>
+          </div>
+        ) : (
+          papers
+        )}
+      </div>
+    );
+  };
   return (
     <div className="space-y-3">
-      {hotel && <p className="text-[13px] text-muted">Os hotéis exigem nome e sobrenome de todos os hóspedes, como no documento.</p>}
-      {flight && <p className="text-[13px] text-muted">Para emitir a passagem precisamos do nome completo, documento e nascimento de cada passageiro. Em voo internacional, use o passaporte.</p>}
-      {rows.map((r, k) => {
-        const lead = r.type === "ADULT" && r.i === 0;
-        const label = r.type === "CHILD" ? `Criança ${r.i + 1}${r.age === null ? "" : ` · ${r.age === 0 ? "menos de 1 ano" : `${r.age} ano${(r.age ?? 0) > 1 ? "s" : ""}`}`}` : lead ? "Viajante principal" : `Adulto ${r.i + 1}`;
-        const flies = !!flight && r.i < (r.type === "CHILD" ? flight.children : flight.adults);
-        const fullName = hotel || flies;
-        const optional = !flies;
-        return (
-          <div key={k} className={cn("grid gap-3 rounded-card bg-surface p-4 [&_input]:bg-white [&_select]:bg-white [&_button.ui-input]:bg-white", flight ? "sm:grid-cols-[7rem_1fr_minmax(11rem,1fr)]" : hotel && r.type === "ADULT" ? "sm:grid-cols-[0.7fr_2fr_1fr_1fr]" : "sm:grid-cols-[2fr_1fr_1fr]")}>
-            <input type="hidden" name="travelerType" value={r.type} />
-            <input type="hidden" name="travelerAge" value={r.age ?? ""} />
-            {hotel && r.type === "ADULT" ? (
-              <label className="block">
-                <span className={lab}>Tratamento</span>
-                <Select name="travelerTitle" defaultValue="MR">
-                  <option value="MR">Sr.</option>
-                  <option value="MRS">Sra.</option>
-                </Select>
-              </label>
-            ) : (
-              <input type="hidden" name="travelerTitle" value="" />
-            )}
-            {/* com voo, documento e nascimento são obrigatórios: ganham uma linha só deles */}
-            <label className={cn("block", flight && (hotel && r.type === "ADULT" ? "sm:col-span-2" : "sm:col-span-3"))}>
-              <span className={lab}>{label}{!lead && !fullName && <span className="font-normal"> · opcional</span>}</span>
-              <Input
-                name="travelerName"
-                required={lead || fullName}
-                defaultValue={lead ? firstName : undefined}
-                placeholder="Nome e sobrenome"
-                autoComplete={lead ? "name" : "off"}
-                pattern={fullName ? "\\s*\\S+(\\s+\\S+)+\\s*" : undefined}
-                title={fullName ? "Informe nome e sobrenome" : undefined}
-              />
-            </label>
-            <label className={cn("block", flight && "sm:col-span-2")}>
-              <span className={lab}>Documento{optional && <span className="font-normal normal-case tracking-normal"> · opcional</span>}</span>
-              <Input name="travelerDocument" required={flies} minLength={flies ? 5 : undefined} placeholder="CPF ou passaporte" />
-            </label>
-            <label className="block">
-              <span className={lab}>Nascimento{optional && <span className="font-normal normal-case tracking-normal"> · opcional</span>}</span>
-              <DateInput name="travelerBirthDate" birth placeholder="Escolha a data" />
-            </label>
-          </div>
-        );
-      })}
+      {hotel && <p className="text-[14px] text-muted">Os hotéis exigem nome e sobrenome de todos os hóspedes, como no documento.</p>}
+      {flight && <p className="text-[14px] text-muted">Para emitir a passagem precisamos do nome completo, documento e nascimento de cada passageiro. Em voo internacional, use o passaporte.</p>}
+      {lead1 && row(rows[0], 0)}
+      {lead1 && rows.length > 1 && (
+        <Optional title={`Nome ${rows.length === 2 ? "do outro viajante" : `dos outros ${rows.length - 1} viajantes`}`}>{rows.slice(1).map((r, k) => row(r, k + 1))}</Optional>
+      )}
+      {!lead1 && rows.map(row)}
     </div>
   );
 }

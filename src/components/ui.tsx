@@ -26,9 +26,9 @@ const VARIANT: Record<Variant, string> = {
   light: "bg-white text-ink hover:bg-white/90",
 };
 const SIZE: Record<Size, string> = {
-  sm: "h-9 px-3.5 text-[13px] gap-1.5",
-  md: "h-11 px-5 text-sm gap-2",
-  lg: "h-14 px-7 text-[15px] gap-2.5",
+  sm: "h-9 px-3.5 text-[14px] gap-1.5",
+  md: "h-11 px-5 text-[15px] gap-2",
+  lg: "h-14 px-7 text-[16px] gap-2.5",
 };
 
 export function buttonClass(variant: Variant = "primary", size: Size = "md", extra?: string) {
@@ -206,11 +206,11 @@ export function Tr({ children, className, ...p }: ComponentProps<"tr">) {
 // ───────── Formulários ─────────
 
 export const inputClass =
-  "ui-input block w-full h-12 rounded-2xl border-0 bg-surface px-4 text-[15px] text-ink placeholder:text-muted/70 outline-none ring-1 ring-inset ring-transparent transition focus:bg-white focus:ring-2 focus:ring-ink disabled:opacity-60";
+  "ui-input block w-full h-12 rounded-2xl border-0 bg-surface px-4 text-[16px] text-ink placeholder:text-muted/70 outline-none ring-1 ring-inset ring-transparent transition focus:bg-white focus:ring-2 focus:ring-ink disabled:opacity-60";
 
 export function Label({ children, htmlFor, className }: { children: ReactNode; htmlFor?: string; className?: string }) {
   return (
-    <label htmlFor={htmlFor} className={cn("mb-2 block text-[13px] font-medium text-muted", className)}>
+    <label htmlFor={htmlFor} className={cn("mb-2 block text-[14px] font-medium text-muted", className)}>
       {children}
     </label>
   );
@@ -220,11 +220,11 @@ export function Field({ label, hint, error, children, className }: { label: Reac
   return (
     <div className={className}>
       <label className="block">
-        <span className="mb-2 block text-[13px] font-medium text-muted">{label}</span>
+        <span className="mb-2 block text-[14px] font-medium text-muted">{label}</span>
         {children}
       </label>
-      {hint && !error && <p className="mt-1.5 text-xs text-muted">{hint}</p>}
-      {error && <p className="mt-1.5 text-xs font-semibold text-red-600">{error}</p>}
+      {hint && !error && <p className="mt-1.5 text-[14px] text-muted">{hint}</p>}
+      {error && <p className="mt-1.5 text-[14px] font-semibold text-red-600">{error}</p>}
     </div>
   );
 }
@@ -254,7 +254,7 @@ export function Alert({ tone = "info", title, children, className }: { tone?: "i
   }[tone];
   const dot = { info: "bg-ink", warning: "bg-amber-500", danger: "bg-red-600", success: "bg-emerald-600" }[tone];
   return (
-    <div className={cn("ui-alert flex gap-3 rounded-2xl px-4 py-3.5 text-sm", `ui-alert-${tone}`, t, className)} role={tone === "danger" ? "alert" : "status"}>
+    <div className={cn("ui-alert flex gap-3 rounded-2xl px-4 py-3.5 text-[15px]", `ui-alert-${tone}`, t, className)} role={tone === "danger" ? "alert" : "status"}>
       <span className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", dot)} aria-hidden />
       <div className="min-w-0 flex-1">
         {title && <p className="font-semibold">{title}</p>}

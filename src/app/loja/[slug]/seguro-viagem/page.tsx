@@ -58,7 +58,7 @@ export default async function InsurancePage({ params, searchParams }: { params: 
         <InsuranceSearch action={`${sb}/seguro-viagem`} d={d} regions={INSURANCE_REGIONS} minDate={minDate} />
       </ListingHeader>
       <div className="mx-auto max-w-[1100px] px-4 pb-8 pt-12 sm:px-8">
-        <p className="mb-8 text-[15px] text-muted">
+        <p className="mb-8 text-[16px] text-muted">
           {d.destino || "Europa"} · {date(d.ida)} a {date(d.volta)} · {days} dias · {travelers} viajante(s)
         </p>
         {results.length === 0 ? (
@@ -72,14 +72,14 @@ export default async function InsurancePage({ params, searchParams }: { params: 
                   <h2 className="mt-3 text-[2rem] font-semibold leading-none tracking-[-0.04em]">{p.title}</h2>
                   <div className="mt-4 flex flex-wrap gap-1.5">
                     {p.tags.map((t) => (
-                      <span key={t} className="rounded-full bg-white px-3 py-1.5 text-[13px] font-semibold">
+                      <span key={t} className="rounded-full bg-white px-3 py-1.5 text-[14px] font-semibold">
                         {t}
                       </span>
                     ))}
-                    <span className="rounded-full bg-white px-3 py-1.5 text-[13px] font-semibold">Assistência 24h em português</span>
+                    <span className="rounded-full bg-white px-3 py-1.5 text-[14px] font-semibold">Assistência 24h em português</span>
                   </div>
                 </div>
-                <p className="text-[15px] leading-relaxed text-muted">{p.subtitle}</p>
+                <p className="text-[16px] leading-relaxed text-muted">{p.subtitle}</p>
                 <div className="flex flex-col gap-3 sm:items-end">
                   <PriceTag pix={p.price.pix} installment={p.price.installment} plan={p.price.plan} size="sm" note={`${travelers} viajante(s) · ${days} dias`} align="right" commission={p.price.commission} />
                   <AddToCartForm

@@ -134,7 +134,7 @@ export default async function ChipPage({ params, searchParams }: { params: Promi
     <main className="pb-6">
       <JsonLd graph={[breadcrumbLd(store, [{ name: "Chip internacional", path: "/chip" }])]} />
       {!d.destino ? (
-        <ChipHero base={base} title="Pousou, conectou." subtitle="Internet no celular desde o primeiro minuto da viagem. Compre agora, instale em casa e chegue com o mapa aberto.">
+        <ChipHero base={base} title="Pousou, conectou." subtitle="Internet no celular desde o primeiro minuto da viagem, sem trocar o seu chip. Compre agora, instale em casa e chegue com o mapa aberto.">
           {search}
         </ChipHero>
       ) : (
@@ -163,20 +163,20 @@ export default async function ChipPage({ params, searchParams }: { params: Promi
           <section className="mt-14 rounded-card bg-surface p-8 text-center sm:p-12" role="status">
             <Globe2 className="mx-auto h-10 w-10 text-muted" aria-hidden />
             <h2 className="mt-4 text-xl font-semibold text-ink">Não conseguimos consultar os planos agora</h2>
-            <p className="mx-auto mt-1 max-w-md text-[15px] text-muted">Tente de novo em alguns minutos. Se precisar, fale com a agência pelo WhatsApp.</p>
-            <Link href={hrefOf(d.destino)} className="mt-6 inline-flex h-11 items-center rounded-full bg-ink px-5 text-[14px] font-semibold text-white transition hover:bg-ink-2">
+            <p className="mx-auto mt-1 max-w-md text-[16px] text-muted">Tente de novo em alguns minutos. Se precisar, fale com a agência pelo WhatsApp.</p>
+            <Link href={hrefOf(d.destino)} className="mt-6 inline-flex h-11 items-center rounded-full bg-ink px-5 text-[15px] font-semibold text-white transition hover:bg-ink-2">
               Tentar de novo
             </Link>
-            {codes.size > 0 && <p className="mt-4 text-[12px] text-muted">Código para o suporte: {[...codes].join(" ")}</p>}
+            {codes.size > 0 && <p className="mt-4 text-[14px] text-muted">Código para o suporte: {[...codes].join(" ")}</p>}
           </section>
         ) : (
           <section className="mt-14 rounded-card bg-surface p-8 text-center sm:p-12">
             <Globe2 className="mx-auto h-10 w-10 text-muted" aria-hidden />
-            <h2 className="mt-4 text-xl font-semibold text-ink">Ainda não temos eSIM para “{d.destino}”</h2>
-            <p className="mx-auto mt-1 max-w-md text-[15px] text-muted">Tente o país da viagem (ex.: Itália) ou a região (ex.: Europa).</p>
+            <h2 className="mt-4 text-xl font-semibold text-ink">Ainda não temos internet para “{d.destino}”</h2>
+            <p className="mx-auto mt-1 max-w-md text-[16px] text-muted">Tente o país da viagem (ex.: Itália) ou a região (ex.: Europa).</p>
             <div className="mt-6 flex flex-wrap justify-center gap-2">
               {["Europa", ...POPULAR, ...MORE.slice(0, 3)].map((n) => (
-                <Link key={n} href={hrefOf(n)} className="inline-flex h-11 items-center rounded-full bg-white px-5 text-[14px] font-semibold text-ink transition hover:bg-surface-2">
+                <Link key={n} href={hrefOf(n)} className="inline-flex h-11 items-center rounded-full bg-white px-5 text-[15px] font-semibold text-ink transition hover:bg-surface-2">
                   {n}
                 </Link>
               ))}

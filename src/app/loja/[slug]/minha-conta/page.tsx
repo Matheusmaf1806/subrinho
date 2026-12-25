@@ -29,7 +29,7 @@ export default async function AccountPage({ params }: { params: Promise<{ slug: 
       <h1 data-enter className="display text-[clamp(3rem,7vw,6rem)] text-ink">
         <Marked text={`Olá, ${viewer.customer.name.split(" ")[0]}.`} mark={`${viewer.customer.name.split(" ")[0]}.`} />
       </h1>
-      <p className="mt-3 text-[15px] text-muted">{viewer.customer.email}</p>
+      <p className="mt-3 text-[16px] text-muted">{viewer.customer.email}</p>
       <Card className="mt-10">
         <CardHeader heading="h2" title="Meus pedidos" />
         {list.length === 0 ? (
@@ -71,14 +71,14 @@ export default async function AccountPage({ params }: { params: Promise<{ slug: 
             Baixar meus dados
           </a>
           <Modal trigger={"Excluir minha conta"} triggerClassName={buttonClass("ghost", "md")} title="Excluir minha conta">
-            <p className="text-[14px] text-muted">
+            <p className="text-[15px] text-muted">
               Os seus dados pessoais da conta são apagados e você sai da loja. Os pedidos já feitos ficam guardados pelo prazo exigido por lei (veja a{" "}
               <a href={`${sb}/privacidade`} className="underline">
                 Política de privacidade
               </a>
               ). Não dá para desfazer.
             </p>
-            <p className="mt-2 text-[13px] text-muted">
+            <p className="mt-2 text-[14px] text-muted">
               Criou a conta no checkout e não tem senha?{" "}
               <a href={`${sb}/esqueci-senha`} className="underline">
                 Crie uma em Esqueci minha senha

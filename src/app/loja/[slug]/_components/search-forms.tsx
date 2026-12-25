@@ -27,7 +27,7 @@ export type SearchDefaults = {
   dias?: number;
 };
 
-const field = "mt-0.5 block w-full min-w-0 border-0 bg-transparent p-0 text-[15px] font-semibold text-ink outline-none placeholder:font-medium placeholder:text-muted/70 focus:ring-0";
+const field = "mt-0.5 block w-full min-w-0 border-0 bg-transparent p-0 text-[16px] font-semibold text-ink outline-none placeholder:font-medium placeholder:text-muted/70 focus:ring-0";
 
 /** Célula da barra; no celular ganha fundo cinza claro para parecer campo (também usada pelos campos de destino e hóspedes). */
 export const barCell = "relative block rounded-card px-5 py-3 transition hover:bg-surface focus-within:bg-surface has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-inset has-[:focus-visible]:ring-ink sm:max-lg:px-3 max-sm:bg-surface/70 max-sm:px-4 max-sm:py-2.5";
@@ -50,7 +50,7 @@ function Bar({ action, children, className, cols }: { action: string; children: 
 function Cell({ label, children, divider = true, half }: { label: string; children: ReactNode; divider?: boolean; half?: boolean }) {
   return (
     <label className={cn(barCell, !half && "col-span-2 sm:col-span-1", divider && divided)}>
-      <span className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{label}</span>
+      <span className="block text-[14px] font-semibold text-muted">{label}</span>
       {children}
     </label>
   );
@@ -96,7 +96,7 @@ export function LodgingSearch({ action, d, destinations, minDate, className, hou
     return (
       <Bar action={action} className={className} cols="sm:grid-cols-[1.6fr_1fr_1fr_0.65fr_0.65fr_auto]">
         <Destination options={destinations} value={d.destino} placeholder="Orlando" />
-        <DateRangeCells names={["checkin", "checkout"]} labels={["Check-in", "Check-out"]} values={[d.checkin, d.checkout]} min={minDate} />
+        <DateRangeCells names={["checkin", "checkout"]} labels={["Chegada", "Saída"]} values={[d.checkin, d.checkout]} min={minDate} />
         <NumberCell name="adultos" label="Adultos" value={d.adultos ?? 2} min={1} />
         <NumberCell name="criancas" label="Crianças" value={d.criancas ?? 0} divider={false} />
       </Bar>
@@ -105,7 +105,7 @@ export function LodgingSearch({ action, d, destinations, minDate, className, hou
   return (
     <Bar action={action} className={className} cols="sm:grid-cols-[1.6fr_1fr_1fr_1.25fr_auto]">
       <DestinationField value={d.destino} destKey={d.dest} placeholder="Para onde você vai?" className={cn(barCell, divided, "col-span-2 sm:col-span-1")} />
-      <DateRangeCells names={["checkin", "checkout"]} labels={["Check-in", "Check-out"]} values={[d.checkin, d.checkout]} min={minDate} />
+      <DateRangeCells names={["checkin", "checkout"]} labels={["Chegada", "Saída"]} values={[d.checkin, d.checkout]} min={minDate} />
       <GuestsField
         key={`${d.quartos}-${d.adultos}-${(d.idades ?? []).join(",")}`}
         rooms={d.quartos ?? 1}

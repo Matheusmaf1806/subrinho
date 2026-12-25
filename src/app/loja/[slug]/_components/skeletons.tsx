@@ -24,7 +24,7 @@ export function ListingSkeleton({ title, text }: { title: string; text?: ReactNo
       <section className="relative isolate overflow-x-clip">
         <div className="mx-auto max-w-[1440px] px-4 pb-4 pt-6 sm:px-8 sm:pt-9">
           <p className="serif text-[clamp(2.4rem,5.4vw,4.75rem)] font-semibold leading-[0.95] tracking-[-0.045em] text-ink">{title}</p>
-          {text && <p className="mt-3 text-[15px] text-muted">{text}</p>}
+          {text && <p className="mt-3 text-[16px] text-muted">{text}</p>}
           <div className="skeleton mt-6 h-[74px] rounded-card bg-white ring-1 ring-inset ring-black/[0.06]" />
         </div>
       </section>
@@ -44,7 +44,7 @@ export function DetailSkeleton({ text }: { text: string }) {
           <div className={`${bone} h-9 w-44`} />
           <div className={`${bone} mt-8 h-4 w-52`} />
           <div className="skeleton mt-4 h-16 w-4/5 rounded-2xl bg-surface-2" />
-          <p className="mt-5 text-[15px] text-muted">{text}</p>
+          <p className="mt-5 text-[16px] text-muted">{text}</p>
           <div className="mt-8 grid h-[300px] grid-cols-4 grid-rows-2 gap-2 overflow-hidden rounded-card sm:h-[480px]">
             <div className="skeleton col-span-2 row-span-2 bg-surface-2" />
             {[0, 1, 2, 3].map((i) => (

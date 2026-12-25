@@ -25,12 +25,12 @@ function House({ p, href }: { p: PricedSummary; href: string }) {
           </Link>
         </h3>
         {h && (
-          <p className="mt-1.5 text-[14px] text-white/80">
+          <p className="mt-1.5 text-[15px] text-white/80">
             {h.bedrooms} quartos, até {h.maxGuests} pessoas{h.privatePool ? ", piscina privativa" : ""}
           </p>
         )}
         <p className="mt-2 text-[1.15rem] font-semibold tracking-[-0.02em] tabular">
-          {brl(shown(p.price).div(NIGHTS))} <span className="text-[14px] font-medium tracking-normal text-white/80">por noite, a casa inteira</span>
+          {brl(shown(p.price).div(NIGHTS))} <span className="text-[15px] font-medium tracking-normal text-white/80">por noite, a casa inteira</span>
         </p>
       </div>
       <span aria-hidden className="text-[1.5rem] transition group-hover:translate-x-1.5 max-sm:hidden">→</span>
@@ -53,7 +53,7 @@ export async function HousesShowcase({ ctx, d, base }: { ctx: Awaited<ReturnType
       <div className="relative min-h-[380px] overflow-hidden sm:min-h-[520px]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img {...fit(photo("villaPool", 1100, 1300), "(max-width: 1023px) 100vw, 50vw", 1280)} alt="" loading="lazy" className="drift-img absolute inset-0 h-full w-full object-cover" />
-        <p className="absolute bottom-3 left-4 text-[12px] text-white [text-shadow:0_1px_6px_rgb(0_0_0/.8)] sm:left-6">Foto ilustrativa</p>
+        <p className="absolute bottom-3 left-4 text-[14px] text-white [text-shadow:0_1px_6px_rgb(0_0_0/.8)] sm:left-6">Foto ilustrativa</p>
       </div>
       <div className="px-4 py-14 sm:px-10 sm:py-20 xl:px-16">
         <h2 className="max-w-[14ch] text-balance text-[clamp(2.6rem,5vw,4.75rem)] font-semibold leading-[0.94] tracking-[-0.045em]">Em Orlando, a família inteira na mesma casa.</h2>

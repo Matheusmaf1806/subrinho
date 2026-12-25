@@ -89,7 +89,7 @@ export default async function TicketsPage({ params, searchParams }: Props) {
       <JsonLd graph={[breadcrumbLd(store, [{ name: "Ingressos", path: "/ingressos" }, ...(knownCity(d.destino) ? [{ name: knownCity(d.destino)!, path: `/ingressos?destino=${encodeURIComponent(knownCity(d.destino)!)}` }] : [])]), ...(shown.length ? [listLd(store, "Ingressos e passeios", "ingressos", shown)] : [])]} />
       {searched ? (
         <ListingHeader compact crumb={{ href: `${sb}/ingressos`, label: "Ingressos" }} title={d.destino ? `Ingressos em ${d.destino.split(",")[0]}` : "Ingressos e experiências"}>
-          <MobileSearchToggle summary={d.destino || "Ingressos"} detail={`visita em ${date(d.data)} · ${d.adultos + d.criancas} pessoa(s)`}>
+          <MobileSearchToggle summary={d.destino || "Ingressos"} detail={`visita em ${date(d.data)} · ${d.adultos + d.criancas} ${d.adultos + d.criancas === 1 ? "pessoa" : "pessoas"}`}>
             {search}
           </MobileSearchToggle>
         </ListingHeader>
@@ -104,7 +104,7 @@ export default async function TicketsPage({ params, searchParams }: Props) {
             {cities.length > 1 && (
               <nav aria-label="Cidades" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
                 {cities.map(([c, n]) => (
-                  <Link key={c} href={`${base}?${toQuery({ destino: c })}`} className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold text-ink ring-1 ring-inset ring-ink/15 transition hover:bg-ink hover:text-white active:scale-[0.97]">
+                  <Link key={c} href={`${base}?${toQuery({ destino: c })}`} className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-[15px] font-semibold text-ink ring-1 ring-inset ring-ink/15 transition hover:bg-ink hover:text-white active:scale-[0.97]">
                     {c} <span className="opacity-75">{n}</span>
                   </Link>
                 ))}
@@ -127,7 +127,7 @@ export default async function TicketsPage({ params, searchParams }: Props) {
             </div>
           </div>
         )}
-        <p className="mb-8 text-[15px] text-muted">
+        <p className="mb-8 text-[16px] text-muted">
           {sorted.length} {sorted.length === 1 ? "experiência" : "experiências"}
           {d.destino ? ` em “${d.destino}”` : ""} · visita em {date(d.data)} · preços por adulto
           {pages > 1 ? ` · página ${page} de ${pages}` : ""}
@@ -157,7 +157,7 @@ export default async function TicketsPage({ params, searchParams }: Props) {
                 ← Anterior
               </ButtonLink>
             )}
-            <span className="px-3 text-[14px] font-semibold text-muted tabular">
+            <span className="px-3 text-[15px] font-semibold text-muted tabular">
               {page} / {pages}
             </span>
             {page < pages && (

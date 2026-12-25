@@ -11,8 +11,8 @@ function Stepper({ label, hint, value, min, max, onChange }: { label: string; hi
   return (
     <div className="flex items-center justify-between gap-3 py-2.5">
       <div>
-        <div className="text-[15px] font-semibold text-ink">{label}</div>
-        {hint && <div className="text-xs text-muted">{hint}</div>}
+        <div className="text-[16px] font-semibold text-ink">{label}</div>
+        {hint && <div className="text-[14px] text-muted">{hint}</div>}
       </div>
       <div className="flex items-center gap-1.5">
         <button type="button" aria-label={`Diminuir ${label}`} disabled={value <= min} onClick={() => onChange(value - 1)} className={btn}>
@@ -36,11 +36,11 @@ export function ChildAgesPicker({ ages, onChange, error }: { ages: (number | nul
     <div className="mt-2 grid gap-2 sm:grid-cols-2">
       {ages.map((a, i) => (
         <label key={i} className="block">
-          <span className="mb-1 block text-xs font-medium text-muted">Idade da criança {i + 1} no check-in</span>
+          <span className="mb-1 block text-[14px] font-medium text-muted">Idade da criança {i + 1} no dia da chegada</span>
           <select
             value={a ?? ""}
             onChange={(e) => onChange(ages.map((x, j) => (j === i ? (e.target.value === "" ? null : Number(e.target.value)) : x)))}
-            className={cn("h-11 w-full rounded-xl border-0 bg-surface px-3 text-[15px] font-semibold text-ink ring-1 ring-inset focus:ring-2 focus:ring-ink", error && a === null ? "ring-red-500" : "ring-transparent")}
+            className={cn("h-11 w-full rounded-xl border-0 bg-surface px-3 text-[16px] font-semibold text-ink ring-1 ring-inset focus:ring-2 focus:ring-ink", error && a === null ? "ring-red-500" : "ring-transparent")}
           >
             <option value="">Selecione</option>
             {CHILD_AGE_OPTIONS.map((o) => (
@@ -136,8 +136,8 @@ export function GuestsField({
       className={cn("relative rounded-card transition hover:bg-surface focus-within:bg-surface", className)}
     >
       <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)} className="block w-full px-5 py-3 text-left sm:max-lg:px-3 max-sm:px-4 max-sm:py-2.5">
-        <span className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{people ? "Pessoas" : "Hóspedes"}</span>
-        <span className={cn("mt-0.5 block truncate text-[15px] font-semibold", missing && error ? "text-red-600" : "text-ink")}>{people ? guestsSummary(rooms, adults, ages.length).replace(/^.*? · /, "") : guestsSummary(rooms, adults, ages.length)}</span>
+        <span className="block text-[14px] font-semibold text-muted">{people ? "Pessoas" : "Hóspedes"}</span>
+        <span className={cn("mt-0.5 block truncate text-[16px] sm:max-lg:whitespace-normal sm:max-lg:text-[15px] sm:max-lg:leading-tight font-semibold", missing && error ? "text-red-600" : "text-ink")}>{people ? guestsSummary(rooms, adults, ages.length).replace(/^.*? · /, "") : guestsSummary(rooms, adults, ages.length)}</span>
       </button>
       <input type="hidden" name="quartos" value={rooms} />
       <input type="hidden" name="adultos" value={adults} />
@@ -157,8 +157,8 @@ export function GuestsField({
         <Stepper label="Adultos" hint="18 anos ou mais" value={adults} min={rooms} max={16} onChange={setAdults} />
         <Stepper label="Crianças" hint="0 a 17 anos" value={ages.length} min={0} max={8} onChange={setChildren} />
         <ChildAgesPicker ages={ages} onChange={setAges} error={error} />
-        {error && missing && <p className="mt-2 text-[13px] font-medium text-red-600">Informe a idade de cada criança: o preço {people ? "" : "do hotel "}depende dela.</p>}
-        <button type="button" onClick={() => (missing ? setError(true) : setOpen(false))} className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-full bg-ink text-[15px] font-semibold text-white transition hover:bg-ink-2">
+        {error && missing && <p className="mt-2 text-[14px] font-medium text-red-600">Informe a idade de cada criança: o preço {people ? "" : "do hotel "}depende dela.</p>}
+        <button type="button" onClick={() => (missing ? setError(true) : setOpen(false))} className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-full bg-ink text-[16px] font-semibold text-white transition hover:bg-ink-2">
           Pronto
         </button>
       </div>

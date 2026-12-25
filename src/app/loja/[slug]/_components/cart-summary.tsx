@@ -24,7 +24,7 @@ export function CartSummary({
   return (
     <div className="rounded-card bg-ink p-6 text-white sm:p-7">
       <h2 className="text-[1.6rem] font-semibold leading-none tracking-[-0.03em]">Resumo</h2>
-      <dl className="mt-5 space-y-2.5 text-[15px]">
+      <dl className="mt-5 space-y-2.5 text-[16px]">
         <div className="flex justify-between">
           <dt className="text-white/60">Subtotal</dt>
           <dd className="font-semibold tabular">{brl(Number(t.listPix) * k)}</dd>
@@ -48,18 +48,18 @@ export function CartSummary({
           ))}
       </dl>
       {t.notices.map((n) => (
-        <p key={n.layer + n.code} className="mt-3 rounded-2xl bg-amber-400/15 px-3.5 py-2.5 text-[13px] text-amber-200">
+        <p key={n.layer + n.code} className="mt-3 rounded-2xl bg-amber-400/15 px-3.5 py-2.5 text-[14px] text-amber-200">
           Cupom {n.code}: {n.message}
         </p>
       ))}
       <div className="mt-6 border-t border-white/10 pt-6">
-        <p className="text-[13px] text-white/60">{pix ? "Total no Pix" : "Total"}</p>
+        <p className="text-[14px] text-white/60">{pix ? "Total no Pix" : "Total"}</p>
         <p className="mt-1 text-[2.75rem] font-semibold leading-none tracking-[-0.05em] tabular">{brl(pix ? t.pix : t.installment)}</p>
-        <p className="mt-3 text-[14px] text-white/60 tabular">
+        <p className="mt-3 text-[15px] text-white/60 tabular">
           {pix ? "ou" : "em até"} <span className="text-white">{t.plan.count}x de {brl(t.plan.installment)}</span> sem juros{pix ? ` · ${brl(t.installment)}` : ""}
         </p>
         {t.commission && (
-          <p data-commission className="mt-3 rounded-xl bg-emerald-400/15 px-3 py-2 text-[13px] font-semibold text-emerald-200 tabular" title="Só o ADMIN da agência vê">
+          <p data-commission className="mt-3 rounded-xl bg-emerald-400/15 px-3 py-2 text-[14px] font-semibold text-emerald-200 tabular" title="Só o ADMIN da agência vê">
             Comissão da agência neste carrinho: {brl(t.commission)}
           </p>
         )}

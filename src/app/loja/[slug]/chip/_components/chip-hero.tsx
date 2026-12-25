@@ -109,7 +109,7 @@ export function ChipHero({ base, focus, title, subtitle, children }: { base: str
                         setI(k);
                         setPlaying(false);
                       }}
-                      className={cn("h-9 whitespace-nowrap rounded-full px-3 text-[14px] font-semibold transition", k === i ? "bg-white text-ink" : "text-white/75 hover:text-white")}
+                      className={cn("h-9 whitespace-nowrap rounded-full px-3 text-[15px] font-semibold transition", k === i ? "bg-white text-ink" : "text-white/75 hover:text-white")}
                     >
                       {p.city}
                     </button>

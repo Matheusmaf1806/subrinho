@@ -7,7 +7,7 @@ import { resetCustomerPasswordAction } from "../actions";
 
 export const metadata = { title: "Nova senha", robots: { index: false } };
 
-const lab = "mb-2 block text-[13px] font-medium text-muted";
+const lab = "mb-2 block text-[14px] font-medium text-muted";
 
 export default async function ResetPasswordPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ t?: string }> }) {
   const { slug } = await params;

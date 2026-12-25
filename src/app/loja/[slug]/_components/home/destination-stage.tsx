@@ -36,7 +36,7 @@ function Flight({ city }: { city: StageCity }) {
           <path d="M-6 -1.2 L1 -1.2 L-2 -7 L.4 -7 L5 -1.2 L8 -1.2 Q9.6 0 8 1.2 L5 1.2 L.4 7 L-2 7 L1 1.2 L-6 1.2 L-7.6 3.4 L-9 3.4 L-8.2 0 L-9 -3.4 L-7.6 -3.4 Z" fill="#0a0a0b" />
         </g>
       </svg>
-      <p className="mt-2 flex justify-between text-[12px] font-semibold text-white/90">
+      <p className="mt-2 flex justify-between text-[14px] font-semibold text-white/90">
         <span>São Paulo</span>
         <span className="tabular text-white">{Math.round(city.km / 10) * 10 >= 1000 ? (Math.round(city.km / 10) * 10).toLocaleString("pt-BR") : Math.round(city.km)} km</span>
         <span>{city.name}</span>
@@ -109,7 +109,7 @@ export function DestinationStage({ cities }: { cities: StageCity[] }) {
         </div>
 
         <div className="lg:pr-[46%]">
-          <p key={`t${i}`} className="stage-in flex h-6 items-center gap-2 text-[14px] font-semibold text-white/85">
+          <p key={`t${i}`} className="stage-in flex h-6 items-center gap-2 text-[15px] font-semibold text-white/85">
             {now && (
               <>
                 <Clock className="h-4 w-4" aria-hidden /> Agora são {now} por lá
@@ -119,7 +119,7 @@ export function DestinationStage({ cities }: { cities: StageCity[] }) {
           <p key={`n${i}`} aria-live={chosen ? "polite" : "off"} className="display stage-in mt-2 text-[clamp(4rem,12.5vw,12rem)] !leading-[0.82] [--d:60ms]">
             {city.name}
           </p>
-          <p key={`c${i}`} className="stage-in mt-4 flex items-center gap-2 whitespace-nowrap text-[14px] text-white/80 sm:text-[16px] [--d:120ms]">
+          <p key={`c${i}`} className="stage-in mt-4 flex items-center gap-2 whitespace-nowrap text-[15px] text-white/80 sm:text-[16px] [--d:120ms]">
             {city.country}
             <span className="inline-flex items-center gap-1.5 sm:hidden">
               · <Plane className="h-3.5 w-3.5" aria-hidden /> {Math.round(city.km).toLocaleString("pt-BR")} km de São Paulo
@@ -127,7 +127,7 @@ export function DestinationStage({ cities }: { cities: StageCity[] }) {
           </p>
           <div key={`l${i}`} className="stage-in mt-6 flex flex-wrap gap-2 [--d:180ms]">
             {city.links.map((l, n) => (
-              <Link key={l.label} href={l.href} className={cn("inline-flex h-12 items-center gap-2 rounded-full px-5 text-[15px] font-semibold transition active:scale-[0.97]", l.label === "Guia" && "max-sm:hidden", n === 0 ? "bg-accent text-accent-fg hover:brightness-110" : "bg-white/16 ring-1 ring-inset ring-white/30 backdrop-blur-md hover:bg-white hover:text-ink")}>
+              <Link key={l.label} href={l.href} className={cn("inline-flex h-12 items-center gap-2 rounded-full px-5 text-[16px] font-semibold transition active:scale-[0.97]", l.label === "Guia" && "max-sm:hidden", n === 0 ? "bg-accent text-accent-fg hover:brightness-110" : "bg-white/16 ring-1 ring-inset ring-white/30 backdrop-blur-md hover:bg-white hover:text-ink")}>
                 {l.label} {n === 0 && <ArrowUpRight className="h-4 w-4" aria-hidden />}
               </Link>
             ))}
@@ -154,7 +154,7 @@ export function DestinationStage({ cities }: { cities: StageCity[] }) {
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={photo(c.image, 240, 280)} alt="" loading="lazy" className="aspect-[6/7] w-full object-cover" />
-                <span className="mt-1.5 block truncate text-center text-[11px] font-semibold tracking-[-0.02em] text-ink lg:text-[14px]">{c.name}</span>
+                <span className="mt-1.5 block truncate text-center text-[14px] font-semibold tracking-[-0.02em] text-ink lg:text-[15px]">{c.name}</span>
                 {on && auto && <span key={i} aria-hidden className="stage-timer absolute inset-x-0 bottom-0 h-[3px] origin-left bg-accent" style={{ animationDuration: `${EVERY}ms` }} />}
               </button>
             </li>

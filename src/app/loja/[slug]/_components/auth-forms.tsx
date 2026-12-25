@@ -5,7 +5,7 @@ import { useState } from "react";
 import { ActionForm, SubmitButton, type ActionState } from "@/components/ui-client";
 import { cn, Input } from "@/components/ui";
 
-const lab = "mb-2 block text-[13px] font-medium text-muted";
+const lab = "mb-2 block text-[14px] font-medium text-muted";
 type A = (prev: ActionState, fd: FormData) => Promise<ActionState>;
 
 export function CustomerAuth({ login, register, agency, next, initial = "login", forgotHref }: { login: A; register: A; agency?: A; next: string; initial?: "login" | "register" | "agency"; forgotHref?: string }) {
@@ -18,7 +18,7 @@ export function CustomerAuth({ login, register, agency, next, initial = "login",
     <div>
       <div role="group" aria-label="Como entrar" className="no-scrollbar mb-6 flex gap-1 overflow-x-auto rounded-full bg-surface p-1">
         {tabs.map((t) => (
-          <button key={t.k} type="button" aria-pressed={tab === t.k} onClick={() => setTab(t.k)} className={cn("h-10 flex-1 whitespace-nowrap rounded-full px-4 text-[14px] font-semibold transition max-sm:px-2.5 max-sm:text-[13px]", tab === t.k ? "bg-ink text-white" : "text-muted hover:text-ink")}>
+          <button key={t.k} type="button" aria-pressed={tab === t.k} onClick={() => setTab(t.k)} className={cn("h-10 flex-1 whitespace-nowrap rounded-full px-4 text-[15px] font-semibold transition max-sm:px-2.5 max-sm:text-[14px]", tab === t.k ? "bg-ink text-white" : "text-muted hover:text-ink")}>
             {t.l}
           </button>
         ))}
@@ -38,7 +38,7 @@ export function CustomerAuth({ login, register, agency, next, initial = "login",
             Entrar
           </SubmitButton>
           {forgotHref && (
-            <p className="text-center text-[13px]">
+            <p className="text-center text-[14px]">
               <a href={forgotHref} className="inline-flex min-h-9 items-center font-medium text-muted underline-offset-4 hover:text-ink hover:underline">
                 Esqueci minha senha
               </a>
@@ -79,7 +79,7 @@ export function CustomerAuth({ login, register, agency, next, initial = "login",
         </ActionForm>
       )}
       {agency && tab !== "agency" && (
-        <p className="mt-6 border-t border-line pt-4 text-center text-[13px] text-muted">
+        <p className="mt-6 border-t border-line pt-4 text-center text-[14px] text-muted">
           <button type="button" onClick={() => setTab("agency")} className="inline-flex min-h-9 items-center underline-offset-4 hover:text-ink hover:underline">
             Trabalha na agência? Entre por aqui
           </button>
@@ -88,7 +88,7 @@ export function CustomerAuth({ login, register, agency, next, initial = "login",
       {tab === "agency" && agency && (
         <ActionForm action={agency} className="space-y-3">
           <input type="hidden" name="next" value={next} />
-          <p className="text-sm text-muted">Acesso para a equipe da agência. Usuários ADMIN podem entrar em modo ADMIN para alterar margens no checkout.</p>
+          <p className="text-[15px] text-muted">Acesso para a equipe da agência. Usuários ADMIN podem entrar em modo ADMIN para alterar margens no checkout.</p>
           <label className="block">
             <span className={lab}>E-mail da agência</span>
             <Input name="email" type="email" required />
@@ -101,7 +101,7 @@ export function CustomerAuth({ login, register, agency, next, initial = "login",
             <span className={lab}>Código do app autenticador (se a verificação em duas etapas estiver ligada)</span>
             <Input name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={7} placeholder="000000" />
           </label>
-          <label className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3.5 text-[15px] font-semibold text-ink">
+          <label className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3.5 text-[16px] font-semibold text-ink">
             <input type="checkbox" name="adminMode" defaultChecked className="h-4 w-4 accent-brand" /> Entrar em modo ADMIN
           </label>
           <SubmitButton variant="dark" size="lg" className="w-full" pendingText="Entrando…">

@@ -1,3 +1,4 @@
+import { plainCancel } from "@/lib/plain-cancel";
 import { TrackEvent } from "../../_components/tracking";
 import { JsonLd } from "../../_components/json-ld";
 import { ProductBusy } from "../../_components/product-busy";
@@ -78,11 +79,11 @@ export default async function HouseDetail({
       <BookingPanel title="Reserve a casa" id="reservar">
         <div className="space-y-5">
           <Form action={self} className="grid grid-cols-2 gap-2">
-            <DateRange names={["checkin", "checkout"]} labels={["Check-in", "Check-out"]} defaultValues={[d.checkin, d.checkout]} min={minDate} variant="card" />
+            <DateRange names={["checkin", "checkout"]} labels={["Chegada", "Saída"]} defaultValues={[d.checkin, d.checkout]} min={minDate} variant="card" />
             <input type="hidden" name="adultos" value={d.adultos} />
             <input type="hidden" name="criancas" value={d.criancas} />
             {d.destino && <input type="hidden" name="destino" value={d.destino} />}
-            <button className="col-span-2 h-10 rounded-full bg-surface text-[13px] font-semibold text-ink hover:bg-surface-2">Atualizar datas</button>
+            <button className="col-span-2 h-10 rounded-full bg-surface text-[14px] font-semibold text-ink hover:bg-surface-2">Atualizar datas</button>
           </Form>
 
           {available && o.price ? (
@@ -94,14 +95,14 @@ export default async function HouseDetail({
               note={`${date(d.checkin)} a ${date(d.checkout)} · ${nights} noite${nights > 1 ? "s" : ""}${nights > 1 ? ` · ≈ ${brl(Number(shown(o.price).div(nights).toFixed(0)))}/noite` : ""} · taxas e impostos inclusos`}
             />
           ) : tooMany ? (
-            <div className="flex gap-3 rounded-2xl bg-amber-50 px-4 py-3.5 text-sm text-amber-950">
+            <div className="flex gap-3 rounded-2xl bg-amber-50 px-4 py-3.5 text-[15px] text-amber-950">
               <Info className="mt-0.5 h-4 w-4 shrink-0" />
               <p>
                 Esta casa acomoda até <strong>{capacity} hóspedes</strong> e a busca tem {guests}. Ajuste os hóspedes abaixo ou escolha uma casa maior.
               </p>
             </div>
           ) : (
-            <div className="flex gap-3 rounded-2xl bg-amber-50 px-4 py-3.5 text-sm text-amber-950">
+            <div className="flex gap-3 rounded-2xl bg-amber-50 px-4 py-3.5 text-[15px] text-amber-950">
               <CalendarX2 className="mt-0.5 h-4 w-4 shrink-0" />
               <p>{reason}</p>
             </div>
@@ -110,15 +111,15 @@ export default async function HouseDetail({
           {available && (
             <div className="space-y-2">
               {cancel && (
-                <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold ${o.freeCancellationUntil ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900"}`}>
+                <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[14px] font-semibold ${o.freeCancellationUntil ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900"}`}>
                   {o.freeCancellationUntil && <BadgeCheck className="h-3.5 w-3.5" />}
-                  {cancel.value}
+                  {plainCancel(cancel.value)}
                 </span>
               )}
               {o.notes && o.notes.length > 0 && (
                 <ul className="space-y-1">
                   {o.notes.map((n) => (
-                    <li key={n} className="flex items-start gap-1.5 text-[13px] text-ink/75">
+                    <li key={n} className="flex items-start gap-1.5 text-[14px] text-ink/75">
                       <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted" /> {n}
                     </li>
                   ))}
@@ -133,10 +134,10 @@ export default async function HouseDetail({
                 <PaxStepper name="adults" label="Adultos" min={1} max={adultRule?.max ?? 12} defaultValue={Math.min(Math.max(1, d.adultos), adultRule?.max ?? 12)} />
                 <PaxStepper name="children" label="Crianças" hint={childRule?.hint} min={0} max={childRule?.max ?? 10} defaultValue={Math.min(d.criancas, childRule?.max ?? 10)} />
               </div>
-              {capacity > 0 && <p className="mt-2 text-[12px] text-muted">Capacidade máxima: {capacity} hóspedes, contando adultos e crianças.</p>}
+              {capacity > 0 && <p className="mt-2 text-[14px] text-muted">Capacidade máxima: {capacity} hóspedes, contando adultos e crianças.</p>}
             </AddToCartForm>
           )}
-          <p className="text-[12px] text-muted">Ao reservar, consultamos a administradora de novo para garantir disponibilidade e o valor final.</p>
+          <p className="text-[14px] text-muted">Ao reservar, consultamos a administradora de novo para garantir disponibilidade e o valor final.</p>
         </div>
       </BookingPanel>
       </div>

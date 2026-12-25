@@ -21,10 +21,10 @@ export function MobileSearchToggle({ summary, detail, children }: { summary: str
         >
           <Search className="h-5 w-5 shrink-0 text-muted" />
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[15px] font-semibold text-ink">{summary}</span>
-            {detail && <span className="block truncate text-[12px] text-muted">{detail}</span>}
+            <span className="block truncate text-[16px] font-semibold text-ink">{summary}</span>
+            {detail && <span className="block text-[14px] leading-snug text-muted">{detail}</span>}
           </span>
-          <span className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-semibold text-white">
+          <span className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-ink px-4 text-[14px] font-semibold text-white">
             <Pencil className="h-3.5 w-3.5" /> Alterar
           </span>
         </button>

@@ -48,7 +48,7 @@ export function Cover({
         </div>
       )}
       {location && (
-        <span className={cn("absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 font-semibold text-ink backdrop-blur", big ? "text-sm" : "text-xs", badgeClass)}>
+        <span className={cn("absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 font-semibold text-ink backdrop-blur", big ? "text-[15px]" : "text-[14px]", badgeClass)}>
           <Icon className="h-3.5 w-3.5 text-accent-ink" /> {location}
         </span>
       )}

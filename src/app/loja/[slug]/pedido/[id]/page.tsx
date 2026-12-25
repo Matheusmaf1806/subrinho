@@ -81,7 +81,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           <CardBody className="flex flex-wrap items-center justify-between gap-4 pt-6">
             <div className="max-w-xl">
               <p className="text-[16px] font-semibold text-ink">Guarde o link deste pedido</p>
-              <p className="mt-1 text-[14px] text-muted">É por ele que você volta aqui de qualquer aparelho para ver os vouchers. Quem tem o link vê o pedido: não publique.</p>
+              <p className="mt-1 text-[15px] text-muted">É por ele que você volta aqui de qualquer aparelho para ver os ingressos e as reservas. Quem tem o link vê o pedido: não publique.</p>
             </div>
             <CopyButton text={await storeUrl(store, `/pedido/${order.id}?k=${encodeURIComponent(access)}`)} label="Copiar link" className={buttonClass("dark", "md")} />
           </CardBody>
@@ -96,7 +96,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       {preparingEsim && <AutoRefresh seconds={8} />}
       <div className="flex flex-wrap items-end justify-between gap-4 pb-4">
         <div>
-          <p className="text-[13px] font-semibold text-muted">Pedido {orderNumber(order.number)}</p>
+          <p className="text-[14px] font-semibold text-muted">Pedido {orderNumber(order.number)}</p>
           <h1 data-enter className="display mt-3 max-w-3xl text-balance text-[clamp(2.75rem,6vw,5.25rem)] text-ink">
             {order.status === "PAID" ? "Pagamento confirmado!" : pending ? "Falta pouco: conclua o pagamento" : ORDER_STATUS_LABEL[order.status]}
           </h1>
@@ -113,7 +113,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
 
       {order.status === "PAID" && (
         <Alert tone="success" title="Tudo certo com a sua compra">
-          <CircleCheck className="mr-1 inline h-4 w-4" /> Pago em {dateTime(order.paidAt)}. Os vouchers ficam disponíveis nesta página assim que cada reserva for confirmada.
+          <CircleCheck className="mr-1 inline h-4 w-4" /> Pago em {dateTime(order.paidAt)}. Os ingressos e as reservas aparecem nesta página assim que cada reserva for confirmada.
         </Alert>
       )}
 
@@ -125,7 +125,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           <CardBody>
             <ul className="flex flex-wrap gap-2">
               {orderInvoices.map((inv) => (
-                <li key={inv.id} className="flex flex-wrap items-center gap-2 rounded-full bg-surface px-4 py-2 text-[14px]">
+                <li key={inv.id} className="flex flex-wrap items-center gap-2 rounded-full bg-surface px-4 py-2 text-[15px]">
                   <span className="font-semibold">NF {inv.number}</span>
                   {inv.fileId && (
                     <a href={`${sb}/pedido/${order.id}/nota/${inv.fileId}${keyQs}`} target="_blank" rel="noopener noreferrer" className="font-semibold underline">
@@ -184,16 +184,16 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               <div className="grid gap-5 sm:grid-cols-[240px_1fr] sm:items-center">
                 <div className="mx-auto overflow-hidden rounded-card border border-line bg-white" dangerouslySetInnerHTML={{ __html: qrSvg ?? "" }} />
                 <div className="space-y-3">
-                  <p className="text-sm text-muted">Abra o app do seu banco, escolha Pix → Ler QR Code, ou use o código copia e cola:</p>
-                  <textarea readOnly value={pix.brCode} className="h-24 w-full rounded-card border border-line bg-surface p-3 font-mono text-xs" aria-label="Pix copia e cola" />
+                  <p className="text-[15px] text-muted">Abra o app do seu banco, escolha Pix → Ler QR Code, ou use o código copia e cola:</p>
+                  <textarea readOnly value={pix.brCode} className="h-24 w-full rounded-card border border-line bg-surface p-3 font-mono text-[14px]" aria-label="Pix copia e cola" />
                   <div className="flex flex-wrap items-center gap-2">
                     <CopyButton text={pix.brCode} label="Copiar código Pix" />
-                    <span className="inline-flex items-center gap-1 text-xs text-muted">
+                    <span className="inline-flex items-center gap-1 text-[14px] text-muted">
                       <Clock className="h-3.5 w-3.5" /> Válido até {dateTime(pix.expiresAt)}
                     </span>
                   </div>
                   {!isMockPayments() && !paymentProvider().pixAutoConfirm && (
-                    <p className="text-xs text-muted">Depois de pagar, a confirmação é feita pela nossa equipe. Esta página atualiza sozinha.</p>
+                    <p className="text-[14px] text-muted">Depois de pagar, a confirmação é feita pela nossa equipe. Esta página atualiza sozinha.</p>
                   )}
                   {isMockPayments() && (
                     <form action={simulatePixPaymentAction.bind(null, slug, order.id)}>
@@ -217,37 +217,37 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           {items.map((i) => (
             <li key={i.id} className="flex items-start justify-between gap-4 px-6 py-5">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted">{categoryLabel(i.category)}</p>
+                <p className="text-[14px] font-semibold uppercase tracking-wide text-muted">{categoryLabel(i.category)}</p>
                 <p className="serif text-[1.35rem] font-semibold leading-tight tracking-[-0.02em] text-ink">{i.title}</p>
-                {i.subtitle && <p className="text-sm text-muted">{i.subtitle}</p>}
-                <p className="text-xs text-muted">
+                {i.subtitle && <p className="text-[15px] text-muted">{i.subtitle}</p>}
+                <p className="text-[14px] text-muted">
                   {i.serviceDate ? `${date(i.serviceDate)}${i.serviceEndDate ? ` a ${date(i.serviceEndDate)}` : ""} · ` : ""}
                   {paxSummary(i.pax)}
                 </p>
                 {i.supplierStatus === "CONFIRMED" && i.supplierBookingRef ? (
-                  <p className="mt-1 flex flex-wrap items-center gap-2 text-xs font-semibold text-success">
+                  <p className="mt-1 flex flex-wrap items-center gap-2 text-[14px] font-semibold text-success">
                     Reserva confirmada · localizador {i.supplierBookingRef}
                     {(i.category === "LODGING" || i.category === "HOUSES" || i.category === "TICKETS" || i.category === "CHIP" || isManualSupplier(i.supplierCode)) && (
-                      <a href={`${sb}/pedido/${order.id}/voucher/${i.id}${keyQs}`} className="rounded-full bg-ink px-4 py-2 text-[13px] font-semibold text-white hover:bg-ink-2">
-                        {i.category === "CHIP" ? "Ver QR Code do eSIM" : "Ver voucher"}
+                      <a href={`${sb}/pedido/${order.id}/voucher/${i.id}${keyQs}`} className="rounded-full bg-ink px-4 py-2 text-[14px] font-semibold text-white hover:bg-ink-2">
+                        {i.category === "CHIP" ? "Ver QR Code da internet" : i.category === "TICKETS" ? "Ver ingresso" : "Ver reserva"}
                       </a>
                     )}
                   </p>
                 ) : i.category === "CHIP" && i.supplierStatus === "PENDING" && order.status === "PAID" ? (
-                  <p className="mt-1 text-xs font-semibold text-muted">Preparando seu eSIM, o QR Code aparece aqui em instantes</p>
+                  <p className="mt-1 text-[14px] font-semibold text-muted">Preparando a sua internet, o QR Code aparece aqui em instantes</p>
                 ) : i.supplierStatus === "CANCELLED" ? (
-                  <p className="mt-1 text-xs font-semibold text-red-700">Reserva cancelada</p>
+                  <p className="mt-1 text-[14px] font-semibold text-red-700">Reserva cancelada</p>
                 ) : order.status === "PAID" && (order.paymentData as { simulated?: boolean } | null)?.simulated ? (
-                  <p className="mt-1 text-xs font-semibold text-amber-800">Pagamento de teste: nenhuma reserva é feita</p>
+                  <p className="mt-1 text-[14px] font-semibold text-amber-800">Pagamento de teste: nenhuma reserva é feita</p>
                 ) : order.status === "PAID" ? (
-                  <p className="mt-1 text-xs font-semibold text-muted">Reserva em processamento, você recebe a confirmação em breve</p>
+                  <p className="mt-1 text-[14px] font-semibold text-muted">Reserva em processamento, você recebe a confirmação em breve</p>
                 ) : null}
               </div>
               <p className="font-semibold text-ink tabular">{brl(i.chargedAmount)}</p>
             </li>
           ))}
         </ul>
-        <div className="border-t border-line px-6 py-5 text-sm">
+        <div className="border-t border-line px-6 py-5 text-[15px]">
           {Number(order.totalSubrinhoDiscount) + Number(order.totalAffiliateDiscount) > 0 && (
             <div className="flex justify-between text-success">
               <span>Descontos</span>
@@ -260,22 +260,22 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             </span>
             <span className="font-semibold tabular">{brl(order.amountCharged)}</span>
           </div>
-          {card && <p className="mt-1 text-xs text-muted">{card.brand} final {card.last4}</p>}
-          {order.status === "PAID" && paypalInfo?.method && <p className="mt-1 text-xs text-muted">Pago com {paypalInfo.method} via PayPal</p>}
+          {card && <p className="mt-1 text-[14px] text-muted">{card.brand} final {card.last4}</p>}
+          {order.status === "PAID" && paypalInfo?.method && <p className="mt-1 text-[14px] text-muted">Pago com {paypalInfo.method} via PayPal</p>}
         </div>
       </Card>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Card>
           <CardHeader heading="h2" title="Quem comprou" />
-          <CardBody className="text-sm">
+          <CardBody className="text-[15px]">
             <p className="font-semibold">{order.customerData.name}</p>
             <p className="text-muted">{order.customerData.email}</p>
           </CardBody>
         </Card>
         <Card>
           <CardHeader heading="h2" title="Pagador" />
-          <CardBody className="text-sm">
+          <CardBody className="text-[15px]">
             <p className="font-semibold">{order.payerData.name}</p>
             <p className="text-muted">
               {formatDocument(order.payerData.document)} · {order.payerData.email}
@@ -286,7 +286,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       {order.travelers.length > 0 && (
         <Card>
           <CardHeader heading="h2" title="Viajantes" />
-          <CardBody className="text-sm">
+          <CardBody className="text-[15px]">
             <ul className="space-y-1">
               {order.travelers.map((t, i) => (
                 <li key={i}>
@@ -295,7 +295,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               ))}
             </ul>
             {order.specialRequests && (
-              <p className="mt-4 rounded-2xl bg-surface px-4 py-3 text-[13px] text-ink/80">
+              <p className="mt-4 rounded-2xl bg-surface px-4 py-3 text-[14px] text-ink/80">
                 <span className="font-semibold text-ink">Pedido especial ao hotel:</span> {order.specialRequests}
                 <span className="block text-muted">Sujeito à disponibilidade do hotel.</span>
               </p>

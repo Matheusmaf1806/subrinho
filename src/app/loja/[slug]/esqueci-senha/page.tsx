@@ -15,14 +15,14 @@ export default async function ForgotPasswordPage({ params }: { params: Promise<{
       <p className="mt-3 text-[16px] text-muted">Informe o e-mail da sua conta na {store.name}. Enviamos um link para você criar uma nova senha.</p>
       <ActionForm action={requestCustomerResetAction.bind(null, slug)} className="mt-8 space-y-3">
         <label className="block">
-          <span className="mb-2 block text-[13px] font-medium text-muted">E-mail</span>
+          <span className="mb-2 block text-[14px] font-medium text-muted">E-mail</span>
           <Input name="email" type="email" required autoComplete="email" />
         </label>
         <SubmitButton variant="accent" size="lg" className="w-full" pendingText="Enviando…">
           Enviar link
         </SubmitButton>
       </ActionForm>
-      <p className="mt-6 text-center text-[14px]">
+      <p className="mt-6 text-center text-[15px]">
         <a href={`${sb}/entrar`} className="font-medium text-muted underline-offset-4 hover:text-ink hover:underline">
           Voltar para entrar
         </a>

@@ -76,7 +76,7 @@ function guestsByRoom(pax: PaxConfig, travelers: PersonData[]) {
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[150px_1fr] gap-3 border-b border-line py-2.5 text-[14px] last:border-0 print:py-1.5">
+    <div className="grid grid-cols-[150px_1fr] gap-3 border-b border-line py-2.5 text-[15px] last:border-0 print:py-1.5">
       <dt className="font-semibold text-muted">{label}</dt>
       <dd className="text-ink">{children}</dd>
     </div>
@@ -129,7 +129,7 @@ export default async function VoucherPage({ params, searchParams }: { params: Pr
   return (
     <main className="mx-auto max-w-[820px] px-4 py-10 sm:px-8 print:max-w-none print:p-0">
       <div className="mb-6 flex items-center justify-between gap-3 print:hidden">
-        <a href={`${sb}/pedido/${id}${keyQs}`} className="inline-flex h-9 items-center rounded-full bg-surface px-4 text-[13px] font-semibold text-ink hover:bg-surface-2">
+        <a href={`${sb}/pedido/${id}${keyQs}`} className="inline-flex h-9 items-center rounded-full bg-surface px-4 text-[14px] font-semibold text-ink hover:bg-surface-2">
           ← Voltar ao pedido
         </a>
         <div className="flex gap-2">
@@ -142,14 +142,14 @@ export default async function VoucherPage({ params, searchParams }: { params: Pr
           <div className="flex items-center gap-3">
             <StoreMark store={store} />
             <div>
-              <p className="text-[15px] font-semibold text-ink">{store.name}</p>
-              <p className="text-[12px] text-muted">{house ? "Voucher da casa de temporada" : "Voucher de hospedagem"}</p>
+              <p className="text-[16px] font-semibold text-ink">{store.name}</p>
+              <p className="text-[14px] text-muted">{house ? "Voucher da casa de temporada" : "Voucher de hospedagem"}</p>
             </div>
           </div>
           <div className="text-right">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Localizador</p>
+            <p className="text-[14px] font-semibold uppercase tracking-[0.14em] text-muted">Localizador</p>
             <p className="font-mono text-xl font-semibold text-ink">{item.supplierBookingRef}</p>
-            <p className="mt-1 inline-flex rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-semibold text-emerald-800">Reserva confirmada</p>
+            <p className="mt-1 inline-flex rounded-full bg-emerald-100 px-2.5 py-1 text-[14px] font-semibold text-emerald-800">Reserva confirmada</p>
           </div>
         </header>
 
@@ -166,7 +166,7 @@ export default async function VoucherPage({ params, searchParams }: { params: Pr
         </section>
 
         <section className="mt-6">
-          <h2 className="mb-2 text-[13px] font-semibold uppercase tracking-[0.12em] text-muted">Reserva</h2>
+          <h2 className="mb-2 text-[14px] font-semibold uppercase tracking-[0.12em] text-muted">Reserva</h2>
           <dl>
             <Row label="Check-in">
               {item.serviceDate ? date(item.serviceDate) : "-"}
@@ -195,7 +195,7 @@ export default async function VoucherPage({ params, searchParams }: { params: Pr
         </section>
 
         <section className="mt-6">
-          <h2 className="mb-2 text-[13px] font-semibold uppercase tracking-[0.12em] text-muted">Hóspedes</h2>
+          <h2 className="mb-2 text-[14px] font-semibold uppercase tracking-[0.12em] text-muted">Hóspedes</h2>
           <dl>
             <Row label="Titular">{holder}</Row>
             {house ? (
@@ -214,7 +214,7 @@ export default async function VoucherPage({ params, searchParams }: { params: Pr
 
         {accessRows.length > 0 && (
           <section className="mt-6">
-            <h2 className="mb-2 text-[13px] font-semibold uppercase tracking-[0.12em] text-muted">Acesso à casa</h2>
+            <h2 className="mb-2 text-[14px] font-semibold uppercase tracking-[0.12em] text-muted">Acesso à casa</h2>
             <dl>
               {accessRows.map(([label, v]) => (
                 <Row key={label} label={label}>
@@ -222,32 +222,32 @@ export default async function VoucherPage({ params, searchParams }: { params: Pr
                 </Row>
               ))}
             </dl>
-            <p className="mt-1 text-[12px] text-muted">Informado pela administradora. Os códigos podem ser atualizados por ela antes da chegada.</p>
+            <p className="mt-1 text-[14px] text-muted">Informado pela administradora. Os códigos podem ser atualizados por ela antes da chegada.</p>
           </section>
         )}
 
         {order.specialRequests && (
           <section className="mt-6">
-            <h2 className="mb-2 text-[13px] font-semibold uppercase tracking-[0.12em] text-muted">Pedido especial</h2>
-            <p className="text-[14px] text-ink">{order.specialRequests}</p>
-            <p className="mt-1 text-[12px] text-muted">Repassado ao hotel com a reserva; sujeito à disponibilidade.</p>
+            <h2 className="mb-2 text-[14px] font-semibold uppercase tracking-[0.12em] text-muted">Pedido especial</h2>
+            <p className="text-[15px] text-ink">{order.specialRequests}</p>
+            <p className="mt-1 text-[14px] text-muted">Repassado ao hotel com a reserva; sujeito à disponibilidade.</p>
           </section>
         )}
 
         {(remarks || notes.length > 0 || d.cancellation) && (
           <section className="mt-6">
-            <h2 className="mb-2 text-[13px] font-semibold uppercase tracking-[0.12em] text-muted">{house ? "Observações" : "Observações da tarifa"}</h2>
-            {d.cancellation && <p className="text-[14px] text-ink">{/^cancelamento/i.test(d.cancellation) ? d.cancellation : `Cancelamento: ${d.cancellation}`}</p>}
+            <h2 className="mb-2 text-[14px] font-semibold uppercase tracking-[0.12em] text-muted">{house ? "Observações" : "Observações da tarifa"}</h2>
+            {d.cancellation && <p className="text-[15px] text-ink">{/^cancelamento/i.test(d.cancellation) ? d.cancellation : `Cancelamento: ${d.cancellation}`}</p>}
             {notes.map((n) => (
-              <p key={n} className="mt-1 text-[14px] text-ink">
+              <p key={n} className="mt-1 text-[15px] text-ink">
                 {n}
               </p>
             ))}
-            {remarks && <p className="mt-2 whitespace-pre-line text-[13px] text-ink/80">{remarks}</p>}
+            {remarks && <p className="mt-2 whitespace-pre-line text-[14px] text-ink/80">{remarks}</p>}
           </section>
         )}
 
-        <footer className="mt-8 space-y-2 border-t border-line pt-5 text-[12px] text-muted">
+        <footer className="mt-8 space-y-2 border-t border-line pt-5 text-[14px] text-muted">
           {p.payableThrough && (
             <p className="text-ink/80">
               Payable through {p.payableThrough}, acting as agent for the service operating company, details of which can be provided upon request. VAT: {p.supplierVatNumber ?? "-"} Reference:{" "}
@@ -289,7 +289,7 @@ async function TicketVoucher({ slug, order, item, store, keyQs }: { slug: string
   return (
     <main className="mx-auto max-w-[820px] px-4 py-10 sm:px-8 print:max-w-none print:p-0">
       <div className="mb-6 flex items-center justify-between gap-3 print:hidden">
-        <a href={`${sb}/pedido/${order.id}${keyQs}`} className="inline-flex h-9 items-center rounded-full bg-surface px-4 text-[13px] font-semibold text-ink hover:bg-surface-2">
+        <a href={`${sb}/pedido/${order.id}${keyQs}`} className="inline-flex h-9 items-center rounded-full bg-surface px-4 text-[14px] font-semibold text-ink hover:bg-surface-2">
           ← Voltar ao pedido
         </a>
         <PrintButton />
@@ -299,14 +299,14 @@ async function TicketVoucher({ slug, order, item, store, keyQs }: { slug: string
           <div className="flex items-center gap-3">
             <StoreMark store={store} />
             <div>
-              <p className="text-[15px] font-semibold text-ink">{store.name}</p>
-              <p className="text-[12px] text-muted">Voucher de ingressos</p>
+              <p className="text-[16px] font-semibold text-ink">{store.name}</p>
+              <p className="text-[14px] text-muted">Voucher de ingressos</p>
             </div>
           </div>
           <div className="text-right">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Localizador</p>
+            <p className="text-[14px] font-semibold uppercase tracking-[0.14em] text-muted">Localizador</p>
             <p className="font-mono text-xl font-semibold text-ink">{item.supplierBookingRef}</p>
-            <p className="mt-1 inline-flex rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-semibold text-emerald-800">Reserva confirmada</p>
+            <p className="mt-1 inline-flex rounded-full bg-emerald-100 px-2.5 py-1 text-[14px] font-semibold text-emerald-800">Reserva confirmada</p>
           </div>
         </header>
         <section className="mt-6">
@@ -325,17 +325,17 @@ async function TicketVoucher({ slug, order, item, store, keyQs }: { slug: string
           </dl>
         </section>
         <section className="mt-6">
-          <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-[0.12em] text-muted">Códigos de entrada</h2>
+          <h2 className="mb-3 text-[14px] font-semibold uppercase tracking-[0.12em] text-muted">Códigos de entrada</h2>
           {codes.length === 0 ? (
-            <p className="rounded-2xl bg-amber-50 px-4 py-3 text-[14px] text-amber-950">Os códigos de entrada ainda estão sendo liberados. Volte a esta página em instantes.</p>
+            <p className="rounded-2xl bg-amber-50 px-4 py-3 text-[15px] text-amber-950">Os códigos de entrada ainda estão sendo liberados. Volte a esta página em instantes.</p>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2">
               {codes.map((c, i) => (
                 <div key={`${c.code}-${i}`} className="flex items-center gap-4 rounded-2xl border border-line p-4 print:break-inside-avoid">
                   {qrs[i] && <div className="h-[120px] w-[120px] shrink-0 [&_svg]:h-full [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: qrs[i] }} />}
                   <div className="min-w-0">
-                    <p className="text-[13px] font-semibold text-muted">{c.label}</p>
-                    <p className="break-all font-mono text-[15px] font-semibold text-ink">{c.code}</p>
+                    <p className="text-[14px] font-semibold text-muted">{c.label}</p>
+                    <p className="break-all font-mono text-[16px] font-semibold text-ink">{c.code}</p>
                   </div>
                 </div>
               ))}
@@ -344,16 +344,16 @@ async function TicketVoucher({ slug, order, item, store, keyQs }: { slug: string
         </section>
         {(d.cancellation || notes.length > 0) && (
           <section className="mt-6">
-            <h2 className="mb-2 text-[13px] font-semibold uppercase tracking-[0.12em] text-muted">Observações</h2>
-            {d.cancellation && <p className="text-[14px] text-ink">{/^cancelamento|reembols/i.test(d.cancellation) ? d.cancellation : `Cancelamento: ${d.cancellation}`}</p>}
+            <h2 className="mb-2 text-[14px] font-semibold uppercase tracking-[0.12em] text-muted">Observações</h2>
+            {d.cancellation && <p className="text-[15px] text-ink">{/^cancelamento|reembols/i.test(d.cancellation) ? d.cancellation : `Cancelamento: ${d.cancellation}`}</p>}
             {notes.map((n) => (
-              <p key={n} className="mt-1 text-[14px] text-ink">
+              <p key={n} className="mt-1 text-[15px] text-ink">
                 {n}
               </p>
             ))}
           </section>
         )}
-        <footer className="mt-8 border-t border-line pt-5 text-[12px] text-muted">
+        <footer className="mt-8 border-t border-line pt-5 text-[14px] text-muted">
           <p>Apresente os códigos na entrada (no celular ou impressos) e tenha um documento com foto. Cada código vale para uma pessoa.</p>
         </footer>
       </article>
@@ -398,7 +398,7 @@ async function EsimVoucher({ slug, order, item, store, keyQs }: { slug: string; 
   return (
     <main className="mx-auto max-w-[860px] px-4 py-10 sm:px-8 print:max-w-none print:p-0">
       <div className="mb-6 flex items-center justify-between gap-3 print:hidden">
-        <a href={`${sb}/pedido/${order.id}${keyQs}`} className="inline-flex h-9 items-center rounded-full bg-surface px-4 text-[13px] font-semibold text-ink hover:bg-surface-2">
+        <a href={`${sb}/pedido/${order.id}${keyQs}`} className="inline-flex h-9 items-center rounded-full bg-surface px-4 text-[14px] font-semibold text-ink hover:bg-surface-2">
           ← Voltar ao pedido
         </a>
         <PrintButton />
@@ -408,19 +408,19 @@ async function EsimVoucher({ slug, order, item, store, keyQs }: { slug: string; 
           <div className="flex items-center gap-3">
             <StoreMark store={store} />
             <div>
-              <p className="text-[15px] font-semibold text-ink">{store.name}</p>
-              <p className="text-[12px] text-muted">eSIM de viagem</p>
+              <p className="text-[16px] font-semibold text-ink">{store.name}</p>
+              <p className="text-[14px] text-muted">eSIM de viagem</p>
             </div>
           </div>
           <div className="text-right">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Localizador</p>
+            <p className="text-[14px] font-semibold uppercase tracking-[0.14em] text-muted">Localizador</p>
             <p className="font-mono text-lg font-semibold text-ink">{item.supplierBookingRef}</p>
-            <p className="mt-1 inline-flex rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-semibold text-emerald-800">eSIM emitido</p>
+            <p className="mt-1 inline-flex rounded-full bg-emerald-100 px-2.5 py-1 text-[14px] font-semibold text-emerald-800">eSIM emitido</p>
           </div>
         </header>
         <section className="mt-6">
           <h1 className="text-[1.75rem] font-semibold leading-tight tracking-[-0.03em] text-ink">{item.title}</h1>
-          {item.subtitle && <p className="mt-1 text-[15px] text-muted">{item.subtitle}</p>}
+          {item.subtitle && <p className="mt-1 text-[16px] text-muted">{item.subtitle}</p>}
           <dl className="mt-4">
             <Row label="Titular">{holder}</Row>
             <Row label="Chips">{esims.length || item.pax.units || 1}</Row>
@@ -428,8 +428,8 @@ async function EsimVoucher({ slug, order, item, store, keyQs }: { slug: string; 
           </dl>
         </section>
 
-        <section className="mt-6 rounded-2xl bg-surface p-5 text-[14px] text-ink print:bg-white print:p-0">
-          <h2 className="mb-2 text-[13px] font-semibold uppercase tracking-[0.12em] text-muted">Como instalar</h2>
+        <section className="mt-6 rounded-2xl bg-surface p-5 text-[15px] text-ink print:bg-white print:p-0">
+          <h2 className="mb-2 text-[14px] font-semibold uppercase tracking-[0.12em] text-muted">Como instalar</h2>
           <ol className="list-decimal space-y-1 pl-5">
             <li>Instale antes de viajar, conectado a um Wi-Fi. Cada QR Code instala um chip uma única vez: não apague o eSIM depois.</li>
             <li>iPhone: toque em “Instalar no iPhone” ou vá em Ajustes › Celular › Adicionar eSIM › Usar QR Code. Android: Configurações › Conexões › Gerenciador de SIM › Adicionar eSIM.</li>
@@ -439,7 +439,7 @@ async function EsimVoucher({ slug, order, item, store, keyQs }: { slug: string; 
 
         <section className="mt-6 space-y-4">
           {esims.length === 0 ? (
-            <p className="rounded-2xl bg-amber-50 px-4 py-3 text-[14px] text-amber-950">Seu eSIM está sendo preparado. Volte a esta página em instantes.</p>
+            <p className="rounded-2xl bg-amber-50 px-4 py-3 text-[15px] text-amber-950">Seu eSIM está sendo preparado. Volte a esta página em instantes.</p>
           ) : (
             esims.map((e, i) => {
               const st = ESIM_STATUS[e.status ?? ""];
@@ -448,40 +448,40 @@ async function EsimVoucher({ slug, order, item, store, keyQs }: { slug: string; 
               return (
                 <div key={e.esimId} className="grid gap-5 rounded-2xl border border-line p-5 sm:grid-cols-[200px_1fr] print:break-inside-avoid">
                   <div>
-                    {qrs[i] ? <div className="h-[200px] w-[200px] [&_svg]:h-full [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: qrs[i]! }} /> : <div className="grid h-[200px] w-[200px] place-items-center rounded-xl bg-surface text-[13px] text-muted">QR Code indisponível</div>}
+                    {qrs[i] ? <div className="h-[200px] w-[200px] [&_svg]:h-full [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: qrs[i]! }} /> : <div className="grid h-[200px] w-[200px] place-items-center rounded-xl bg-surface text-[14px] text-muted">QR Code indisponível</div>}
                   </div>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="text-[16px] font-semibold text-ink">Chip {i + 1}</p>
-                      {st && <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${st.tone}`}>{st.label}</span>}
+                      {st && <span className={`rounded-full px-2.5 py-0.5 text-[14px] font-semibold ${st.tone}`}>{st.label}</span>}
                     </div>
                     {apple && (
-                      <a href={apple} className="mt-3 inline-flex h-10 items-center rounded-full bg-ink px-4 text-[13px] font-semibold text-white hover:bg-ink-2 print:hidden">
+                      <a href={apple} className="mt-3 inline-flex h-10 items-center rounded-full bg-ink px-4 text-[14px] font-semibold text-white hover:bg-ink-2 print:hidden">
                         Instalar no iPhone
                       </a>
                     )}
                     <dl className="mt-3">
                       {e.smdp && (
                         <Row label="Endereço SM-DP+">
-                          <span className="break-all font-mono text-[13px]">{e.smdp}</span> <CopyButton text={e.smdp} className="ml-1 text-[12px] font-semibold text-accent-ink underline print:hidden" />
+                          <span className="break-all font-mono text-[14px]">{e.smdp}</span> <CopyButton text={e.smdp} className="ml-1 text-[14px] font-semibold text-accent-ink underline print:hidden" />
                         </Row>
                       )}
                       {e.activationCode && (
                         <Row label="Código de ativação">
-                          <span className="break-all font-mono text-[13px]">{e.activationCode}</span> <CopyButton text={e.activationCode} className="ml-1 text-[12px] font-semibold text-accent-ink underline print:hidden" />
+                          <span className="break-all font-mono text-[14px]">{e.activationCode}</span> <CopyButton text={e.activationCode} className="ml-1 text-[14px] font-semibold text-accent-ink underline print:hidden" />
                         </Row>
                       )}
                       {e.apn && <Row label="APN">{e.apn}</Row>}
                       {e.iccid && (
                         <Row label="ICCID">
-                          <span className="font-mono text-[13px]">{e.iccid}</span>
+                          <span className="font-mono text-[14px]">{e.iccid}</span>
                         </Row>
                       )}
                       {e.expireAt && <Row label="Válido até">{date(e.expireAt.slice(0, 10))}</Row>}
                     </dl>
                     {pct !== null && e.totalMb ? (
                       <div className="mt-3">
-                        <p className="text-[12px] text-muted">
+                        <p className="text-[14px] text-muted">
                           Usado {mbLabel(e.usedMb ?? 0)} de {mbLabel(e.totalMb)}
                           {e.daily ? " hoje" : ""}
                         </p>
@@ -496,7 +496,7 @@ async function EsimVoucher({ slug, order, item, store, keyQs }: { slug: string; 
             })
           )}
         </section>
-        <footer className="mt-8 border-t border-line pt-5 text-[12px] text-muted">
+        <footer className="mt-8 border-t border-line pt-5 text-[14px] text-muted">
           <p>O celular precisa aceitar eSIM e estar desbloqueado. O seu número do Brasil continua no chip físico; use o eSIM só para dados no destino.</p>
         </footer>
       </article>

@@ -27,7 +27,7 @@ export function SearchTabs({ tabs, aside }: { tabs: Tab[]; aside?: string }) {
           </button>
         ))}
       </div>
-        {aside && <p className="whitespace-pre pb-2 text-[14px] font-medium text-white/90 max-lg:hidden">{aside}</p>}
+        {aside && <p className="whitespace-pre pb-2 text-[15px] font-medium text-white/90 max-lg:hidden">{aside}</p>}
       </div>
       {tabs.map((t) => (
         <div key={t.key} hidden={t.key !== active} role="tabpanel" id={`painel-${t.key}`} aria-labelledby={`aba-${t.key}`}>

@@ -40,7 +40,7 @@ function PaxForm({ item, action, onDone }: { item: ItemVM; action: (prev: Action
   const missing = !!childRule && ages.some((a) => a === null);
   return (
     <ActionForm action={action} onSuccess={onDone}>
-      <p className="mb-3 text-sm text-muted">{item.title}</p>
+      <p className="mb-3 text-[15px] text-muted">{item.title}</p>
       <input type="hidden" name="itemId" value={item.id} />
       {/* mantém campos não editáveis */}
       {(["adults", "children", "seniors", "rooms", "units"] as const)
@@ -64,8 +64,8 @@ function PaxForm({ item, action, onDone }: { item: ItemVM; action: (prev: Action
         ))}
       </div>
       {childRule && <ChildAgesPicker ages={ages} onChange={setAges} />}
-      {missing && <p className="mt-2 text-[13px] font-medium text-muted">Informe a idade de cada criança para consultar o preço.</p>}
-      <p className="mt-3 text-xs text-muted">Ao salvar, buscamos o preço correto para a nova quantidade.</p>
+      {missing && <p className="mt-2 text-[14px] font-medium text-muted">Informe a idade de cada criança para consultar o preço.</p>}
+      <p className="mt-3 text-[14px] text-muted">Ao salvar, buscamos o preço correto para a nova quantidade.</p>
       <SubmitButton variant="accent" className="mt-4 w-full" pendingText="Confirmando o preço…" disabled={missing}>
         Atualizar
       </SubmitButton>
@@ -105,11 +105,11 @@ export function MarginModal({ item, action, maxPct }: { item: ItemVM; action: (p
           <ActionForm action={action} onSuccess={close} className="space-y-3">
             <input type="hidden" name="itemId" value={item.id} />
             <label className="block">
-              <span className="mb-2 block text-[13px] font-medium text-muted">Nova margem da agência (%)</span>
+              <span className="mb-2 block text-[14px] font-medium text-muted">Nova margem da agência (%)</span>
               <Input name="marginPct" type="number" step="0.01" min={0} max={Number(maxPct)} defaultValue={admin.marginPct} onChange={(e) => setVal(Number(e.target.value))} required />
-              <span className="mt-1 block text-xs text-muted">Mínimo 0% · máximo {Number(maxPct).toLocaleString("pt-BR")}%</span>
+              <span className="mt-1 block text-[14px] text-muted">Mínimo 0% · máximo {Number(maxPct).toLocaleString("pt-BR")}%</span>
             </label>
-            <div className="space-y-1.5 rounded-2xl bg-ink px-5 py-4 text-sm text-white [&_.text-muted]:text-white/60">
+            <div className="space-y-1.5 rounded-2xl bg-ink px-5 py-4 text-[15px] text-white [&_.text-muted]:text-white/60">
               <div className="flex justify-between">
                 <span className="text-muted">Preço no Pix (antes de cupons)</span>
                 <strong className="tabular">{valid ? fmt(pix) : "-"}</strong>
@@ -124,7 +124,7 @@ export function MarginModal({ item, action, maxPct }: { item: ItemVM; action: (p
               </div>
             </div>
             {minPix !== null && (
-              <p className="text-xs text-muted">
+              <p className="text-[14px] text-muted">
                 Este hotel tem preço mínimo de venda de <strong className="text-ink">{fmt(minPix)}</strong> (regra do fornecedor). O preço não fica abaixo disso.
               </p>
             )}

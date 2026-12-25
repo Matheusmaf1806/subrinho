@@ -32,9 +32,9 @@ import {
   trackCartViewAction,
 } from "../../actions";
 
-export const metadata = { title: "Checkout", robots: { index: false, follow: false } };
+export const metadata = { title: "Finalizar compra", robots: { index: false, follow: false } };
 
-const lab = "mb-2 block text-[13px] font-medium text-muted";
+const lab = "mb-2 block text-[14px] font-medium text-muted";
 
 function Step({ n, title, subtitle, children }: { n: number; title: string; subtitle?: string; children: React.ReactNode }) {
   return (
@@ -43,7 +43,7 @@ function Step({ n, title, subtitle, children }: { n: number; title: string; subt
         <span aria-hidden className="serif text-[2.75rem] font-semibold leading-[0.8] tracking-[-0.06em] text-accent-ink tabular">{String(n).padStart(2, "0")}</span>
         <div>
           <h2 className="text-[1.9rem] font-semibold leading-tight tracking-[-0.035em] text-ink">{title}</h2>
-          {subtitle && <p className="mt-1 text-[14px] text-muted">{subtitle}</p>}
+          {subtitle && <p className="mt-1 text-[15px] text-muted">{subtitle}</p>}
         </div>
       </div>
       {children}
@@ -76,7 +76,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ slug:
         <h1 data-enter className="display text-[clamp(2.75rem,7vw,6rem)] text-ink">
           <Marked text="Finalizar compra" mark="compra" />
         </h1>
-        <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-surface px-4 text-[13px] font-semibold text-ink">
+        <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-surface px-4 text-[14px] font-semibold text-ink">
           <Lock className="h-4 w-4" aria-hidden /> Ambiente seguro
         </span>
       </div>
@@ -89,15 +89,15 @@ export default async function CheckoutPage({ params }: { params: Promise<{ slug:
               <Cover title={items[0].title} category={items[0].category} imageUrl={items[0].imageUrl} className="h-16 w-16 shrink-0" rounded="rounded-card" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[16px] font-semibold text-ink">{items.length === 1 ? items[0].title : `${items.length} itens na sua viagem`}</span>
-                <span className="mt-0.5 block truncate text-[14px] text-muted">
+                <span className="mt-0.5 block truncate text-[15px] text-muted">
                   {items.length === 1 ? [items[0].serviceDate && !items[0].subtitle?.includes(date(items[0].serviceDate)) ? date(items[0].serviceDate) : null, items[0].subtitle].filter(Boolean).join(" · ") : items.map((i) => i.title).join(", ")}
                 </span>
-                <span className="mt-1 inline-flex items-center gap-1 text-[13px] font-semibold text-accent-ink">
+                <span className="mt-1 inline-flex items-center gap-1 text-[14px] font-semibold text-accent-ink">
                   Ver e ajustar <ChevronDown className="h-4 w-4 transition group-open:rotate-180" aria-hidden />
                 </span>
               </span>
               <span className="shrink-0 text-right">
-                <span className="block text-[13px] text-muted">Total</span>
+                <span className="block text-[14px] text-muted">Total</span>
                 <span className="block text-[18px] font-semibold text-ink tabular">{brl(provider.pixAvailable ? t.pix : t.installment)}</span>
               </span>
             </summary>
@@ -125,7 +125,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ slug:
             >
               {!viewer ? (
                 <>
-                  <p className="-mt-2 mb-5 text-[14px] text-muted">
+                  <p className="-mt-2 mb-5 text-[15px] text-muted">
                     Já comprou aqui?{" "}
                     <Link href={`${sb}/entrar?next=${encodeURIComponent(next)}`} className="inline-flex min-h-6 items-center font-semibold text-ink underline underline-offset-4">
                       Entre na sua conta
@@ -134,9 +134,9 @@ export default async function CheckoutPage({ params }: { params: Promise<{ slug:
                   <GuestFields />
                 </>
               ) : viewer.kind === "CUSTOMER" ? (
-                  <div className="rounded-card bg-surface p-4 text-[15px]">
+                  <div className="rounded-card bg-surface p-4 text-[16px]">
                     <p className="font-semibold text-ink">{viewer.customer.name}</p>
-                    <p className="text-[14px] text-muted">
+                    <p className="text-[15px] text-muted">
                       {viewer.customer.email} · {viewer.customer.phone ?? "sem telefone"} · CPF {viewer.customer.document ?? "-"}
                     </p>
                   </div>
@@ -169,7 +169,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ slug:
               </div>
             </Step>
 
-              <Step n={2} title="Viajantes">
+              <Step n={2} title="Quem vai viajar">
                 <TravelerFields adults={people.adults} childAges={people.childAges} hotel={people.hotel} flight={people.flight} firstName={viewer?.kind === "CUSTOMER" ? viewer.customer.name : undefined} />
                 {people.hotel && (
                   <label className="mt-4 block">
@@ -179,9 +179,9 @@ export default async function CheckoutPage({ params }: { params: Promise<{ slug:
                       maxLength={500}
                       rows={2}
                       placeholder="Ex.: chegada após as 22h, cama de casal, andar alto…"
-                      className="block w-full rounded-card border-0 bg-surface px-4 py-3 text-[15px] text-ink ring-1 ring-inset ring-transparent placeholder:text-muted/70 focus:ring-2 focus:ring-ink"
+                      className="block w-full rounded-card border-0 bg-surface px-4 py-3 text-[16px] text-ink ring-1 ring-inset ring-transparent placeholder:text-muted/70 focus:ring-2 focus:ring-ink"
                     />
-                    <span className="mt-1 block text-xs text-muted">Repassamos ao hotel junto com a reserva. Pedidos especiais dependem de disponibilidade e não são garantidos.</span>
+                    <span className="mt-1 block text-[14px] text-muted">Repassamos ao hotel junto com a reserva. Pedidos especiais dependem de disponibilidade e não são garantidos.</span>
                   </label>
                 )}
               </Step>
@@ -198,10 +198,10 @@ export default async function CheckoutPage({ params }: { params: Promise<{ slug:
                 <SubmitButton variant="accent" size="lg" className="mt-6 h-16 w-full text-base" pendingText={provider.cardCheckout === "paypal" ? "Confirmando preços…" : "Processando pagamento…"}>
                   {provider.cardCheckout === "paypal" ? "Continuar para o pagamento →" : "Pagar e concluir →"}
                 </SubmitButton>
-                <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-muted">
+                <p className="mt-3 inline-flex items-center gap-1.5 text-[14px] text-muted">
                   <ShieldCheck className="h-4 w-4" /> Antes de cobrar, confirmamos o preço e a disponibilidade de cada item.
                 </p>
-                <p className="mt-2 text-[13px] text-muted">
+                <p className="mt-2 text-[14px] text-muted">
                   Ao concluir, você concorda com os{" "}
                   <a href={`${sb}/termos`} target="_blank" className="underline underline-offset-2 hover:text-ink">
                     termos de uso
