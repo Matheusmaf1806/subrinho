@@ -4,12 +4,14 @@
  * aqui aparece como veio. A chave é o título original (sem acento, caixa e espaços repetidos: ver titleKey).
  */
 export const TITLES_PT: Record<string, string> = {
-  "tour of the marais district of paris with audio guide": "Tour pelo bairro Marais, em Paris, com audioguia",
-  "prado museum tour in madrid with audio guide": "Museu do Prado, em Madri, com audioguia",
-  "audioguide, explore the sagrada familia in barcelona": "Sagrada Família, em Barcelona, com audioguia",
+  // só o audioguia no aplicativo: o que o parceiro lista em "Inclui" não traz a entrada do lugar
+  "tour of the marais district of paris with audio guide": "Audioguia do bairro Marais, em Paris",
+  "prado museum tour in madrid with audio guide": "Audioguia do Museu do Prado, em Madri (entrada não incluída)",
+  "audioguide, explore the sagrada familia in barcelona": "Audioguia da Sagrada Família, em Barcelona (entrada não incluída)",
   "jack the ripper audio-guided tour in london": "Londres de Jack, o Estripador: tour com audioguia",
-  "venice tour with audio guide": "Veneza com audioguia",
-  "audioguide: explore rome": "Roma com audioguia",
+  "venice tour with audio guide": "Audioguia de Veneza",
+  "audioguide: explore rome": "Audioguia de Roma",
+  "espectaculo flamenco en el teatro flamenco de barcelona": "Show de flamenco no Teatro Flamenco de Barcelona",
   "rumbera bus for cartagena": "Rumbera: passeio no ônibus da festa em Cartagena",
   "guided tour of the jewish quarter of cordoba": "Bairro judeu de Córdoba com guia",
   "audio-guided tour in english of edinburgh": "Edimburgo com audioguia em inglês",
