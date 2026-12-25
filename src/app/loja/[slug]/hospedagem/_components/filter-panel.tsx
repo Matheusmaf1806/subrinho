@@ -99,7 +99,7 @@ export function FilterPanel({ all, f, near, landmarks, set }: Props) {
               const on = f.perto === l.id;
               const Icon = l.kind === "airport" ? Plane : MapPin;
               return (
-                <button key={l.id} type="button" aria-pressed={on} onClick={() => set(on ? { perto: null, km: null, ordem: f.ordem === "perto" ? "preco" : f.ordem } : { perto: l.id, ordem: "perto" })} className={cn("inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition", on ? "bg-ink text-white" : "bg-surface text-ink hover:bg-surface-2")}>
+                <button key={l.id} type="button" aria-pressed={on} onClick={() => set(on ? { perto: null, km: null, ordem: f.ordem === "perto" ? "recomendados" : f.ordem } : { perto: l.id, ordem: "perto" })} className={cn("inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition", on ? "bg-ink text-white" : "bg-surface text-ink hover:bg-surface-2")}>
                   <Icon className="h-3.5 w-3.5" aria-hidden /> {l.name}
                 </button>
               );

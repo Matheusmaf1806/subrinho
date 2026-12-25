@@ -5,12 +5,12 @@
  * inteira já está no navegador, nada é consultado de novo. O estado fica no endereço para voltar igual.
  */
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useModal } from "@/components/use-modal";
 import { createPortal } from "react-dom";
 import { ChevronDown, LayoutGrid, List, Map as MapIcon, SlidersHorizontal, X } from "lucide-react";
 import { cn } from "@/components/ui";
-import { activeCount, FILTER_KEYS, filterHotels, filterParams, inBox, mainBox, NO_FILTERS, sortHotels, type Box, type HotelFilters, type HotelSort, type HotelView, type HotelVM } from "@/lib/hotel-filters";
+import { activeCount, applyPatch, FILTER_KEYS, filterHotels, filterParams, inBox, mainBox, NO_FILTERS, sortHotels, valueScores, type Box, type HotelFilters, type HotelPatch, type HotelSort, type HotelView, type HotelVM } from "@/lib/hotel-filters";
 import type { Landmark } from "@/lib/hotel-places";
 import type { QuickCtx } from "../../_components/quick-add";
 import { FilterPanel } from "./filter-panel";
@@ -25,9 +25,15 @@ const VIEWS: { key: HotelView; label: string; icon: typeof List }[] = [
   { key: "mapa", label: "Mapa", icon: MapIcon },
 ];
 
-type Props = { hotels: HotelVM[]; initial: HotelFilters; landmarks: Landmark[]; nights: number; pix: boolean; quick: QuickCtx; summary: string };
+type Props = { hotels: HotelVM[]; /** a lista completa, quando a página abriu só com parte dela */ more?: Promise<HotelPatch> | null; initial: HotelFilters; landmarks: Landmark[]; nights: number; pix: boolean; quick: QuickCtx; summary: string };
 
-export function HotelExplorer({ hotels, initial, landmarks, nights, pix, quick, summary }: Props) {
+const orders = (near: boolean): [HotelSort, string][] => [["recomendados", "Recomendados"], ["preco", "Menor preço"], ["preco-desc", "Maior preço"], ["estrelas", "Mais estrelas"], ...(near ? [["perto", "Mais perto"] as [HotelSort, string]] : [])];
+
+export function HotelExplorer({ hotels: opening, more: coming = null, initial, landmarks, nights, pix, quick, summary }: Props) {
+  const [hotels, setHotels] = useState(opening);
+  const [searching, setSearching] = useState(!!coming);
+  const [waiting, setWaiting] = useState<HotelPatch | null>(null);
+  const [partial, setPartial] = useState(false);
   const mappable = useMemo(() => hotels.some((h) => h.geo), [hotels]);
   const [f, setF] = useState<HotelFilters>(() => ({ ...initial, vista: initial.vista === "mapa" && !mappable ? "grade" : initial.vista }));
   const [shown, setShown] = useState(PAGE);
@@ -41,8 +47,35 @@ export function HotelExplorer({ hotels, initial, landmarks, nights, pix, quick, 
   const top = useRef<HTMLDivElement>(null);
   const column = useRef<HTMLDivElement>(null);
 
+  // lista completa: entra sozinha se a pessoa ainda está no alto; se já rolou, espera o toque (nada pula)
+  useEffect(() => {
+    if (!coming) return;
+    let on = true;
+    void coming.then(
+      (p) => {
+        if (!on) return;
+        setSearching(false);
+        if (p.failed) setPartial(true);
+        const reading = (top.current?.getBoundingClientRect().top ?? 0) < -240;
+        if (reading && p.add.length + p.drop.length > 0) setWaiting(p);
+        else startTransition(() => setHotels((cur) => applyPatch(cur, p)));
+      },
+      () => on && setSearching(false),
+    );
+    return () => {
+      on = false;
+    };
+  }, [coming]);
+  const accept = () => {
+    if (!waiting) return;
+    setHotels((cur) => applyPatch(cur, waiting));
+    setWaiting(null);
+    top.current?.scrollIntoView({ block: "start", behavior: "auto" });
+  };
+
   const near = useMemo(() => landmarks.find((l) => l.id === f.perto) ?? null, [landmarks, f.perto]);
-  const matched = useMemo(() => sortHotels(filterHotels(hotels, f, near), f.ordem, near), [hotels, f, near]);
+  const scores = useMemo(() => valueScores(hotels, landmarks), [hotels, landmarks]);
+  const matched = useMemo(() => sortHotels(filterHotels(hotels, f, near), f.ordem, near, scores), [hotels, f, near, scores]);
   const onMap = f.vista === "mapa";
   const visible = useMemo(() => (onMap && area ? matched.filter((h) => h.geo && inBox(h.geo, area)) : matched), [onMap, area, matched]);
   const box = useMemo(() => mainBox(hotels, fit.all), [hotels, fit.all]);
@@ -97,10 +130,10 @@ export function HotelExplorer({ hotels, initial, landmarks, nights, pix, quick, 
     };
   }, [sheet]);
 
-  const clear = () => set({ ...NO_FILTERS, vista: f.vista, ordem: f.ordem === "perto" ? "preco" : f.ordem });
+  const clear = () => set({ ...NO_FILTERS, vista: f.vista, ordem: f.ordem === "perto" ? "recomendados" : f.ordem });
   const chips: { label: string; off: Partial<HotelFilters> }[] = [
     ...(f.nome.trim() ? [{ label: `"${f.nome.trim()}"`, off: { nome: "" } }] : []),
-    ...(near ? [{ label: f.km ? `Até ${f.km} km de ${near.name}` : `Perto de ${near.name}`, off: { perto: null, km: null, ordem: f.ordem === "perto" ? ("preco" as const) : f.ordem } }] : []),
+    ...(near ? [{ label: f.km ? `Até ${f.km} km de ${near.name}` : `Perto de ${near.name}`, off: { perto: null, km: null, ordem: f.ordem === "perto" ? ("recomendados" as const) : f.ordem } }] : []),
     ...(f.min || f.max ? [{ label: f.min && f.max ? `${money(f.min, false)} a ${money(f.max, false)}` : f.min ? `Acima de ${money(f.min, false)}` : `Até ${money(f.max!, false)}`, off: { min: null, max: null } }] : []),
     ...f.estrelas.map((s) => ({ label: `${s} estrela${s > 1 ? "s" : ""}`, off: { estrelas: f.estrelas.filter((x) => x !== s) } })),
     ...(f.cafe ? [{ label: "Café da manhã", off: { cafe: false } }] : []),
@@ -139,7 +172,13 @@ export function HotelExplorer({ hotels, initial, landmarks, nights, pix, quick, 
               {visible.length} {visible.length === 1 ? "hotel" : "hotéis"}
               {onMap && area ? <span className="font-medium text-muted max-sm:hidden"> à vista</span> : null}
             </span>
-            <span className="block truncate text-[12px] text-muted max-sm:hidden">{summary}</span>
+            {searching ? (
+              <span className="flex items-center gap-1.5 truncate text-[12px] font-semibold text-accent-ink">
+                <span aria-hidden className="h-3 w-3 shrink-0 animate-spin rounded-full border-2 border-current border-r-transparent" /> Atualizando preços
+              </span>
+            ) : (
+              <span className="block truncate text-[12px] text-muted max-sm:hidden">{summary}</span>
+            )}
           </p>
           <button type="button" onClick={() => setSheet(true)} className={cn("inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-surface px-4 text-[14px] font-semibold text-ink transition hover:bg-surface-2", !onMap && "lg:hidden")}>
             <SlidersHorizontal className="h-4 w-4" aria-hidden /> Filtros
@@ -148,10 +187,11 @@ export function HotelExplorer({ hotels, initial, landmarks, nights, pix, quick, 
           <label className="relative shrink-0 max-sm:hidden">
             <span className="sr-only">Ordenar por</span>
             <select value={f.ordem} onChange={(e) => set({ ordem: e.target.value as HotelSort })} className="h-11 cursor-pointer appearance-none rounded-full border-0 bg-surface pl-4 pr-10 text-[14px] font-semibold text-ink outline-none transition hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ink">
-              <option value="preco">Menor preço</option>
-              <option value="preco-desc">Maior preço</option>
-              <option value="estrelas">Mais estrelas</option>
-              {near && <option value="perto">Mais perto</option>}
+              {orders(!!near).map(([k, label]) => (
+                <option key={k} value={k}>
+                  {label}
+                </option>
+              ))}
             </select>
             <ChevronDown aria-hidden className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
           </label>
@@ -225,8 +265,10 @@ export function HotelExplorer({ hotels, initial, landmarks, nights, pix, quick, 
           <aside aria-label="Filtros" className="no-scrollbar sticky top-[calc(var(--store-top,72px)+92px)] max-h-[calc(100dvh-var(--store-top,72px)-110px)] self-start overflow-y-auto pb-6 pr-1 max-lg:hidden">
             {panel}
           </aside>
-          <div>
+          <div className="min-w-0">
             <h2 className="sr-only">Hotéis encontrados</h2>
+            {partial && <p className="mb-6 rounded-card bg-surface px-5 py-3.5 text-[14px] text-ink">Parte dos hotéis não carregou agora. Atualize em instantes para ver todos.</p>}
+            {f.ordem === "recomendados" && visible.length > 1 && <p className="mb-5 text-[13px] text-muted">Recomendados: equilíbrio entre preço, estrelas, localização e o que está incluído.</p>}
             {visible.length === 0 ? (
               none
             ) : f.vista === "lista" ? (
@@ -236,7 +278,7 @@ export function HotelExplorer({ hotels, initial, landmarks, nights, pix, quick, 
                 ))}
               </div>
             ) : (
-              <div className="grid gap-x-5 gap-y-6 sm:gap-y-12 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid grid-cols-1 gap-x-5 gap-y-6 sm:gap-y-12 sm:grid-cols-2 xl:grid-cols-3">
                 {visible.slice(0, shown).map((h, i) => (
                   <GridCard key={h.ref} h={h} {...card} eager={i < 2} />
                 ))}
@@ -244,6 +286,14 @@ export function HotelExplorer({ hotels, initial, landmarks, nights, pix, quick, 
             )}
             {more}
           </div>
+        </div>
+      )}
+
+      {waiting && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-4" role="status">
+          <button type="button" onClick={accept} className="price-in pointer-events-auto inline-flex h-12 items-center rounded-full bg-ink px-6 text-[14px] font-semibold text-white shadow-[0_20px_50px_-20px_rgba(10,10,20,0.8)]">
+            Preços atualizados. Ver a lista nova
+          </button>
         </div>
       )}
 
@@ -261,7 +311,7 @@ export function HotelExplorer({ hotels, initial, landmarks, nights, pix, quick, 
                 <div className="mb-5 sm:hidden">
                   <p className="mb-3 text-[14px] font-semibold text-ink">Ordenar</p>
                   <div className="flex flex-wrap gap-1.5">
-                    {([["preco", "Menor preço"], ["preco-desc", "Maior preço"], ["estrelas", "Mais estrelas"], ...(near ? [["perto", "Mais perto"]] : [])] as [HotelSort, string][]).map(([k, label]) => (
+                    {orders(!!near).map(([k, label]) => (
                       <button key={k} type="button" aria-pressed={f.ordem === k} onClick={() => set({ ordem: k })} className={cn("h-9 rounded-full px-3.5 text-[13px] font-semibold", f.ordem === k ? "bg-ink text-white" : "bg-surface text-ink")}>
                         {label}
                       </button>

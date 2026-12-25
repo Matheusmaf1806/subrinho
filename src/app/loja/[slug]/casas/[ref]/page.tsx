@@ -1,5 +1,6 @@
 import { TrackEvent } from "../../_components/tracking";
 import { JsonLd } from "../../_components/json-ld";
+import { ProductBusy } from "../../_components/product-busy";
 import { loadProduct, productMeta, productSummary } from "../../_lib/product";
 import { breadcrumbLd, productLd } from "../../_lib/seo";
 import { DateRange } from "@/components/date-picker";
@@ -9,7 +10,7 @@ import { productRef } from "@/server/suppliers/refs";
 import { Input } from "@/components/ui";
 import { brl, date } from "@/lib/format";
 import { daysBetween } from "@/lib/tz";
-import { storeBase } from "../../_lib/store";
+import { getStore, storeBase } from "../../_lib/store";
 import { supplierParams, toQuery } from "../../_components/search-params";
 import { BookingPanel, ProductHero } from "../../_components/product-hero";
 import { RelatedProducts } from "../../_components/related";
@@ -42,6 +43,7 @@ export default async function HouseDetail({
   const { slug, ref } = await params;
   const hit = await loadProduct(slug, ref, "houses", await searchParams);
   if (!hit) notFound();
+  if (hit === "busy") return <ProductBusy base={await storeBase(await getStore(slug))} path="/casas" label="casas" />;
   const { target, store, ctx, reveal, raw, d, minDate, p } = hit;
   const { supplierCode: supplier, productId } = target;
   const sb = await storeBase(store);

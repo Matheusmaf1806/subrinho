@@ -1,5 +1,6 @@
 import { TrackEvent } from "../../_components/tracking";
 import { JsonLd } from "../../_components/json-ld";
+import { ProductBusy } from "../../_components/product-busy";
 import { loadProduct, productMeta, productSummary } from "../../_lib/product";
 import { breadcrumbLd, productLd } from "../../_lib/seo";
 import { notFound } from "next/navigation";
@@ -7,7 +8,7 @@ import { db } from "@/server/db";
 import { productRef } from "@/server/suppliers/refs";
 import { quoteDisplayPrice } from "@/server/pricing/cart-pricing";
 import { getAdapter } from "@/server/suppliers/registry";
-import { storeBase } from "../../_lib/store";
+import { getStore, storeBase } from "../../_lib/store";
 import { supplierParams, toQuery } from "../../_components/search-params";
 import { BookingPanel, ProductHero } from "../../_components/product-hero";
 import { TicketBooking } from "../../_components/ticket-booking";
@@ -38,6 +39,7 @@ export default async function TicketDetail({
   const { slug, ref } = await params;
   const hit = await loadProduct(slug, ref, "tickets", await searchParams);
   if (!hit) notFound();
+  if (hit === "busy") return <ProductBusy base={await storeBase(await getStore(slug))} path="/ingressos" label="ingressos" />;
   const { target, store, ctx, reveal, raw, d, minDate, p } = hit;
   const { supplierCode: supplier, productId } = target;
   const sb = await storeBase(store);

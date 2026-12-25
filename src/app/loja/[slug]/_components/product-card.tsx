@@ -35,7 +35,7 @@ export function ProductCard({ p, href, note, nights, quick, compact = false, eag
         className={cn(compact ? "aspect-[1/1]" : "aspect-[4/5]", compact && "max-sm:aspect-auto max-sm:min-h-36 max-sm:w-32 max-sm:shrink-0 max-sm:self-stretch")}
       />
       <div className={cn("flex min-w-0 flex-1 flex-col pt-4", compact && "max-sm:px-0 max-sm:pt-0")}>
-        <h3 className={cn("serif text-[1.45rem] font-semibold leading-[1.08] tracking-[-0.03em] text-ink decoration-1 underline-offset-4 group-hover:underline", compact && "max-sm:line-clamp-3 max-sm:text-[1.2rem]")}>
+        <h3 className={cn("serif [overflow-wrap:anywhere] text-[1.45rem] font-semibold leading-[1.08] tracking-[-0.03em] text-ink decoration-1 underline-offset-4 group-hover:underline", compact && "max-sm:line-clamp-3 max-sm:text-[1.2rem]")}>
           {/* o link cobre o card inteiro; os botões ficam por cima */}
           <Link href={href} className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-card focus-visible:after:ring-2 focus-visible:after:ring-ink focus-visible:after:ring-offset-4">
             {p.title}

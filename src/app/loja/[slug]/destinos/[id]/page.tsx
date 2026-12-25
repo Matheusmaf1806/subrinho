@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowRight, BedDouble, CalendarDays, Clock, Coins, House, Languages, Lightbulb, Plug, Smartphone, Sun, Ticket, type LucideIcon } from "lucide-react";
 import { GUIDES, guideOf } from "@/lib/destinations";
-import { HOTEL_PLACES, kmBetween } from "@/lib/hotel-places";
+import { HOTEL_PLACES, hotelsOffered, kmBetween } from "@/lib/hotel-places";
 import { fit, photo } from "@/lib/images";
 import { db } from "@/server/db";
 import { searchCatalog } from "@/server/catalog";
@@ -78,7 +78,7 @@ export default async function DestinationPage({ params }: Params) {
     { icon: Clock, label: "Distância de São Paulo", value: `${Math.round(km).toLocaleString("pt-BR")} km em linha reta` },
   ];
   const buy: { icon: LucideIcon; label: string; text: string; href: string }[] = [
-    ...(live.has("LODGING") ? [{ icon: BedDouble, label: `Hotéis em ${p.name}`, text: "Com mapa, filtros e distância dos pontos turísticos", href: `${sb}/hospedagem?${new URLSearchParams({ destino: p.name, dest: `p:${p.id}` })}` }] : []),
+    ...(live.has("LODGING") && hotelsOffered(p.id) ? [{ icon: BedDouble, label: `Hotéis em ${p.name}`, text: "Com mapa, filtros e distância dos pontos turísticos", href: `${sb}/hospedagem?${new URLSearchParams({ destino: p.name, dest: `p:${p.id}` })}` }] : []),
     ...(live.has("TICKETS") ? [{ icon: Ticket, label: "Ingressos e passeios", text: "Com data marcada e voucher no celular", href: `${sb}/ingressos?${toQuery({ destino: p.name })}` }] : []),
     ...(live.has("HOUSES") && p.id === "orlando" ? [{ icon: House, label: "Casas em Orlando", text: "Cozinha, piscina e espaço para o grupo", href: `${sb}/casas` }] : []),
     ...(live.has("CHIP") && abroad ? [{ icon: Smartphone, label: "Chip de internet", text: "eSIM que já chega conectado", href: `${sb}/chip?${toQuery({ destino: p.country })}` }] : []),
@@ -100,17 +100,18 @@ export default async function DestinationPage({ params }: Params) {
         ]}
       />
       <section data-cover="" className="relative">
+        {/* fora da foto: a sombra do topo (globals.css) passaria por cima do texto */}
+        <nav aria-label="Você está em" className="absolute left-4 top-[calc(var(--store-top,var(--top0))+16px)] z-[2] sm:left-8 rounded-full bg-black/55 px-4 text-[14px] font-semibold text-white backdrop-blur-sm">
+          <Link href={`${sb}/destinos`} className="inline-flex min-h-9 items-center underline-offset-4 hover:underline">
+            Destinos
+          </Link>{" "}
+          <span aria-hidden>/</span> {p.country}
+        </nav>
         <div className="relative isolate flex min-h-[min(92svh,860px)] flex-col justify-end overflow-hidden bg-ink px-4 pb-10 pt-[calc(var(--store-top,var(--top0))+16px)] text-white sm:px-8 sm:pb-14">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img {...fit(photo(p.image, 1600, 1000), "100vw")} alt={`${p.name}, ${p.country}`} fetchPriority="high" className="absolute inset-0 -z-20 h-full w-full object-cover" />
           <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgba(0,0,0,.86),rgba(0,0,0,.3)_45%,transparent_70%,rgba(0,0,0,.45))]" />
-          <nav aria-label="Você está em" className="mb-auto text-[14px] font-semibold text-white/90">
-            <Link href={`${sb}/destinos`} className="inline-flex min-h-9 items-center underline-offset-4 hover:underline">
-              Destinos
-            </Link>{" "}
-            <span aria-hidden>/</span> {p.country}
-          </nav>
-          <h1 data-enter className="display mt-24 text-[clamp(4.5rem,18vw,17rem)] !leading-[0.8]">
+          <h1 data-enter className="display mt-36 text-[clamp(4.5rem,18vw,17rem)] !leading-[0.8]">
             {p.name}
           </h1>
           <p data-enter style={{ "--d": "120ms" } as React.CSSProperties} className="mt-4 max-w-2xl text-[17px] leading-relaxed text-white/90 sm:text-[20px]">

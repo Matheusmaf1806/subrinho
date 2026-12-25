@@ -29,12 +29,14 @@ const load = cache(async (slug: string, ref: string, kind: Kind, search: string)
   const d = kind === "houses" && !raw.checkout ? { ...parsed, checkout: addDays(parsed.checkin, 7) } : parsed;
   const p = await getProductDetail(db, ctx, target.supplierCode, target.productId, supplierParams(d, kind), { reveal }).catch((e) => {
     console.error(`[${kind}] ${target.supplierCode}/${target.productId}:`, e);
-    return null;
+    return "busy" as const;
   });
+  if (p === "busy") return p;
   if (!p || p.category !== CATEGORY[kind]) return null;
   return { target, store, ctx, reveal, raw, d, minDate, p };
 });
 
+/** null = não existe; "busy" = a consulta falhou agora (a página convida a tentar de novo, nunca diz que não existe). */
 export const loadProduct = (slug: string, ref: string, kind: Kind, raw: Record<string, string>) => load(slug, ref, kind, JSON.stringify(raw));
 
 const val = (p: PricedDetail, re: RegExp) => p.info.find((i) => re.test(i.label))?.value.split(";")[0].trim();
@@ -60,7 +62,7 @@ export function productSummary(p: PricedDetail): string {
 const PATH: Record<Kind, string> = { tickets: "ingressos", lodging: "hospedagem", houses: "casas" };
 export async function productMeta(slug: string, ref: string, kind: Kind, raw: Record<string, string>): Promise<Metadata> {
   const hit = await loadProduct(slug, ref, kind, raw);
-  if (!hit) return { robots: { index: false, follow: true } };
+  if (!hit || hit === "busy") return { robots: { index: false, follow: true } };
   const { p, store } = hit;
   return pageMeta(store, {
     path: `/${PATH[kind]}/${ref}`,

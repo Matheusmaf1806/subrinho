@@ -11,13 +11,13 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { cn } from "@/components/ui";
 import { fit, photo } from "@/lib/images";
-import { HOTEL_PLACES, REGIONS, type HotelPlace, type Region } from "@/lib/hotel-places";
+import { OFFERED_PLACES, REGIONS, type HotelPlace, type Region } from "@/lib/hotel-places";
 
 const GlobeMap = dynamic(() => import("./globe-map").then((m) => m.GlobeMap), { ssr: false });
 
 type Tab = "Mais procurados" | Region;
 const TOP = ["orlando", "paris", "nova-york", "roma", "lisboa", "cancun", "dubai"];
-const pick = (tab: Tab): HotelPlace[] => (tab === "Mais procurados" ? TOP.map((id) => HOTEL_PLACES.find((p) => p.id === id)!) : HOTEL_PLACES.filter((p) => p.region === tab));
+const pick = (tab: Tab): HotelPlace[] => (tab === "Mais procurados" ? TOP.map((id) => OFFERED_PLACES.find((p) => p.id === id)!) : OFFERED_PLACES.filter((p) => p.region === tab));
 
 /** Largura de cada foto (de 12 colunas): as linhas sempre fecham. */
 function spans(n: number): string[] {
@@ -39,7 +39,7 @@ export function DestinationExplorer({ base, query, others }: { base: string; /**
   const list = pick(tab);
   const tiles = list.slice(0, 7);
   const span = spans(tiles.length);
-  const current = HOTEL_PLACES.find((p) => p.id === focus) ?? null;
+  const current = OFFERED_PLACES.find((p) => p.id === focus) ?? null;
 
   // o globo só carrega quando está chegando na tela
   useEffect(() => {
@@ -98,7 +98,7 @@ export function DestinationExplorer({ base, query, others }: { base: string; /**
             <h2 id="globo-hotel" className="text-[clamp(1.9rem,3.2vw,2.9rem)] font-semibold leading-[1.02] tracking-[-0.045em]">Gire o mundo.</h2>
             <p className="mt-3 text-[16px] leading-relaxed text-white/75">Toque em uma foto para abrir os hotéis do lugar, com as suas datas.</p>
             <ul className="no-scrollbar mt-6 min-h-0 max-lg:hidden lg:flex-1 lg:overflow-y-auto">
-              {HOTEL_PLACES.map((p) => (
+              {OFFERED_PLACES.map((p) => (
                 <li key={p.id}>
                   <Link href={href(p.id, p.name)} prefetch={false} onMouseEnter={() => setFocus(p.id)} onFocus={() => setFocus(p.id)} className={cn("flex items-center justify-between gap-3 border-b border-white/10 py-2.5 transition", focus === p.id ? "text-white" : "text-white/75 hover:text-white")}>
                     <span className="text-[17px] font-semibold tracking-[-0.02em]">{p.name}</span>
@@ -109,7 +109,7 @@ export function DestinationExplorer({ base, query, others }: { base: string; /**
             </ul>
           </div>
           <div ref={stage} className="relative [mask-image:linear-gradient(to_bottom,transparent,#000_8%)] lg:[mask-image:linear-gradient(to_right,transparent,#000_16%)] h-[400px] sm:h-[540px]">
-            {near && <GlobeMap places={HOTEL_PLACES} focus={current} onPick={(p) => router.push(href(p.id, p.name))} />}
+            {near && <GlobeMap places={OFFERED_PLACES} focus={current} onPick={(p) => router.push(href(p.id, p.name))} />}
           </div>
         </div>
       </section>

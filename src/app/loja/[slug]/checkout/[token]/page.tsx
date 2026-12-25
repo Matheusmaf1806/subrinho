@@ -90,7 +90,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ slug:
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[16px] font-semibold text-ink">{items.length === 1 ? items[0].title : `${items.length} itens na sua viagem`}</span>
                 <span className="mt-0.5 block truncate text-[14px] text-muted">
-                  {items.length === 1 ? [items[0].serviceDate ? date(items[0].serviceDate) : null, items[0].subtitle].filter(Boolean).join(" · ") : items.map((i) => i.title).join(", ")}
+                  {items.length === 1 ? [items[0].serviceDate && !items[0].subtitle?.includes(date(items[0].serviceDate)) ? date(items[0].serviceDate) : null, items[0].subtitle].filter(Boolean).join(" · ") : items.map((i) => i.title).join(", ")}
                 </span>
                 <span className="mt-1 inline-flex items-center gap-1 text-[13px] font-semibold text-accent-ink">
                   Ver e ajustar <ChevronDown className="h-4 w-4 transition group-open:rotate-180" aria-hidden />

@@ -82,8 +82,9 @@ export function crossSellTarget(items: Pick<OpenCartItem, "category" | "destinat
 export function rankCrossSell(list: PricedSummary[], category: SellCategory, count = CROSS_SELL_COUNT): PricedSummary[] {
   const price = (p: PricedSummary) => Number(p.price.pix.toString());
   if (category === "LODGING") {
-    const good = list.filter((p) => (p.stars ?? 0) >= 3);
-    const pool = good.length >= count ? good : list;
+    const shot = list.filter((p) => p.imageUrl);
+    const good = shot.filter((p) => (p.stars ?? 0) >= 3);
+    const pool = good.length >= count ? good : shot.length >= count ? shot : list;
     return [...pool].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || price(a) - price(b)).slice(0, count);
   }
   // ingressos e casas: a ordem do fornecedor (mais procurados) desempata a avaliação
@@ -123,7 +124,7 @@ export async function crossSellFor(store: Store): Promise<CrossSell | null> {
   let picked: PricedSummary[] = [];
   for (const c of target.order) {
     const kind = c === "TICKETS" ? "tickets" : c === "LODGING" ? "lodging" : "houses";
-    const found = await searchCatalog(db, ctx, c, supplierParams(d, kind), { reveal }).catch(() => [] as PricedSummary[]);
+    const found = await searchCatalog(db, ctx, c, { ...supplierParams(d, kind), stale: true }, { reveal }).catch(() => [] as PricedSummary[]);
     picked = rankCrossSell(
       found.filter((p) => !inCart.has(`${p.supplierCode}:${p.productId}`)),
       c,

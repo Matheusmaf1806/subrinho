@@ -17,6 +17,9 @@ function photosOf(p: PricedDetail): string[] {
   return [p.imageUrl ?? photo(CATEGORY_PHOTO[p.category] ?? "colosseum", 1600), stockA, stockB];
 }
 
+const MORE = "inline-flex cursor-pointer list-none items-center gap-1.5 rounded-full bg-surface px-4 py-2.5 text-[14px] font-semibold text-ink hover:bg-surface-2";
+const Paragraph = ({ t }: { t: string }) => <p className="whitespace-pre-line text-[15px] leading-relaxed text-ink/80">{t}</p>;
+
 export function ProductHero({ p, back, cta }: { p: PricedDetail; back: { href: string; label: string }; cta?: { href: string; label: string; note?: string; mobileOnly?: boolean } }) {
   const photos = photosOf(p);
   const paragraphs = p.description.split(/\n{2,}/).map((x) => x.trim()).filter(Boolean);
@@ -42,7 +45,7 @@ export function ProductHero({ p, back, cta }: { p: PricedDetail; back: { href: s
           {p.title}
         </h1>
         {(p.subtitle || p.category === "TICKETS") && (
-          <p className="mt-4 max-w-2xl text-[17px] text-muted">{p.category === "TICKETS" && (!p.subtitle || foreign || textLang(p.subtitle) !== "pt") ? "Voucher no celular e preço em reais, sem conta de câmbio." : p.subtitle}</p>
+          <p className="mt-4 max-w-2xl text-[17px] text-muted">{p.category === "TICKETS" && (!p.subtitle || textLang(p.subtitle) !== "pt") ? "Voucher no celular e preço em reais, sem conta de câmbio." : p.subtitle}</p>
         )}
         {cta && (
           <div className={`mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 ${cta.mobileOnly ? "lg:hidden" : ""}`}>
@@ -69,34 +72,43 @@ export function ProductHero({ p, back, cta }: { p: PricedDetail; back: { href: s
 
       <div className={cn("grid gap-10", p.highlights.length > 0 && "xl:grid-cols-[1.35fr_1fr] xl:gap-14")}>
         <div>
-          {foreign && (
+          {foreign ? (
             <>
               <p className="text-[19px] leading-relaxed text-ink">{productSummary(p)}</p>
-              <p className="mb-3 mt-7 text-[14px] font-semibold text-muted">Descrição original, em {LANG_NAME[lang]}</p>
-            </>
-          )}
-          <div className="space-y-4" lang={foreign ? LANG_TAG[lang] : undefined}>
-            {paragraphs.slice(0, 3).map((t, i) => (
-              <p key={i} className={i === 0 && !foreign ? "whitespace-pre-line text-[19px] leading-relaxed text-ink" : "whitespace-pre-line text-[16px] leading-relaxed text-ink/80"}>
-                {t}
-              </p>
-            ))}
-            {paragraphs.length > 3 && (
-              <details className="group">
-                <summary lang="pt-BR" className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-full bg-surface px-4 py-2 text-[14px] font-semibold text-ink hover:bg-surface-2">
-                  <span className="group-open:hidden">Ver descrição completa</span>
+              <details className="group mt-6">
+                <summary className={MORE}>
+                  <span className="group-open:hidden">Ver descrição original, em {LANG_NAME[lang]}</span>
                   <span className="hidden group-open:inline">Mostrar menos</span>
                 </summary>
-                <div className="mt-4 space-y-3">
-                  {paragraphs.slice(3).map((t, i) => (
-                    <p key={i} className="whitespace-pre-line text-[15px] leading-relaxed text-ink/80">
-                      {t}
-                    </p>
+                <div className="mt-4 space-y-3" lang={LANG_TAG[lang]}>
+                  {paragraphs.map((t, i) => (
+                    <Paragraph key={i} t={t} />
                   ))}
                 </div>
               </details>
-            )}
-          </div>
+            </>
+          ) : (
+            <div className="space-y-4">
+              {paragraphs.slice(0, 3).map((t, i) => (
+                <p key={i} className={i === 0 ? "whitespace-pre-line text-[19px] leading-relaxed text-ink" : "whitespace-pre-line text-[16px] leading-relaxed text-ink/80"}>
+                  {t}
+                </p>
+              ))}
+              {paragraphs.length > 3 && (
+                <details className="group">
+                  <summary className={MORE}>
+                    <span className="group-open:hidden">Ver descrição completa</span>
+                    <span className="hidden group-open:inline">Mostrar menos</span>
+                  </summary>
+                  <div className="mt-4 space-y-3">
+                    {paragraphs.slice(3).map((t, i) => (
+                      <Paragraph key={i} t={t} />
+                    ))}
+                  </div>
+                </details>
+              )}
+            </div>
+          )}
           {tags.length > 0 && (
             <ul className="mt-6 flex flex-wrap gap-2">
               {tags.map((t) => (

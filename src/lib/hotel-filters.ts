@@ -2,7 +2,7 @@
  * Filtros da lista de hotéis. Tudo roda no navegador sobre o resultado que já chegou (resposta na hora,
  * sem consultar os fornecedores de novo) e fica no endereço, para voltar do hotel com a mesma lista.
  */
-import { kmBetween, type LatLng } from "./hotel-places";
+import { kmBetween, type Landmark, type LatLng } from "./hotel-places";
 
 export type HotelVM = {
   ref: string;
@@ -24,7 +24,7 @@ export type HotelVM = {
   commission?: { amount: number; pct: number };
 };
 
-export type HotelSort = "preco" | "preco-desc" | "estrelas" | "perto";
+export type HotelSort = "recomendados" | "preco" | "preco-desc" | "estrelas" | "perto";
 export type HotelView = "grade" | "lista" | "mapa";
 export type HotelFilters = {
   vista: HotelView;
@@ -42,9 +42,9 @@ export type HotelFilters = {
   km: number | null;
 };
 
-export const NO_FILTERS: HotelFilters = { vista: "grade", ordem: "preco", nome: "", estrelas: [], cafe: false, reembolsavel: false, min: null, max: null, bairros: [], perto: null, km: null };
+export const NO_FILTERS: HotelFilters = { vista: "grade", ordem: "recomendados", nome: "", estrelas: [], cafe: false, reembolsavel: false, min: null, max: null, bairros: [], perto: null, km: null };
 
-const SORTS: HotelSort[] = ["preco", "preco-desc", "estrelas", "perto"];
+const SORTS: HotelSort[] = ["recomendados", "preco", "preco-desc", "estrelas", "perto"];
 const VIEWS: HotelView[] = ["grade", "lista", "mapa"];
 const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const num = (v: string | undefined) => (v && Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : null);
@@ -55,10 +55,10 @@ export function parseHotelFilters(raw: Record<string, string | string[] | undefi
     return Array.isArray(v) ? v[0] : v;
   };
   const perto = g("perto")?.slice(0, 40) || null;
-  const ordem = SORTS.includes(g("ordem") as HotelSort) ? (g("ordem") as HotelSort) : "preco";
+  const ordem = SORTS.includes(g("ordem") as HotelSort) ? (g("ordem") as HotelSort) : "recomendados";
   return {
     vista: VIEWS.includes(g("vista") as HotelView) ? (g("vista") as HotelView) : "grade",
-    ordem: ordem === "perto" && !perto ? "preco" : ordem,
+    ordem: ordem === "perto" && !perto ? "recomendados" : ordem,
     nome: (g("nome") ?? "").slice(0, 60),
     estrelas: [...new Set((g("estrelas") ?? "").split(",").map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= 5))].sort(),
     cafe: g("cafe") === "1",
@@ -75,7 +75,7 @@ export function parseHotelFilters(raw: Record<string, string | string[] | undefi
 export function filterParams(f: HotelFilters): Record<string, string> {
   const p: Record<string, string> = {};
   if (f.vista !== "grade") p.vista = f.vista;
-  if (f.ordem !== "preco") p.ordem = f.ordem;
+  if (f.ordem !== "recomendados") p.ordem = f.ordem;
   if (f.nome.trim()) p.nome = f.nome.trim();
   if (f.estrelas.length) p.estrelas = f.estrelas.join(",");
   if (f.cafe) p.cafe = "1";
@@ -111,9 +111,32 @@ export function filterHotels(list: HotelVM[], f: HotelFilters, near: LatLng | nu
   });
 }
 
-export function sortHotels(list: HotelVM[], ordem: HotelSort, near: LatLng | null): HotelVM[] {
+/**
+ * Custo-benefício: estrelas a favor, preço por noite contra (comparado ao típico da busca), mais um pouco
+ * por café, reembolso e proximidade dos pontos turísticos. Sem foto ou abaixo de 3 estrelas vai para baixo.
+ */
+export function valueScores(list: HotelVM[], landmarks: Landmark[] = []): Map<string, number> {
+  const nights = list.map((h) => h.night).sort((a, b) => a - b);
+  const typical = nights[Math.floor(nights.length / 2)] || 1;
+  const spots = landmarks.filter((l) => l.kind !== "airport");
+  return new Map(
+    list.map((h) => {
+      const stars = h.stars ?? 2;
+      // barato demais não ganha ponto sem limite: abaixo de ~40% do típico já não conta a mais
+      const price = Math.max(-0.9, Math.log(h.night / typical));
+      const km = h.geo && spots.length ? Math.min(...spots.map((l) => kmBetween(l, h.geo!))) : null;
+      return [h.ref, stars * 0.55 - price * 1.3 + (h.breakfast ? 0.15 : 0) + (h.refundable ? 0.15 : 0) - (stars < 3 ? 0.9 : 0) - (h.image ? 0 : 8) - Math.min(km ?? 5, 20) * 0.05];
+    }),
+  );
+}
+
+export function sortHotels(list: HotelVM[], ordem: HotelSort, near: LatLng | null, scores?: Map<string, number>): HotelVM[] {
   const price = (a: HotelVM, b: HotelVM) => a.total - b.total;
   const out = [...list];
+  if (ordem === "recomendados") {
+    const s = scores ?? valueScores(list);
+    return out.sort((a, b) => (s.get(b.ref) ?? 0) - (s.get(a.ref) ?? 0) || price(a, b));
+  }
   if (ordem === "preco-desc") return out.sort((a, b) => -price(a, b));
   if (ordem === "estrelas") return out.sort((a, b) => (b.stars ?? 0) - (a.stars ?? 0) || price(a, b));
   if (ordem === "perto" && near) {
@@ -154,4 +177,20 @@ export function mainBox(list: HotelVM[], all = false): Box | null {
   const cut = all || g.length < 12 ? 0 : 0.04;
   const q = (v: number[], p: number) => v.sort((a, b) => a - b)[Math.round((v.length - 1) * p)];
   return { south: q(g.map((x) => x.lat), cut), north: q(g.map((x) => x.lat), 1 - cut), west: q(g.map((x) => x.lng), cut), east: q(g.map((x) => x.lng), 1 - cut) };
+}
+
+/** O que muda na lista já mostrada quando chega a completa: quem entra (ou mudou) e quem sai. */
+export type HotelPatch = { add: HotelVM[]; drop: string[]; failed: boolean };
+export function patchFor(shown: HotelVM[], full: HotelVM[], failed = false): HotelPatch {
+  const before = new Map(shown.map((h) => [h.ref, JSON.stringify(h)]));
+  const now = new Set(full.map((h) => h.ref));
+  return { add: full.filter((h) => before.get(h.ref) !== JSON.stringify(h)), drop: shown.filter((h) => !now.has(h.ref)).map((h) => h.ref), failed };
+}
+export function applyPatch(list: HotelVM[], p: HotelPatch): HotelVM[] {
+  if (!p.add.length && !p.drop.length) return list;
+  const gone = new Set(p.drop);
+  const fresh = new Map(p.add.map((h) => [h.ref, h]));
+  const kept = list.filter((h) => !gone.has(h.ref)).map((h) => fresh.get(h.ref) ?? h);
+  const have = new Set(kept.map((h) => h.ref));
+  return [...kept, ...p.add.filter((h) => !have.has(h.ref))];
 }

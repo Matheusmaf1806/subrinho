@@ -69,6 +69,7 @@ import { MvhApiError, MvhClient, mvhConfig, type MvhConfig, type Transport } fro
 export const MVH_CODE = "MASTER_VACATION_HOME";
 const NAME = "Master Vacation Home";
 const UNIT_TTL = 6 * 3600;
+const UNIT_KEEP = 14 * 24 * 3600;
 const REGIONS_TTL = 24 * 3600;
 const SEARCH_TTL = 15 * 60;
 const CALENDAR_TTL = 10 * 60;
@@ -338,10 +339,16 @@ export function createMvhAdapter(cfg: MvhConfig, opts: MvhOptions = {}) {
           `mvh:${account}:unit:${id}`,
           UNIT_TTL,
           async () => {
+            const last = `mvh:${account}:unit-last:${id}`;
             try {
-              return await client.get<MvhUnitDetail>(`/api/v1/public/units/${id}`);
+              const u = await client.get<MvhUnitDetail>(`/api/v1/public/units/${id}`);
+              await cacheSet(last, u, UNIT_KEEP);
+              return u;
             } catch (e) {
               if (e instanceof MvhApiError && (e.status === 404 || e.status === 422)) return null;
+              // fora do ar ou no limite de consultas: o cadastro (fotos, texto) da última vez continua valendo
+              const kept = await cacheGet<MvhUnitDetail>(last);
+              if (kept) return kept;
               throw e;
             }
           },
@@ -572,7 +579,7 @@ export function createMvhAdapter(cfg: MvhConfig, opts: MvhOptions = {}) {
     };
   }
 
-  const STILL_PRICING = "A Master ainda está calculando o preço desta estadia. Atualize a página em alguns segundos.";
+  const STILL_PRICING = "Ainda estamos calculando o preço desta estadia. Atualize a página em alguns segundos.";
 
   async function unavailableWhy(id: string, checkIn: string, checkOut: string): Promise<string> {
     return mvhUnavailableReason(await calendar(id, checkIn, checkOut), checkIn, checkOut);
@@ -669,8 +676,11 @@ export function createMvhAdapter(cfg: MvhConfig, opts: MvhOptions = {}) {
         stay = { checkIn: addDays(todayLocal(), 30), checkOut: addDays(todayLocal(), 37), nights: 7 };
       }
       const max = maxGuestsOf(u);
-      // falha da Master sobe como erro (não vira "casa indisponível")
-      const entry = await priceFor(id, stay.checkIn, stay.checkOut);
+      // falha da Master sobe como erro (não vira "casa indisponível"); limite de consultas = preço ainda não saiu
+      const entry = await priceFor(id, stay.checkIn, stay.checkOut).catch((e) => {
+        if (e instanceof MvhApiError && e.status === 429) return null;
+        throw e;
+      });
       const q = entry?.q ?? null;
       const why = q ? null : entry ? await unavailableWhy(id, stay.checkIn, stay.checkOut) : STILL_PRICING;
       const codes = amenityCodes(u);

@@ -46,8 +46,10 @@ const p = (id: string, pix: number, extra: Partial<PricedSummary> = {}) =>
 
 describe("rankCrossSell", () => {
   it("hotéis: 3 estrelas ou mais, pelo melhor preço", () => {
-    const list = [p("a", 300, { stars: 2 }), p("b", 900, { stars: 4 }), p("c", 500, { stars: 3 }), p("d", 700, { stars: 5 }), p("e", 100, { stars: 1 })];
+    const list = [p("a", 300, { stars: 2 }), p("b", 900, { stars: 4 }), p("c", 500, { stars: 3 }), p("d", 700, { stars: 5 }), p("e", 100, { stars: 1 })].map((x) => ({ ...x, imageUrl: "/f.jpg" }));
     expect(rankCrossSell(list, "LODGING").map((x) => x.productId)).toEqual(["c", "d", "b"]);
+    // sem foto só entra quando falta opção
+    expect(rankCrossSell([p("z", 10, { stars: 5 }), ...list], "LODGING").map((x) => x.productId)).toEqual(["c", "d", "b"]);
   });
   it("hotéis: poucos com 3 estrelas → usa todos", () => {
     const list = [p("a", 300, { stars: 2 }), p("b", 900, { stars: 4 }), p("c", 100)];

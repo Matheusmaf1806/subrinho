@@ -1,3 +1,4 @@
+import { textLang } from "@/lib/text-lang";
 import { BadgeCheck, CalendarDays, Info, MapPin, Trash2 } from "lucide-react";
 import { brl, date, paxSummary } from "@/lib/format";
 import type { ActionState } from "@/components/ui-client";
@@ -88,7 +89,7 @@ export function CartItemCard({
                   <span className="mr-1.5 inline-block transition group-open:rotate-90">›</span>Informações importantes da tarifa
                 </summary>
                 <p className="mt-2 whitespace-pre-line text-ink/75">{item.hotel.remarks}</p>
-                <p className="mt-2 text-xs text-muted">Texto enviado pelo local (pode estar em inglês).</p>
+                {textLang(item.hotel.remarks) !== "pt" && <p className="mt-2 text-xs text-muted">Texto original do local, em outro idioma.</p>}
               </details>
             )}
           </div>

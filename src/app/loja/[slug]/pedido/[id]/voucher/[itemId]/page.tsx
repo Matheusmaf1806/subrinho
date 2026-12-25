@@ -3,6 +3,7 @@
  * do mercado). Mostra hotel, hóspedes por quarto, localizadores, datas, quarto, regime, observações
  * da tarifa e, na Hotelbeds, o texto "Payable through…". Sem preço (recomendação do fornecedor).
  */
+import { ptList, ptText } from "@/server/i18n/pt";
 import { orderKeyFor } from "../../../../_lib/order-access";
 import { and, eq } from "drizzle-orm";
 import { notFound, redirect } from "next/navigation";
@@ -113,8 +114,8 @@ export default async function VoucherPage({ params, searchParams }: { params: Pr
   const phone = d.hotelPhone ?? p.voucher?.phone ?? null;
   const address = d.address ?? p.voucher?.address ?? null;
   // nada que identifique o fornecedor para o cliente (frases com o nome dele saem)
-  const remarks = [d.remarks, p.voucher?.remarks].map(stripSupplierMentions).filter(Boolean).join("\n\n");
-  const notes = stripSupplierMentionsList(d.notes);
+  const remarks = [d.remarks, p.voucher?.remarks].map((t) => ptText(stripSupplierMentions(t))).filter(Boolean).join("\n\n");
+  const notes = ptList(stripSupplierMentionsList(d.notes));
   const door = p.voucher?.access;
   const accessRows = door
     ? ([
@@ -284,7 +285,7 @@ async function TicketVoucher({ slug, order, item, store, keyQs }: { slug: string
   // ingresso do dia inteiro não tem horário (o fornecedor manda 00:00)
   const time = "startTime" in d ? (d.startTime ?? null) : d.admissionType === "TIME_DATE" || d.admissionType === "TIME_OPEN" ? null : ((d.slotFrom ?? "").match(/T(\d{2}:\d{2})/)?.[1] ?? null);
   const holder = (order.travelers ?? []).find((t) => t.type !== "CHILD" && t.name?.trim())?.name ?? order.customerData.name;
-  const notes = stripSupplierMentionsList(d.notes);
+  const notes = ptList(stripSupplierMentionsList(d.notes));
   return (
     <main className="mx-auto max-w-[820px] px-4 py-10 sm:px-8 print:max-w-none print:p-0">
       <div className="mb-6 flex items-center justify-between gap-3 print:hidden">

@@ -68,3 +68,12 @@ export function kmLabel(km: number): string {
   if (km < 1) return `${Math.max(50, Math.round((km * 1000) / 50) * 50)} m`;
   return `${km.toLocaleString("pt-BR", { maximumFractionDigits: km < 10 ? 1 : 0 })} km`;
 }
+
+/**
+ * Destinos sem hotel à venda hoje: a busca não devolve nada no Reino Unido (conferido em 25/12/2026, Londres
+ * e Edimburgo, várias datas). A busca continua aberta para eles; só não são oferecidos na vitrine.
+ * Tirar daqui quando a oferta voltar.
+ */
+const NO_HOTELS = new Set(["londres", "edimburgo"]);
+export const hotelsOffered = (id: string) => !NO_HOTELS.has(id);
+export const OFFERED_PLACES = HOTEL_PLACES.filter((p) => hotelsOffered(p.id));

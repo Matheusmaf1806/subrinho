@@ -34,6 +34,8 @@ export type SearchParams = {
   startDate?: string;
   endDate?: string;
   pax?: Partial<PaxConfig>;
+  /** Blocos de apoio (início, "veja também"): aceita a última lista guardada e atualiza em segundo plano. */
+  stale?: boolean;
 };
 
 /** Preço mínimo de venda exigido pelo fornecedor (na moeda dele). */
@@ -250,6 +252,8 @@ export interface SupplierAdapter {
   manualIssue?: boolean;
   destinations(): { id: string; name: string }[];
   search(params: SearchParams): Promise<ProductSummary[]>;
+  /** Busca lenta: algo para mostrar enquanto `search` não responde (lista guardada ou os primeiros resultados). */
+  quickSearch?(params: SearchParams): Promise<ProductSummary[]>;
   getProduct(productId: string, params: SearchParams): Promise<ProductDetail | null>;
   /** Cotação com preço correto da API para a configuração de pax (usado ao adicionar e ao alterar quantidade). */
   /** `ctx.tx`: transação em andamento (itens digitados pela agência são lidos do nosso banco). */
