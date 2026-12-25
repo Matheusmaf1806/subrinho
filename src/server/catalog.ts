@@ -87,7 +87,7 @@ export async function searchCatalog(tx: Tx, ctx: PricingContext, category: Categ
 }
 
 /** Tempo dado à busca completa depois que já existe algo para mostrar. */
-const GRACE_MS = 600;
+const GRACE_MS = 250;
 
 /**
  * Busca em duas etapas, para fornecedor lento: `first` sai assim que há o que mostrar (lista guardada,

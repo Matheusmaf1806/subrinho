@@ -67,9 +67,9 @@ export const GGT_NAME = "GGT | Best Buy Hotels";
 
 const SEARCH_TTL = 10 * 60;
 /** Depois disso a lista da cidade ainda abre a página (na hora) enquanto a consulta nova roda. */
-const SEARCH_STALE = 24 * 3600;
+const SEARCH_STALE = 36 * 3600;
 /** Espera da consulta rápida, usada só quando não há lista guardada da cidade. */
-const QUICK_WAIT = 4;
+const QUICK_WAIT = 2;
 const INFO_TTL = 7 * 24 * 3600;
 
 // ───────────────────────── Tipos da resposta ─────────────────────────

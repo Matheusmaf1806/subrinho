@@ -80,14 +80,17 @@ function Collapsible({ items, max, render, className }: { items: string[]; max: 
 
 // ───────────────────────── Visão geral ─────────────────────────
 
+/** Título solto em inglês não tem palavra que denuncie o idioma: para abrir a página, exige português de fato. */
+const inPt = (t: string) => textLang(t) === "pt" && /[ãõçáéíóúâê]|\b(de|do|da|com|em|no|na|para)\b/i.test(t);
+
 export function HotelOverview({ h, allAmenities, summary }: { h: HotelContent; allAmenities: string[]; summary?: string }) {
   // cada bloco é avaliado sozinho: o que está em português abre a página, o resto fica recolhido
-  const local = h.about.filter((a) => textLang(a.text) === "pt");
-  const foreign = h.about.filter((a) => textLang(a.text) !== "pt");
+  const local = h.about.filter((a) => inPt(a.text));
+  const foreign = h.about.filter((a) => !inPt(a.text));
   const titled = local.filter((a) => a.title);
   const lead = titled.length ? titled.filter((a) => /localiza|quartos/i.test(a.title!)) : local.slice(0, 2);
   const rest = [...local.filter((a) => !lead.includes(a)), ...foreign];
-  const lang = foreign.length ? textLang(foreign[0].text) : "pt";
+  const lang = foreign.map((a) => textLang(a.text)).find((l) => l !== "pt") ?? (foreign.length ? "en" : "pt");
   const top = topAmenities(allAmenities, 8);
   const facts: { icon: LucideIcon; text: string }[] = [
     ...h.facts.slice(0, 2).map((f) => ({ icon: Info, text: `${f.label}: ${f.value}` })),
