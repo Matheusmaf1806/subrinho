@@ -298,6 +298,41 @@ const server = createServer(async (req, res) => {
       return;
     }
 
+    // janela de login da Meta ("Entrar com o Facebook"): aprovar devolve um código; cancelar, o erro da Meta
+    if (/^\/v\d+\.\d\/dialog\/oauth$/.test(url.pathname) && req.method === "GET") {
+      const q = url.searchParams;
+      const redirect = q.get("redirect_uri") ?? "";
+      if (q.get("client_id") !== leadSim.config.appId || !/^https?:\/\//.test(redirect)) {
+        res.writeHead(400, { "Content-Type": "text/plain; charset=utf-8" });
+        res.end("App ou endereço de retorno inválido");
+        return;
+      }
+      const back = (extra: Record<string, string>) => {
+        const u = new URL(redirect);
+        for (const [k, v] of Object.entries({ ...extra, state: q.get("state") ?? "" })) u.searchParams.set(k, v);
+        return u.href;
+      };
+      if (q.get("aprovar") === "1") {
+        res.writeHead(302, { Location: back({ code: leadSim.authorize(redirect) }) });
+        res.end();
+        return;
+      }
+      const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+      const ok = new URL(url.href);
+      ok.searchParams.set("aprovar", "1");
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      res.end(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Entrar com o Facebook (simulador)</title>
+<body style="font-family:system-ui;background:#f0f2f5;display:grid;place-items:center;min-height:100vh;margin:0">
+<main style="background:#fff;border-radius:12px;padding:28px;max-width:380px;box-shadow:0 2px 12px #0002">
+<p style="color:#1877f2;font-weight:700;font-size:22px;margin:0 0 8px">facebook <small style="color:#65676b;font-size:12px">simulador</small></p>
+<h1 style="font-size:18px;margin:0 0 6px">App simulado quer acessar</h1>
+<p style="color:#65676b;font-size:14px">Página Arcanu (simulada) e os leads dos formulários: ${esc((q.get("scope") ?? "configuração " + (q.get("config_id") ?? "")).replace(/,/g, ", "))}</p>
+<a id="ok" href="${esc(ok.href)}" style="display:block;text-align:center;background:#1877f2;color:#fff;padding:11px;border-radius:8px;text-decoration:none;font-weight:600;margin-top:16px">Continuar como Matheus</a>
+<a id="no" href="${esc(back({ error: "access_denied", error_reason: "user_denied", error_description: "Permissions error" }))}" style="display:block;text-align:center;color:#65676b;padding:10px;font-size:14px">Cancelar</a>
+</main></body>`);
+      return;
+    }
+
     // alguém preenche o formulário da Meta (corpo opcional: phone, name, email, ad, notify)
     if (url.pathname === "/sim/lead" && req.method === "POST") {
       const b = (await readBody(req)).toString("utf8");

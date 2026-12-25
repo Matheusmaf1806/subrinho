@@ -1,4 +1,5 @@
 import { and, eq } from "drizzle-orm";
+import { cookies } from "next/headers";
 import { after } from "next/server";
 import { db } from "@/server/db";
 import { waAccounts, waTemplates, type WaAudience } from "@/server/db/whatsapp-schema";
@@ -10,6 +11,7 @@ import { setCalling } from "@/server/whatsapp/calls";
 import { requestAppSync } from "@/server/whatsapp/coexistence";
 import { findDuplicates, importContacts, mergeContacts, type ImportInput, type MergeInput } from "@/server/whatsapp/contact-tools";
 import { deleteLink, saveLink } from "@/server/whatsapp/entry-links";
+import { FB_COOKIE_PATH, FB_LOGIN_COOKIE, facebookLoginConfig, openLogin } from "@/server/whatsapp/facebook-login";
 import { checkLeadPage, connectLeadPage, disconnectLeadPage, findLeadPages, leadPageOf, retryLead, saveLeadSettings, sendTestLead, syncLeadPage, tickLeads } from "@/server/whatsapp/leads";
 import { GraphError } from "@/server/whatsapp/graph";
 import { cancelBroadcast, countAudience, pauseBroadcast } from "@/server/whatsapp/broadcasts";
@@ -134,6 +136,23 @@ export async function POST(req: Request) {
       case "leads.pages":
         out = await findLeadPages(a, s(b.token), s(b.secret));
         break;
+      case "leads.fbPages":
+      case "leads.fbConnect": {
+        // token do "Entrar com o Facebook": vem do cookie cifrado, a chave secreta vem do servidor
+        const cfg = facebookLoginConfig();
+        if (!cfg) throw new WaError("O login com o Facebook não está configurado no servidor");
+        const jar = await cookies();
+        const token = openLogin(jar.get(FB_LOGIN_COOKIE)?.value, { affiliateId: a, userId: ctx.userId });
+        if (op === "leads.fbPages") {
+          out = await findLeadPages(a, token, cfg.secret);
+          break;
+        }
+        const p = await connectLeadPage(a, { token, secret: cfg.secret, pageId: s(b.pageId), includePast: !!b.includePast, accountId: b.accountId ? id(b.accountId) : null, tagId: b.tagId ? id(b.tagId) : null, stageId: b.stageId ? id(b.stageId) : null }, baseUrl(req));
+        jar.set(FB_LOGIN_COOKIE, "", { httpOnly: true, sameSite: "lax", path: FB_COOKIE_PATH, maxAge: 0 });
+        after(() => tickLeads(Date.now() + 45_000, a).catch(() => null));
+        out = { id: p.id, status: p.status, error: p.statusDetail, checks: p.checks };
+        break;
+      }
       case "leads.connect": {
         const p = await connectLeadPage(a, { token: s(b.token), secret: s(b.secret), pageId: s(b.pageId), includePast: !!b.includePast, accountId: b.accountId ? id(b.accountId) : null, tagId: b.tagId ? id(b.tagId) : null, stageId: b.stageId ? id(b.stageId) : null }, baseUrl(req));
         after(() => tickLeads(Date.now() + 45_000, a).catch(() => null));
