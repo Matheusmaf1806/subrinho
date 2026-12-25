@@ -1,10 +1,18 @@
 /** Conteúdo da página do hotel: o que vem dos fornecedores organizado por assunto. */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { formatMeters, groupAmenities, hhmm, issuesDuring, matchRoomPhotos, parseDistanceLine, photoTag, roomAmenitiesFrom, splitDescription } from "@/server/suppliers/hotels/content";
+import { formatMeters, groupAmenities, hhmm, issuesDuring, matchRoomPhotos, orderPhotos, parseDistanceLine, photoTag, roomAmenitiesFrom, splitDescription } from "@/server/suppliers/hotels/content";
 import { xmlParser } from "@/server/suppliers/ggt/client";
 import { parseHotelInfo } from "@/server/suppliers/ggt/adapter";
 import { parseHotelDetails, type HbHotelDetails } from "@/server/suppliers/hotelbeds/adapter";
+
+describe("ordem das fotos", () => {
+  it("as cinco primeiras mostram partes diferentes e os detalhes vão para o fim", () => {
+    const f = (url: string, tag: string | null, caption = "") => ({ url, tag, caption });
+    const l = [f("1", "Quartos", "Room"), f("2", null, "Bathroom Amenities"), f("3", "Quartos", "Room"), f("4", null, "Bathroom Sink"), f("5", "Piscina", "Pool"), f("6", "Fachada e arredores", "Exterior"), f("7", "Restaurantes", "Restaurant")];
+    expect(orderPhotos(l).map((p) => p.url)).toEqual(["1", "6", "5", "7", "3", "2", "4"]);
+  });
+});
 
 describe("GGT: HOTEL_INFO completo", () => {
   const doc = xmlParser.parse(readFileSync("tests/fixtures/ggt/hotel-info.xml", "utf8"));

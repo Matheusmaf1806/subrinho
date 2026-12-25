@@ -56,6 +56,29 @@ const HB_IMAGE_TAG: Record<string, string> = {
 };
 export const hbImageTag = (code: string | null | undefined) => (code ? (HB_IMAGE_TAG[code.toUpperCase()] ?? null) : null);
 
+/** Detalhes que não vendem o hotel (sabonete, cofre, banheiro, placa): vão para o fim da galeria. */
+const DETAIL_PHOTO = /bath|toilet|shower|sink|soap|amenit(?:y|ies)|safe|minibar|hair ?dryer|iron|laundry|vending|sign\b|logo|map|floor ?plan|elevator|corridor|hallway|stair|banheiro|chuveiro/i;
+const LEAD_TAGS = ["Fachada e arredores", "Quartos", "Piscina", "Áreas comuns", "Restaurantes", "Lazer"];
+
+/**
+ * Ordem da galeria: as cinco primeiras (o mosaico da página) mostram partes diferentes do hotel, começando
+ * pela capa do fornecedor; detalhes ficam por último. O resto segue a ordem original.
+ */
+export function orderPhotos<T extends HotelPhoto>(photos: T[]): T[] {
+  if (photos.length < 6) return photos;
+  const detail = (p: T) => !!p.caption && DETAIL_PHOTO.test(p.caption);
+  const good = photos.filter((p) => !detail(p));
+  const lead: T[] = good.slice(0, 1);
+  for (const tag of LEAD_TAGS) {
+    if (lead.length >= 5) break;
+    if (lead[0]?.tag === tag) continue;
+    const p = good.find((x) => x.tag === tag && !lead.includes(x));
+    if (p) lead.push(p);
+  }
+  const used = new Set(lead);
+  return [...lead, ...good.filter((p) => !used.has(p)), ...photos.filter(detail)];
+}
+
 // ───────────────────────── Foto de cada quarto ─────────────────────────
 
 /** Palavras que distinguem um tipo de quarto (cama, categoria, vista). */

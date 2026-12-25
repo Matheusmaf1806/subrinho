@@ -1,6 +1,7 @@
 import { roomNamePt } from "@/lib/room-name";
 import { TrackEvent } from "../../_components/tracking";
 import { JsonLd } from "../../_components/json-ld";
+import { ProductBusy } from "../../_components/product-busy";
 import { loadProduct, productMeta, productSummary, hotelLead } from "../../_lib/product";
 import { breadcrumbLd, productLd } from "../../_lib/seo";
 import Link from "next/link";
@@ -12,7 +13,7 @@ import { EMPTY_HOTEL_CONTENT } from "@/server/suppliers/hotels/content";
 import { Badge, cn } from "@/components/ui";
 import { brl, date, paxSummary } from "@/lib/format";
 import { daysBetween } from "@/lib/tz";
-import { storeBase } from "../../_lib/store";
+import { getStore, storeBase } from "../../_lib/store";
 import { RelatedProducts } from "../../_components/related";
 import { CompleteTrip } from "../../_components/complete-trip";
 import { explicitFrom, quickContext } from "../../_lib/quick";
@@ -51,6 +52,7 @@ export default async function HotelDetail({
   const { slug, ref } = await params;
   const hit = await loadProduct(slug, ref, "lodging", await searchParams);
   if (!hit) notFound();
+  if (hit === "busy") return <ProductBusy base={await storeBase(await getStore(slug))} path="/hospedagem" label="hotéis" />;
   const { target, store, ctx, reveal, raw, d, minDate, p } = hit;
   const { supplierCode: supplier, productId } = target;
   const sb = await storeBase(store);

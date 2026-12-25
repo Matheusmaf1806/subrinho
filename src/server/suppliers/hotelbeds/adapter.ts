@@ -37,7 +37,7 @@ import {
   SupplierIntegrationError,
 } from "../types";
 import { cached, cacheGet, cacheSet } from "../hotels/cache";
-import { EMPTY_HOTEL_CONTENT, formatMeters, groupAmenities, hbImageTag, hhmm, issuesDuring, roomAmenitiesFrom } from "../hotels/content";
+import { EMPTY_HOTEL_CONTENT, formatMeters, groupAmenities, orderPhotos, hbImageTag, hhmm, issuesDuring, roomAmenitiesFrom } from "../hotels/content";
 import { asCurrency, boardLabel, brDate, geoOf, hotelGroupKey, htmlToText, money2, parseStars, rankFacilities, splitName, stableId, starsText, titleCase, validateStay } from "../hotels/common";
 import { destinationCount, parseCityName, resolveDestination, saveSupplierDestinations, supplierCodesFor, type DestinationRow } from "../hotels/destinations";
 import { CHILD_MAX_AGE, HOTEL_MAX_ADULTS, HOTEL_MAX_CHILDREN, HOTEL_MAX_ROOMS, distributeRooms, normalizeHotelPax, occupancyKey, occupancyLabel, paxKey, type RoomOccupancy } from "../hotels/occupancy";
@@ -434,8 +434,10 @@ export function createHotelbedsAdapter(cfg: HotelbedsConfig, opts: { transport?:
     const key = `hb:thumbs:${scope}`;
     const map = (await cacheGet<Record<string, string | null>>(key)) ?? {};
     const missing = codes.filter((c) => !(String(c) in map));
-    for (let i = 0; i < missing.length; i += 100) {
-      const chunk = missing.slice(i, i + 100);
+    const chunks: number[][] = [];
+    for (let i = 0; i < missing.length; i += 100) chunks.push(missing.slice(i, i + 100));
+    // quatro lotes por vez: cidade grande tem mais de mil hotéis
+    const load = async (chunk: number[]) => {
       try {
         const r = await client.content<{ hotels?: { code: number; images?: HbImage[] }[] }>(
           `/hotels?fields=code,images&codes=${chunk.join(",")}&language=ENG&from=1&to=${chunk.length}&useSecondaryLanguage=true`,
@@ -444,16 +446,19 @@ export function createHotelbedsAdapter(cfg: HotelbedsConfig, opts: { transport?:
         for (const c of chunk) map[String(c)] = null;
         for (const h of r.hotels ?? []) map[String(h.code)] = coverImage(h.images ?? []);
       } catch {
-        break; // sem foto não impede a busca
+        /* sem foto não impede a busca */
       }
-    }
+    };
+    await Promise.all([0, 1, 2, 3].map(async () => {
+      for (let c = chunks.shift(); c; c = chunks.shift()) await load(c);
+    }));
     if (missing.length) await cacheSet(key, map, CONTENT_TTL);
     return map;
   }
 
   async function content(code: string): Promise<Content | null> {
     return cached(
-      `hb:content:v3:${code}:${cfg.language}`,
+      `hb:content:v4:${code}:${cfg.language}`,
       CONTENT_TTL,
       async () => {
         const r = await client.content<{ hotel?: Record<string, unknown> }>(`/hotels/${encodeURIComponent(code)}/details?language=${encodeURIComponent(cfg.language)}&useSecondaryLanguage=true`, 30_000);
@@ -926,7 +931,7 @@ export function parseHotelDetails(h: HbHotelDetails): Content {
   const description = htmlToText(h.description?.content);
   const hotel: HotelContent = {
     ...EMPTY_HOTEL_CONTENT,
-    photos: ordered.map((i) => ({ url: url(i), tag: hbImageTag(i.imageTypeCode ?? i.type?.code) })),
+    photos: orderPhotos(ordered.map((i) => ({ url: url(i), tag: hbImageTag(i.imageTypeCode ?? i.type?.code) }))),
     about: description.split(/\n{2,}/).map((t) => t.trim()).filter(Boolean).map((t) => ({ title: null, text: t })),
     amenities: groupAmenities(amenities),
     roomAmenities: roomAmenitiesFrom(roomLevel),

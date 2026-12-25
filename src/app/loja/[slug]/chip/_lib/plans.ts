@@ -23,7 +23,7 @@ export type ChipPlan = {
 /** Uso típico de mapas, redes sociais e mensagens. */
 const GB_PER_DAY = 0.7;
 
-export const gb = (mb: number) => (mb >= 1024 ? `${(mb / 1024).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} GB` : `${mb} MB`);
+export const gb = (mb: number) => (mb >= 1000 ? `${(mb / 1024).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} GB` : `${mb} MB`);
 
 export const dayOptions = (plans: Pick<ChipPlan, "days">[]) => [...new Set(plans.map((p) => p.days))].sort((a, b) => a - b);
 

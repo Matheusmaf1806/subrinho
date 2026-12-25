@@ -37,8 +37,8 @@ import {
   SupplierError,
   SupplierIntegrationError,
 } from "../types";
-import { cached, cacheSet } from "../hotels/cache";
-import { EMPTY_HOTEL_CONTENT, groupAmenities, matchRoomPhotos, photoTag, roomAmenitiesFrom, splitDescription } from "../hotels/content";
+import { cached, cachedFresh, cachedStale, cacheSet, lastKnown } from "../hotels/cache";
+import { EMPTY_HOTEL_CONTENT, groupAmenities, matchRoomPhotos, orderPhotos, photoTag, roomAmenitiesFrom, splitDescription } from "../hotels/content";
 import {
   ascii,
   asCurrency,
@@ -66,6 +66,10 @@ export const GGT_CODE = "GGT_BEST_BUY";
 export const GGT_NAME = "GGT | Best Buy Hotels";
 
 const SEARCH_TTL = 10 * 60;
+/** Depois disso a lista da cidade ainda abre a página (na hora) enquanto a consulta nova roda. */
+const SEARCH_STALE = 24 * 3600;
+/** Espera da consulta rápida, usada só quando não há lista guardada da cidade. */
+const QUICK_WAIT = 4;
 const INFO_TTL = 7 * 24 * 3600;
 
 // ───────────────────────── Tipos da resposta ─────────────────────────
@@ -332,12 +336,12 @@ function roomPhotoMatch(title: string, photos: HotelPhoto[]): RoomContent | null
 /** Resposta do HOTEL_INFO → dados do hotel (descrição em seções, fotos com categoria, mapa). */
 export function parseHotelInfo(m: Record<string, unknown>) {
   const pics = ((m.Pictures as Record<string, unknown> | undefined)?.Picture as unknown[] | undefined) ?? [];
-  const photos = pics
+  const photos = orderPhotos(pics
     .map((p) => {
       const caption = typeof p === "object" && p ? String((p as Record<string, unknown>)["@Description"] ?? "").trim() : "";
       return { url: ggtPhoto(text(p)), tag: photoTag(caption), caption: caption || null };
     })
-    .filter((p) => /^https?:\/\//.test(p.url));
+    .filter((p) => /^https?:\/\//.test(p.url)));
   const geo = (m.GeoCodes ?? {}) as Record<string, unknown>;
   const lat = Number(text(geo.Latitude));
   const lng = Number(text(geo.Longitude));
@@ -370,13 +374,13 @@ function roomsXml(rooms: RoomOccupancy[]): string {
     .join("");
 }
 
-function searchXml(cfg: GgtConfig, opts: { cities?: string[]; hotels?: string[]; checkIn: string; nights: number; pax: PaxConfig }): string {
+function searchXml(cfg: GgtConfig, opts: { cities?: string[]; hotels?: string[]; checkIn: string; nights: number; pax: PaxConfig; wait?: number }): string {
   const where = opts.hotels?.length
     ? `<Hotels>${opts.hotels.map((h) => `<HotelId>${escapeXml(h)}</HotelId>`).join("")}</Hotels>`
     : opts.cities!.map((c) => `<CityCode>${escapeXml(c)}</CityCode>`).join("");
   return (
     `<Main Version="2.3" ResponseFormat="JSON" IncludeGeo="true">` +
-    `<SortOrder>1</SortOrder><MaximumWaitTime>15</MaximumWaitTime><MaxResponses>1000</MaxResponses>` +
+    `<SortOrder>1</SortOrder><MaximumWaitTime>${opts.wait ?? 15}</MaximumWaitTime><MaxResponses>1000</MaxResponses>` +
     `<Nationality>${escapeXml(cfg.nationality)}</Nationality>${where}` +
     `<ArrivalDate>${opts.checkIn}</ArrivalDate><Nights>${opts.nights}</Nights>` +
     `<Rooms>${roomsXml(distributeRooms(opts.pax))}</Rooms></Main>`
@@ -424,9 +428,9 @@ export function createGgtAdapter(cfg: GgtConfig, opts: { fetch?: typeof fetch } 
   }
 
   /** Uma busca na GGT (uma cidade OU uma lista de hotéis). "Nenhum hotel encontrado" = lista vazia. */
-  async function searchOnce(where: { city?: string; hotels?: string[] }, p: { checkIn: string; nights: number; pax: PaxConfig }): Promise<GgtHotel[]> {
+  async function searchOnce(where: { city?: string; hotels?: string[] }, p: { checkIn: string; nights: number; pax: PaxConfig; wait?: number }): Promise<GgtHotel[]> {
     try {
-      const data = await client.json<SearchResponse>(GGT_OP.HOTEL_SEARCH, searchXml(cfg, { cities: where.city ? [where.city] : undefined, hotels: where.hotels, checkIn: p.checkIn, nights: p.nights, pax: p.pax }), 30_000);
+      const data = await client.json<SearchResponse>(GGT_OP.HOTEL_SEARCH, searchXml(cfg, { cities: where.city ? [where.city] : undefined, hotels: where.hotels, checkIn: p.checkIn, nights: p.nights, pax: p.pax, wait: p.wait }), 30_000);
       return normalizeHotels(data);
     } catch (e) {
       if (isNoResults(e)) return [];
@@ -438,7 +442,7 @@ export function createGgtAdapter(cfg: GgtConfig, opts: { fetch?: typeof fetch } 
    * A GGT considera só a 1ª cidade quando recebe várias: cada cidade vira uma busca (em paralelo,
    * com cache próprio) e os hotéis são unidos sem repetição.
    */
-  async function searchHotels(p: { codes?: string[]; hotels?: string[]; checkIn: string; nights: number; pax: PaxConfig }, o: { fresh?: boolean } = {}): Promise<GgtHotel[]> {
+  async function searchHotels(p: { codes?: string[]; hotels?: string[]; checkIn: string; nights: number; pax: PaxConfig }, o: { fresh?: boolean; stale?: boolean } = {}): Promise<GgtHotel[]> {
     const stayKey = `${p.checkIn}:${p.nights}:${paxKey(p.pax)}`;
     if (p.hotels?.length) {
       const key = `ggt:search:h${p.hotels.join(",")}:${stayKey}`;
@@ -450,17 +454,33 @@ export function createGgtAdapter(cfg: GgtConfig, opts: { fetch?: typeof fetch } 
       return fresh;
     }
     const codes = [...new Set(p.codes ?? [])];
-    const settled = await Promise.allSettled(codes.map((city) => (o.fresh ? searchOnce({ city }, p) : cached(`ggt:search:c${city}:${stayKey}`, SEARCH_TTL, () => searchOnce({ city }, p)))));
+    const settled = await Promise.allSettled(codes.map((city) => (o.fresh ? searchOnce({ city }, p) : (o.stale ? cachedStale : cachedFresh)(cityKey(city, stayKey), SEARCH_TTL, SEARCH_STALE, () => searchOnce({ city }, p)))));
     const ok = settled.filter((r): r is PromiseFulfilledResult<GgtHotel[]> => r.status === "fulfilled");
     if (!ok.length && settled.length) throw (settled[0] as PromiseRejectedResult).reason;
+    return unite(ok.map((r) => r.value));
+  }
+
+  const cityKey = (city: string, stayKey: string) => `ggt:search:v2:c${city}:${stayKey}`;
+  function unite(lists: GgtHotel[][]): GgtHotel[] {
     const byId = new Map<string, GgtHotel>();
-    for (const h of ok.flatMap((r) => r.value)) if (!byId.has(h.id)) byId.set(h.id, h);
+    for (const h of lists.flat()) if (!byId.has(h.id)) byId.set(h.id, h);
     return [...byId.values()].sort((a, b) => new Decimal(a.offers[0].total).comparedTo(b.offers[0].total));
+  }
+
+  /**
+   * Algo para mostrar já, enquanto a busca completa (até 15 s) não chega: a última lista guardada desta
+   * estadia ou, sem ela, uma consulta curta com os hotéis que respondem primeiro.
+   */
+  async function quickHotels(codes: string[], p: { checkIn: string; nights: number; pax: PaxConfig }): Promise<GgtHotel[]> {
+    const stayKey = `${p.checkIn}:${p.nights}:${paxKey(p.pax)}`;
+    const kept = (await Promise.all(codes.map((c) => lastKnown<GgtHotel[]>(cityKey(c, stayKey))))).filter((x): x is GgtHotel[] => !!x?.length);
+    if (kept.length) return unite(kept);
+    return unite([await searchOnce({ city: codes[0] }, { ...p, wait: QUICK_WAIT })]);
   }
 
   async function hotelInfo(id: string) {
     return cached(
-      `ggt:info:v7:${id}:${cfg.language}`,
+      `ggt:info:v8:${id}:${cfg.language}`,
       INFO_TTL,
       async () => parseHotelInfo(await client.xml(GGT_OP.HOTEL_INFO, `<Main Version="2.2"><InfoHotelId>${escapeXml(id)}</InfoHotelId><InfoLanguage>${escapeXml(cfg.language)}</InfoLanguage></Main>`, 20_000)),
       { cacheIf: (v) => !!v.name },
@@ -595,8 +615,16 @@ export function createGgtAdapter(cfg: GgtConfig, opts: { fetch?: typeof fetch } 
       if (!dest) return [];
       const codes = await supplierCodesFor(GGT_CODE, dest);
       if (!codes.length) return [];
-      const hotels = await searchHotels({ codes, checkIn, nights, pax });
+      const hotels = await searchHotels({ codes, checkIn, nights, pax }, { stale: params.stale });
       return hotels.map((h) => summary(h, dest.label, nights, pax));
+    },
+
+    async quickSearch(params: SearchParams) {
+      if (!params.destination?.trim() && !params.destinationKey) return [];
+      const { pax, checkIn, nights } = defaults(params);
+      const dest = await resolveDestination(params.destination, params.destinationKey);
+      const codes = dest ? await supplierCodesFor(GGT_CODE, dest) : [];
+      return codes.length ? (await quickHotels(codes, { checkIn, nights, pax })).map((h) => summary(h, dest!.label, nights, pax)) : [];
     },
 
     async getProduct(productId: string, params: SearchParams): Promise<ProductDetail | null> {

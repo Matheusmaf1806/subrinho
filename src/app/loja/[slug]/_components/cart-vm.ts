@@ -1,3 +1,4 @@
+import { ptList, ptText } from "@/server/i18n/pt";
 import type { loadCartView } from "@/server/cart/service";
 import type { PaxConfig } from "@/server/db/schema";
 import type { PaxRule } from "@/server/suppliers/types";
@@ -61,7 +62,7 @@ export type ItemVM = ReturnType<typeof toItemVMs>[number];
 /** Informações do hotel que o cliente precisa ver antes de pagar (sem dados internos do fornecedor). */
 function hotelInfo(d: Record<string, unknown>) {
   const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
-  const notes = stripSupplierMentionsList(Array.isArray(d.notes) ? d.notes.filter((n): n is string => typeof n === "string" && !!n.trim()) : []);
+  const notes = ptList(stripSupplierMentionsList(Array.isArray(d.notes) ? d.notes.filter((n): n is string => typeof n === "string" && !!n.trim()) : []));
   if (!str(d.cancellation) && !str(d.board) && !notes.length) return null;
   return {
     board: str(d.board),
@@ -69,7 +70,7 @@ function hotelInfo(d: Record<string, unknown>) {
     freeCancellation: !!str(d.freeCancellationUntil),
     nonRefundable: d.nonRefundable === true,
     notes,
-    remarks: str(stripSupplierMentions(str(d.remarks)))?.slice(0, 2500) ?? null,
+    remarks: str(ptText(stripSupplierMentions(str(d.remarks))))?.slice(0, 2500) ?? null,
   };
 }
 

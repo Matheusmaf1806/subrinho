@@ -49,7 +49,7 @@ export function StoreFooter({
     { icon: CreditCard, title: `Até ${maxInstallments}x sem juros`, text: "No cartão, em todos os produtos" },
     ...(pixAvailable ? [{ icon: QrCode, title: "Desconto no Pix", text: "O menor preço da loja" }] : []),
     { icon: BadgeCheck, title: "Preço confirmado", text: "Conferido antes de você pagar" },
-    ...(pixAvailable ? [] : [{ icon: QrCode, title: "Voucher na sua conta", text: "Pronto para mostrar no celular" }]),
+    ...(pixAvailable ? [] : [{ icon: QrCode, title: "Voucher digital", text: "Pronto para mostrar no celular" }]),
   ];
   const legal = [store.legalName || store.name, store.document && `CNPJ ${store.document}`, store.cadastur && `Cadastur ${store.cadastur}`, store.address].filter(Boolean).join(" · ");
   return (

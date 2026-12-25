@@ -1,14 +1,14 @@
 import { db } from "@/server/db";
 import { productRef } from "@/server/suppliers/refs";
-import { searchCatalog, type PricedSummary } from "@/server/catalog";
+import { searchCatalogLive, type PricedSummary } from "@/server/catalog";
 import { adaptersFor } from "@/server/suppliers/registry";
 import { POPULAR_DESTINATIONS } from "@/server/suppliers/hotels/popular";
 import { SupplierError } from "@/server/suppliers/types";
 import { Alert } from "@/components/ui";
 import { date, paxSummary } from "@/lib/format";
 import { daysBetween } from "@/lib/tz";
-import { parseHotelFilters, type HotelVM } from "@/lib/hotel-filters";
-import { HOTEL_PLACES, placeOf } from "@/lib/hotel-places";
+import { parseHotelFilters, patchFor, type HotelVM } from "@/lib/hotel-filters";
+import { HOTEL_PLACES, hotelsOffered, placeOf } from "@/lib/hotel-places";
 import { pixOn, shown } from "../_lib/pay";
 import { DestinationExplorer } from "./_components/destination-explorer";
 import { HotelExplorer } from "./_components/hotel-explorer";
@@ -86,19 +86,22 @@ export default async function LodgingPage({ params, searchParams }: { params: Pr
   const live = adaptersFor("LODGING").some((a) => a.live);
   const searched = !!(d.destino || d.dest);
   const failures: { code: string; message: string | null }[] = [];
-  const results =
+  const { first: results, rest } =
     searched || !live
-      ? await searchCatalog(db, ctx, "LODGING", supplierParams(d, "lodging"), {
+      ? await searchCatalogLive(db, ctx, "LODGING", supplierParams(d, "lodging"), {
       reveal,
           onError: (code, e) => failures.push({ code, message: e instanceof SupplierError && !("detail" in e) ? e.message : null }),
         })
-      : [];
+      : { first: [], rest: null };
   const nights = daysBetween(d.checkin, d.checkout);
   const q = lodgingQuery(d);
   const destinations = [...new Set(adaptersFor("LODGING").flatMap((a) => a.destinations().map((x) => x.name)))];
   const note = `${nights} noite${nights > 1 ? "s" : ""} · ${paxSummary({ rooms: d.quartos, adults: d.adultos, children: d.criancas })}`;
   const place = placeOf(d.dest, d.destino);
-  const hotels = results.map((r) => toVM(r, nights, (ref) => `${base}/${ref}?${q}`));
+  const vm = (r: PricedSummary) => toVM(r, nights, (ref) => `${base}/${ref}?${q}`);
+  const hotels = results.map(vm);
+  // a página abre com o que já existe; a lista completa e atual chega depois, sem recarregar
+  const more = rest?.then((full) => patchFor(hotels, full.map(vm), failures.length > 0)) ?? null;
   const withPhoto = new Set(HOTEL_PLACES.map((p) => p.id));
   const userMessage = failures.find((f) => f.message)?.message;
 
@@ -118,7 +121,7 @@ export default async function LodgingPage({ params, searchParams }: { params: Pr
       )}
       <div className="mx-auto max-w-[1440px] px-4 pb-8 pt-6 sm:px-8 sm:pt-10">
         {!searched && live ? (
-          <DestinationExplorer base={base} query={lodgingQuery(d, { destino: "", dest: "" })} others={POPULAR_DESTINATIONS.filter((p) => !withPhoto.has(p.id)).map((p) => ({ id: p.id, label: p.label }))} />
+          <DestinationExplorer base={base} query={lodgingQuery(d, { destino: "", dest: "" })} others={POPULAR_DESTINATIONS.filter((p) => !withPhoto.has(p.id) && hotelsOffered(p.id)).map((p) => ({ id: p.id, label: p.label }))} />
         ) : results.length === 0 ? (
           failures.length > 0 && !userMessage ? (
             <Alert tone="warning">Não conseguimos consultar os hotéis agora. Tente novamente em instantes.</Alert>
@@ -130,7 +133,7 @@ export default async function LodgingPage({ params, searchParams }: { params: Pr
         ) : (
           <>
             {failures.length > 0 && <Alert tone="info" className="mb-6">Parte dos hotéis não carregou agora. Atualize em instantes para ver todos.</Alert>}
-            <HotelExplorer key={q} hotels={hotels} initial={parseHotelFilters(raw)} landmarks={place?.landmarks ?? []} nights={nights} pix={pixOn()} quick={quick} summary={`${date(d.checkin)} a ${date(d.checkout)} · ${note}`} />
+            <HotelExplorer key={q} hotels={hotels} more={more} initial={parseHotelFilters(raw)} landmarks={place?.landmarks ?? []} nights={nights} pix={pixOn()} quick={quick} summary={`${date(d.checkin)} a ${date(d.checkout)} · ${note}`} />
           </>
         )}
       </div>

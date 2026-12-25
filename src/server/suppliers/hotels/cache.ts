@@ -126,6 +126,35 @@ export async function cachedStale<T>(key: string, freshSeconds: number, staleSec
   return (await refresh()).value;
 }
 
+/**
+ * Mesmo registro de `cachedStale`, mas só aceita valor recente: passou de `freshSeconds`, consulta de
+ * novo (e guarda por mais `staleSeconds`, para `lastKnown` mostrar algo enquanto a próxima não chega).
+ */
+export async function cachedFresh<T>(key: string, freshSeconds: number, staleSeconds: number, load: () => Promise<T>): Promise<T> {
+  const hit = await cacheGet<{ fetchedAt?: number; value?: T }>(key);
+  if (hit && typeof hit.fetchedAt === "number" && hit.value !== undefined && Date.now() - hit.fetchedAt <= freshSeconds * 1000) return hit.value;
+  const k = `${key}#refresh`;
+  const pending = inflight.get(k) as Promise<{ value: T }> | undefined;
+  if (pending) return (await pending).value;
+  const p = (async () => {
+    try {
+      const entry = { fetchedAt: Date.now(), value: await load() };
+      await cacheSet(key, entry, freshSeconds + staleSeconds);
+      return entry;
+    } finally {
+      inflight.delete(k);
+    }
+  })();
+  inflight.set(k, p);
+  return (await p).value;
+}
+
+/** Último valor conhecido (mesmo vencido) de uma chave de `cachedStale`/`cachedFresh`, sem consultar ninguém. */
+export async function lastKnown<T>(key: string): Promise<T | null> {
+  const hit = await cacheGet<{ fetchedAt?: number; value?: T }>(key);
+  return hit && typeof hit.fetchedAt === "number" && hit.value !== undefined ? hit.value : null;
+}
+
 /** Somente testes. */
 export function clearMemoryCache() {
   memory.clear();

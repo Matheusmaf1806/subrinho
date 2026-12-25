@@ -81,12 +81,13 @@ function Collapsible({ items, max, render, className }: { items: string[]; max: 
 // ───────────────────────── Visão geral ─────────────────────────
 
 export function HotelOverview({ h, allAmenities, summary }: { h: HotelContent; allAmenities: string[]; summary?: string }) {
-  // texto do hotel em outro idioma: resumo em português primeiro e o trecho marcado com o idioma dele
-  const lang = textLang(h.about.map((a) => a.text).join(" "));
-  const tag = lang === "pt" ? undefined : LANG_TAG[lang];
-  const titled = h.about.filter((a) => a.title);
-  const lead = titled.length ? titled.filter((a) => /localiza|quartos/i.test(a.title!)) : h.about.slice(0, 2);
-  const rest = h.about.filter((a) => !lead.includes(a));
+  // cada bloco é avaliado sozinho: o que está em português abre a página, o resto fica recolhido
+  const local = h.about.filter((a) => textLang(a.text) === "pt");
+  const foreign = h.about.filter((a) => textLang(a.text) !== "pt");
+  const titled = local.filter((a) => a.title);
+  const lead = titled.length ? titled.filter((a) => /localiza|quartos/i.test(a.title!)) : local.slice(0, 2);
+  const rest = [...local.filter((a) => !lead.includes(a)), ...foreign];
+  const lang = foreign.length ? textLang(foreign[0].text) : "pt";
   const top = topAmenities(allAmenities, 8);
   const facts: { icon: LucideIcon; text: string }[] = [
     ...h.facts.slice(0, 2).map((f) => ({ icon: Info, text: `${f.label}: ${f.value}` })),
@@ -96,29 +97,24 @@ export function HotelOverview({ h, allAmenities, summary }: { h: HotelContent; a
   return (
     <div className="min-w-0 space-y-8">
       <div className="space-y-5">
-        {tag && (
-          <>
-            {summary && <p className="text-[19px] leading-relaxed text-ink">{summary}</p>}
-            {h.about.length > 0 && <p className="pt-2 text-[14px] font-semibold text-muted">Descrição do hotel, em {LANG_NAME[lang]}</p>}
-          </>
-        )}
+        {!lead.length && summary && <p className="text-[19px] leading-relaxed text-ink">{summary}</p>}
         {lead.map((a, i) => (
           <div key={i}>
             {a.title && <p className="mb-1.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{a.title}</p>}
-            <p lang={tag} className="text-[16px] leading-relaxed text-ink/85">{a.text}</p>
+            <p className="text-[16px] leading-relaxed text-ink/85">{a.text}</p>
           </div>
         ))}
         {rest.length > 0 && (
           <details className="group">
             <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-full bg-surface px-4 py-2 text-[14px] font-semibold text-ink hover:bg-surface-2">
-              <span className="group-open:hidden">Mais sobre o hotel</span>
+              <span className="group-open:hidden">{lang !== "pt" && rest.length === foreign.length ? `Ver descrição do hotel, em ${LANG_NAME[lang]}` : "Mais sobre o hotel"}</span>
               <span className="hidden group-open:inline">Mostrar menos</span>
             </summary>
             <div className="mt-4 space-y-4">
               {rest.map((a, i) => (
                 <div key={i}>
                   {a.title && <p className="mb-1 text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">{a.title}</p>}
-                  <p lang={tag} className="text-[15px] leading-relaxed text-ink/80">{a.text}</p>
+                  <p lang={foreign.includes(a) ? LANG_TAG[lang] : undefined} className="text-[15px] leading-relaxed text-ink/80">{a.text}</p>
                 </div>
               ))}
             </div>
@@ -405,12 +401,15 @@ export function HotelPolicies({ h }: { h: HotelContent }) {
   if (t.checkInFrom || t.checkInUntil) rows.push({ title: "Check-in", content: <p>{[t.checkInFrom && `a partir das ${t.checkInFrom}`, t.checkInUntil && `até as ${t.checkInUntil}`].filter(Boolean).join(" · ")}</p> });
   if (t.checkOutUntil) rows.push({ title: "Check-out", content: <p>até as {t.checkOutUntil}</p> });
   if (t.minAge) rows.push({ title: "Idade mínima", content: <p>{t.minAge} anos para o responsável pela reserva</p> });
-  for (const p of h.policies) {
+  // regra ainda sem tradução: junta no fim, recolhida, com o assunto na frente
+  const original = h.policies.flatMap((p) => p.items.filter((it) => textLang(it) !== "pt").map((text) => ({ title: p.title, text })));
+  for (const { title, items } of h.policies.map((p) => ({ title: p.title, items: p.items.filter((it) => textLang(it) === "pt") }))) {
+    if (!items.length) continue;
     rows.push({
-      title: p.title,
+      title,
       content: (
         <Collapsible
-          items={p.items}
+          items={items}
           max={4}
           render={(it) => (
             <li key={it} className="flex items-start gap-2">
@@ -421,7 +420,7 @@ export function HotelPolicies({ h }: { h: HotelContent }) {
       ),
     });
   }
-  if (!rows.length) return null;
+  if (!rows.length && !original.length) return null;
   return (
     <section id="politicas" className="scroll-mt-[calc(var(--store-top,72px)+72px)]">
       <SectionHeading title="Políticas e informações" />
@@ -433,6 +432,21 @@ export function HotelPolicies({ h }: { h: HotelContent }) {
           </div>
         ))}
       </dl>
+      {original.length > 0 && (
+        <details className="group mt-4 rounded-card bg-surface px-5 py-4 sm:px-6">
+          <summary className="cursor-pointer list-none text-[15px] font-semibold text-ink">
+            <span aria-hidden className="mr-2 inline-block transition group-open:rotate-90">›</span>
+            Outras regras do hotel, no texto original
+          </summary>
+          <ul className="mt-3 space-y-2.5 text-[14px] leading-relaxed text-ink/80">
+            {original.map((o) => (
+              <li key={o.title + o.text}>
+                <span className="font-semibold text-ink">{o.title}:</span> <span lang={LANG_TAG[textLang(o.text)]}>{o.text}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </section>
   );
 }

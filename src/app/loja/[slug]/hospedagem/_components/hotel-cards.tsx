@@ -78,7 +78,7 @@ export function GridCard({ h, nights, pix, quick, near, eager }: CardProps) {
         <p className="text-[12px] font-semibold">
           <Stars n={h.stars} />
         </p>
-        <h3 className="serif mt-1 text-[1.45rem] font-semibold leading-[1.08] tracking-[-0.02em] text-ink decoration-1 underline-offset-4 group-hover:underline max-sm:text-[1.3rem]">
+        <h3 className="serif mt-1 [overflow-wrap:anywhere] text-[1.45rem] font-semibold leading-[1.08] tracking-[-0.02em] text-ink decoration-1 underline-offset-4 group-hover:underline max-sm:text-[1.3rem]">
           <Link href={h.href} className={cover}>
             {h.title}
           </Link>
@@ -124,7 +124,7 @@ export function ListRow({ h, nights, pix, quick, near, eager }: CardProps) {
         <p className="text-[13px] font-semibold">
           <Stars n={h.stars} />
         </p>
-        <h3 className="serif mt-1 text-[1.75rem] font-semibold leading-[1.08] tracking-[-0.03em] text-ink">
+        <h3 className="serif mt-1 [overflow-wrap:anywhere] text-[1.75rem] font-semibold leading-[1.08] tracking-[-0.03em] text-ink">
           <Link href={h.href} className={cover}>
             {h.title}
           </Link>
@@ -174,7 +174,7 @@ export function MapRow({ h, nights, pix, near, on }: Omit<CardProps, "quick"> & 
         <p className="text-[11px] font-semibold">
           <Stars n={h.stars} />
         </p>
-        <h3 className="line-clamp-2 text-[15px] font-semibold leading-snug tracking-[-0.02em] text-ink">
+        <h3 className="line-clamp-2 [overflow-wrap:anywhere] text-[15px] font-semibold leading-snug tracking-[-0.02em] text-ink">
           <Link href={h.href} className={cover}>
             {h.title}
           </Link>

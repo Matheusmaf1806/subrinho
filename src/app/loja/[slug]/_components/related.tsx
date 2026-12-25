@@ -66,12 +66,12 @@ function RelatedSkeleton({ title }: { title: string }) {
 
 async function RelatedList({ ctx, reveal, category, params, current, hrefBase, query, title, note, nights, quick, order = "similar" }: Props) {
   if (!params.destination) return null;
-  const list = await searchCatalog(db, ctx, category, params, { reveal }).catch(() => []);
+  const list = await searchCatalog(db, ctx, category, { ...params, stale: true }, { reveal }).catch(() => []);
   const others = list.filter((x) => !(x.supplierCode === current.supplierCode && x.productId === current.productId) && !(current.groupKey && x.groupKey === current.groupKey));
   if (!others.length) return null;
   // mais parecido primeiro: diferença de preço (escala log) e de estrelas
   const score = (x: (typeof others)[number]) =>
-    (current.pix ? Math.abs(Math.log(Number(x.price.pix.toString()) / current.pix)) : 0) + (current.stars && x.stars ? Math.abs(x.stars - current.stars) * 0.35 : 0);
+    (current.pix ? Math.abs(Math.log(Number(x.price.pix.toString()) / current.pix)) : 0) + (current.stars && x.stars ? Math.abs(x.stars - current.stars) * 0.35 : 0) + (x.imageUrl ? 0 : 5); // sem foto: só se faltar opção
   const top =
     order === "best" && (category === "TICKETS" || category === "LODGING" || category === "HOUSES")
       ? rankCrossSell(others, category, 4)

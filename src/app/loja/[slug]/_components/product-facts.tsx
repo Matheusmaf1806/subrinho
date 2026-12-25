@@ -61,7 +61,9 @@ const FIRST = 6;
 
 /** Destaques: os primeiros à vista, o resto sob demanda (alguns ingressos trazem dezenas). */
 export function Highlights({ items }: { items: string[] }) {
-  const list = [...new Set(items.map((h) => h.trim().replace(/(?<!\.)\.$/, "")).filter(Boolean))];
+  const all = [...new Set(items.map((h) => h.trim().replace(/(?<!\.)\.$/, "")).filter(Boolean))];
+  // o que ainda não tem tradução vai para o fim da lista
+  const list = [...all.filter((h) => textLang(h) === "pt"), ...all.filter((h) => textLang(h) !== "pt")];
   if (!list.length) return null;
   const row = (h: string) => (
     <li key={h} className="flex items-start gap-3 text-[15px] leading-snug text-ink">

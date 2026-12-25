@@ -349,7 +349,7 @@ describe("Master Vacation Home — busca, casa e cotação", () => {
     expect(await a.getProduct("999999", { ...STAY, pax: { adults: 2 } })).toBeNull();
     expect(await a.getProduct("abc", { ...STAY, pax: { adults: 2 } })).toBeNull();
     const slow = make(fake({ slowQuote: true }), { quoteWaitMs: 6000 });
-    await expect(slow.quote({ productId: "398103", ...STAY, pax: { adults: 2, children: 0 } })).rejects.toThrow(/ainda está calculando/);
+    await expect(slow.quote({ productId: "398103", ...STAY, pax: { adults: 2, children: 0 } })).rejects.toThrow(/ainda estamos calculando/i);
   });
 
   it("limite de requisições (429): respeita o Retry-After sem chamar a Master de novo", async () => {

@@ -1,6 +1,6 @@
 /** Lista de hotéis: filtros, ordem, endereço, faixas de preço e distâncias. */
 import { describe, expect, it } from "vitest";
-import { activeCount, areasOf, filterHotels, filterParams, inBox, mainBox, NO_FILTERS, parseHotelFilters, priceBands, sortHotels, type HotelVM } from "@/lib/hotel-filters";
+import { activeCount, applyPatch, areasOf, filterHotels, filterParams, inBox, mainBox, NO_FILTERS, parseHotelFilters, patchFor, priceBands, sortHotels, type HotelVM } from "@/lib/hotel-filters";
 import { HOTEL_PLACES, kmBetween, kmLabel, placeOf } from "@/lib/hotel-places";
 import { POPULAR_DESTINATIONS } from "@/server/suppliers/hotels/popular";
 import { geoOf } from "@/server/suppliers/hotels/common";
@@ -33,6 +33,22 @@ describe("filtros de hotel", () => {
     expect(refs(sortHotels(list, "preco-desc", null))).toBe("cab");
     expect(refs(sortHotels(list, "estrelas", null))).toBe("cab");
     expect(refs(sortHotels(list, "perto", near))).toBe("abc");
+  });
+  it("recomendados: custo-benefício na frente; sem foto e menos de 3 estrelas atrás", () => {
+    const img = { image: "/f.jpg" };
+    const l = [h("barato", 60, { stars: 2, ...img }), h("bom", 140, { stars: 4, breakfast: true, ...img }), h("semfoto", 90, { stars: 4 }), h("caro", 1200, { stars: 4, ...img }), h("medio", 130, { stars: 3, ...img })];
+    const order = sortHotels(l, "recomendados", null).map((x) => x.ref);
+    expect(order[0]).toBe("bom");
+    expect(order[1]).toBe("medio");
+    expect(order.at(-1)).toBe("semfoto");
+  });
+  it("lista completa chega depois: troca preço, inclui e tira sem perder os outros", () => {
+    const full = [{ ...list[0], total: 1400 }, list[2], h("d", 200)];
+    const p = patchFor(list, full);
+    expect(p.add.map((x) => x.ref)).toEqual(["a", "d"]);
+    expect(p.drop).toEqual(["b"]);
+    expect(applyPatch(list, p)).toEqual(full);
+    expect(applyPatch(list, patchFor(list, list))).toBe(list);
   });
   it("vai e volta pelo endereço, sem aceitar lixo", () => {
     const f = { ...NO_FILTERS, vista: "mapa" as const, ordem: "perto" as const, nome: "lago", estrelas: [4, 5], cafe: true, min: 100, max: 800, bairros: ["Lake Buena Vista", "Disney"], perto: "epcot", km: 10 };

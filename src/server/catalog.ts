@@ -8,9 +8,14 @@ import { mediaUrl, mediaUrls } from "@/server/media";
 import { stripSupplierMentions, stripSupplierMentionsList } from "@/lib/supplier-names";
 import { noEmDash } from "@/lib/text";
 import { adaptersFor, getAdapter } from "@/server/suppliers/registry";
-import { SupplierError, type HotelContent, type OfferOption, type ProductDetail, type ProductSummary, type SearchParams } from "@/server/suppliers/types";
+import { SupplierError, type HotelContent, type OfferOption, type ProductDetail, type ProductSummary, type SearchParams, type SupplierAdapter } from "@/server/suppliers/types";
+import { ptList, ptText } from "@/server/i18n/pt";
 import type { Decimal } from "@/server/pricing/money";
 import type { InstallmentPlan } from "@/server/pricing/engine";
+
+/** Texto do parceiro pronto para a loja: sem nome de fornecedor e em português quando há tradução. */
+const storeText = (t: string | null | undefined) => ptText(stripSupplierMentions(t));
+const storeList = (l: string[] | null | undefined) => ptList(stripSupplierMentionsList(l));
 
 export type DisplayPrice = { pix: Decimal; installment: Decimal; plan: InstallmentPlan; commission?: { amount: Decimal; pct: Decimal } };
 
@@ -39,28 +44,22 @@ function priceOf(ctx: PricingContext, s: { category: Category; supplierCode: str
   }
 }
 
-export async function searchCatalog(
-  tx: Tx,
-  ctx: PricingContext,
-  category: Category,
-  params: SearchParams,
-  opts: { onError?: (supplierCode: string, error: unknown) => void; reveal?: Reveal } = {},
-): Promise<PricedSummary[]> {
-  const reveal = opts.reveal ?? NO_REVEAL;
-  const active = await activeSupplierCodes(tx);
-  const results = await Promise.all(
-    adaptersFor(category, active).map((a) =>
-      a.search(params).catch(async (e) => {
-        if (!(e instanceof SupplierError)) console.error(`[busca] ${a.code}:`, e);
-        else if (e.message && !/^Informe|^Escolha|^Cada quarto|^O check|^Estadias/.test(e.message)) console.warn(`[busca] ${a.code}: ${e.message}`);
-        opts.onError?.(a.code, e);
-        await recordSupplierFailure(tx, a.code, e, "busca");
-        return [] as ProductSummary[];
-      }),
-    ),
-  );
+type SearchOpts = { onError?: (supplierCode: string, error: unknown) => void; reveal?: Reveal };
+
+function runSearch(tx: Tx, a: SupplierAdapter, params: SearchParams, opts: SearchOpts): Promise<ProductSummary[]> {
+  return a.search(params).catch(async (e) => {
+    if (!(e instanceof SupplierError)) console.error(`[busca] ${a.code}:`, e);
+    else if (e.message && !/^Informe|^Escolha|^Cada quarto|^O check|^Estadias/.test(e.message)) console.warn(`[busca] ${a.code}: ${e.message}`);
+    opts.onError?.(a.code, e);
+    await recordSupplierFailure(tx, a.code, e, "busca");
+    return [] as ProductSummary[];
+  });
+}
+
+/** Resultados dos fornecedores → lista da loja: com preço, sem repetir hotel, do mais barato ao mais caro. */
+function mergeResults(ctx: PricingContext, lists: ProductSummary[][], reveal: Reveal): PricedSummary[] {
   const priced: PricedSummary[] = [];
-  for (const s of results.flat()) {
+  for (const s of lists.flat()) {
     const price = priceOf(ctx, s, null, s, reveal);
     // sem tarifa (preço zero) não dá para vender: fica fora da vitrine e da busca
     if (price && price.pix.gt(0)) priced.push({ ...s, price, offers: 1 });
@@ -73,12 +72,54 @@ export async function searchCatalog(
     if (!cur) grouped.set(key, p);
     else {
       const best = p.price.pix.lt(cur.price.pix) ? p : cur;
-      // a posição pode vir só de um dos fornecedores
-      grouped.set(key, { ...best, geo: best.geo ?? cur.geo ?? p.geo, offers: cur.offers + 1 });
+      // a posição e a foto podem vir só de um dos fornecedores
+      grouped.set(key, { ...best, geo: best.geo ?? cur.geo ?? p.geo, imageUrl: best.imageUrl ?? cur.imageUrl ?? p.imageUrl, offers: cur.offers + 1 });
     }
   }
   // fotos pelo domínio da loja (o endereço original revela o fornecedor)
   return [...grouped.values()].sort((a, b) => a.price.pix.comparedTo(b.price.pix)).map((p) => ({ ...p, title: noEmDash(p.title), subtitle: noEmDash(p.subtitle), location: noEmDash(p.location), imageUrl: mediaUrl(p.imageUrl) }));
+}
+
+export async function searchCatalog(tx: Tx, ctx: PricingContext, category: Category, params: SearchParams, opts: SearchOpts = {}): Promise<PricedSummary[]> {
+  const active = await activeSupplierCodes(tx);
+  const results = await Promise.all(adaptersFor(category, active).map((a) => runSearch(tx, a, params, opts)));
+  return mergeResults(ctx, results, opts.reveal ?? NO_REVEAL);
+}
+
+/** Tempo dado à busca completa depois que já existe algo para mostrar. */
+const GRACE_MS = 600;
+
+/**
+ * Busca em duas etapas, para fornecedor lento: `first` sai assim que há o que mostrar (lista guardada,
+ * primeiros resultados ou um fornecedor mais rápido) e `rest` traz a lista completa e atual.
+ * `rest` = null quando `first` já é a lista completa. Nunca rejeita.
+ */
+export async function searchCatalogLive(tx: Tx, ctx: PricingContext, category: Category, params: SearchParams, opts: SearchOpts = {}): Promise<{ first: PricedSummary[]; rest: Promise<PricedSummary[]> | null }> {
+  const reveal = opts.reveal ?? NO_REVEAL;
+  const adapters = adaptersFor(category, await activeSupplierCodes(tx));
+  const got = new Map<string, ProductSummary[]>();
+  let ready!: () => void;
+  const something = new Promise<void>((r) => (ready = r));
+  const full = Promise.all(
+    adapters.map(async (a) => {
+      const list = await runSearch(tx, a, params, opts);
+      if (list.length || !got.has(a.code)) got.set(a.code, list);
+      if (list.length) ready();
+      return list;
+    }),
+  );
+  for (const a of adapters)
+    a.quickSearch?.(params)
+      .then((list) => {
+        if (!list.length || got.has(a.code)) return;
+        got.set(a.code, list);
+        ready();
+      })
+      .catch(() => {}); // a busca completa é quem informa a falha
+  const done = await Promise.race([full.then(() => true), something.then(() => new Promise<false>((r) => setTimeout(() => r(false), GRACE_MS)))]);
+  if (done) return { first: mergeResults(ctx, [...got.values()], reveal), rest: null };
+  // `got` no fim: a lista completa de cada fornecedor (ou a guardada, se ele falhou agora)
+  return { first: mergeResults(ctx, [...got.values()], reveal), rest: full.then(() => mergeResults(ctx, [...got.values()], reveal)) };
 }
 
 export async function getProductDetail(
@@ -136,19 +177,19 @@ export async function getProductDetail(
     title: noEmDash(detail.title),
     subtitle: noEmDash(detail.subtitle),
     location: noEmDash(detail.location),
-    description: stripSupplierMentions(detail.description),
-    highlights: detail.highlights.map((h) => noEmDash(h)),
-    info: detail.info.map((i) => ({ ...i, value: noEmDash(i.value) })),
+    description: storeText(detail.description),
+    highlights: ptList(detail.highlights.map((h) => noEmDash(h))),
+    info: detail.info.map((i) => ({ ...i, value: ptText(noEmDash(i.value)) })),
     imageUrl: mediaUrl(detail.imageUrl),
     gallery: detail.gallery ? mediaUrls(detail.gallery) : undefined,
     price,
     options: options.map((o) => ({
       ...o,
       title: noEmDash(o.title),
-      description: noEmDash(o.description),
+      description: ptText(noEmDash(o.description)),
       attributes: o.attributes?.map((a) => ({ ...a, value: noEmDash(a.value) })),
-      notes: o.notes ? stripSupplierMentionsList(o.notes) : o.notes,
-      room: o.room ? { ...o.room, photos: mediaUrls(o.room.photos), amenities: stripSupplierMentionsList(o.room.amenities) } : o.room,
+      notes: o.notes ? storeList(o.notes) : o.notes,
+      room: o.room ? { ...o.room, photos: mediaUrls(o.room.photos), amenities: storeList(o.room.amenities) } : o.room,
     })),
     hotel: detail.hotel ? hotelForStore(detail.hotel) : detail.hotel,
   };
@@ -162,12 +203,12 @@ function hotelForStore(h: HotelContent): HotelContent {
       const url = mediaUrl(p.url);
       return url ? [{ url, tag: p.tag }] : [];
     }),
-    about: h.about.map((a) => ({ ...a, text: stripSupplierMentions(a.text) })).filter((a) => a.text),
-    amenities: h.amenities.map((g) => ({ ...g, items: stripSupplierMentionsList(g.items) })).filter((g) => g.items.length),
-    roomAmenities: stripSupplierMentionsList(h.roomAmenities),
+    about: h.about.map((a) => ({ ...a, text: storeText(a.text) })).filter((a) => a.text),
+    amenities: h.amenities.map((g) => ({ ...g, items: storeList(g.items) })).filter((g) => g.items.length),
+    roomAmenities: storeList(h.roomAmenities),
     nearby: h.nearby.filter((n) => stripSupplierMentions(n.name)).map((n) => ({ ...n, name: noEmDash(n.name) })),
-    policies: h.policies.map((p) => ({ ...p, items: stripSupplierMentionsList(p.items) })).filter((p) => p.items.length),
-    issues: h.issues.map((i) => ({ ...i, text: stripSupplierMentions(i.text) })).filter((i) => i.text),
+    policies: h.policies.map((p) => ({ ...p, items: storeList(p.items) })).filter((p) => p.items.length),
+    issues: h.issues.map((i) => ({ ...i, text: storeText(i.text) })).filter((i) => i.text),
   };
 }
 
@@ -216,12 +257,12 @@ function storyOf(d: ProductDetail | null): ProductStory | null {
   if (!d) return null;
   const h = d.hotel ? hotelForStore(d.hotel) : null;
   const photos = h?.photos.length ? h.photos.map((p) => ({ url: p.url, tag: p.tag })) : mediaUrls(d.gallery ?? []).map((url) => ({ url, tag: null }));
-  const text = stripSupplierMentions(d.description);
+  const text = storeText(d.description);
   return {
     photos: photos.slice(0, 40),
     about: (h?.about.length ? h.about : text.split(/\n{2,}/).map((t) => ({ title: null, text: t.trim() }))).filter((a) => a.text).slice(0, 8),
     amenities: [...new Set([...(h?.amenities.flatMap((g) => g.items) ?? []), ...(h?.roomAmenities ?? [])])].slice(0, 60),
-    highlights: stripSupplierMentionsList(d.highlights).map((x) => noEmDash(x)).slice(0, 12),
+    highlights: storeList(d.highlights).map((x) => noEmDash(x)).slice(0, 12),
     nearby: (h?.nearby ?? []).map((n) => ({ name: n.name, distance: n.distance })).slice(0, 10),
     policies: (h?.policies ?? []).slice(0, 6),
     map: h?.coordinates ?? null,

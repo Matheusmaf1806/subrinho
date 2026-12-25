@@ -32,7 +32,7 @@ import { iconicFirst } from "./_lib/tickets";
 import { HousesShowcase } from "./_components/home/houses-showcase";
 import { TrustBento } from "./_components/home/trust-bento";
 import { guideOf } from "@/lib/destinations";
-import { HOTEL_PLACES, kmBetween } from "@/lib/hotel-places";
+import { HOTEL_PLACES, hotelsOffered, kmBetween } from "@/lib/hotel-places";
 
 /** Cidades do palco "Para onde vamos?" (nome igual ao da busca). */
 const DESTINATIONS: { name: string; image: PhotoKey; country: string; tz: string; hotel: string }[] = [
@@ -96,7 +96,7 @@ export default async function StoreHome({ params }: { params: Promise<{ slug: st
     const known = dest(cat);
     return names.filter((n) => known.includes(n));
   };
-  const cities: Record<string, string[]> = { ingressos: served("TICKETS"), hospedagem: names, casas: served("HOUSES") };
+  const cities: Record<string, string[]> = { ingressos: served("TICKETS"), hospedagem: DESTINATIONS.filter((x) => hotelsOffered(x.hotel)).map((x) => x.name), casas: served("HOUSES") };
 
   // palco: cada cidade só mostra o que a loja vende e atende lá
   const stage: StageCity[] = DESTINATIONS.map((x) => {
@@ -109,7 +109,7 @@ export default async function StoreHome({ params }: { params: Promise<{ slug: st
       km: kmBetween(SAO_PAULO, place),
       links: [
         ...(live.has("TICKETS") && cities.ingressos.includes(x.name) ? [{ label: "Ver ingressos", href: `${sb}/ingressos?${toQuery({ destino: x.name })}` }] : []),
-        ...(live.has("LODGING") ? [{ label: "Hotéis", href: `${sb}/hospedagem?${new URLSearchParams({ destino: x.name, dest: `p:${x.hotel}` })}` }] : []),
+        ...(live.has("LODGING") && hotelsOffered(x.hotel) ? [{ label: "Hotéis", href: `${sb}/hospedagem?${new URLSearchParams({ destino: x.name, dest: `p:${x.hotel}` })}` }] : []),
         ...(live.has("HOUSES") && cities.casas.includes(x.name) ? [{ label: "Casas", href: `${sb}/casas?${toQuery({ destino: x.name })}` }] : []),
         ...(guideOf(x.hotel) ? [{ label: "Guia", href: `${sb}/destinos/${x.hotel}` }] : []),
       ],

@@ -128,6 +128,31 @@ describe("GGT | Best Buy — busca", () => {
     await a.search({ destinationKey: "p:paris", destination: "Paris", ...STAY, pax: PAX });
     expect(g.calls.filter((c) => c.type === 11).length).toBe(1);
   });
+
+  it("primeiros resultados: consulta curta quando não há nada guardado; depois, a lista guardada sem consultar", async () => {
+    const g = fakeGgt();
+    const a = createGgtAdapter(cfg, { fetch: g.fetchImpl });
+    const p = { destinationKey: "p:paris", destination: "Paris", ...STAY, pax: PAX };
+    expect((await a.quickSearch!(p)).length).toBe(3);
+    expect(g.calls.at(-1)!.inner).toContain("<MaximumWaitTime>4<");
+    await a.search(p); // a completa não aproveita a curta
+    expect(g.calls.at(-1)!.inner).toContain("<MaximumWaitTime>15<");
+    const n = g.calls.length;
+    expect((await a.quickSearch!(p)).length).toBe(3);
+    expect(g.calls.length).toBe(n);
+  });
+
+  it("lista com mais de 10 minutos: a busca consulta de novo; o bloco de apoio usa a guardada", async () => {
+    const g = fakeGgt();
+    const a = createGgtAdapter(cfg, { fetch: g.fetchImpl });
+    const p = { destinationKey: "p:paris", destination: "Paris", ...STAY, pax: PAX };
+    const t0 = Date.now();
+    await a.search(p);
+    vi.setSystemTime(t0 + 11 * 60_000);
+    await a.search(p);
+    expect(g.calls.filter((c) => c.type === 11).length).toBe(2);
+    vi.setSystemTime(t0);
+  });
 });
 
 describe("GGT | Best Buy — hotel", () => {
