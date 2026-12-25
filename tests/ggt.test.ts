@@ -134,7 +134,7 @@ describe("GGT | Best Buy — busca", () => {
     const a = createGgtAdapter(cfg, { fetch: g.fetchImpl });
     const p = { destinationKey: "p:paris", destination: "Paris", ...STAY, pax: PAX };
     expect((await a.quickSearch!(p)).length).toBe(3);
-    expect(g.calls.at(-1)!.inner).toContain("<MaximumWaitTime>4<");
+    expect(g.calls.at(-1)!.inner).toContain("<MaximumWaitTime>2<");
     await a.search(p); // a completa não aproveita a curta
     expect(g.calls.at(-1)!.inner).toContain("<MaximumWaitTime>15<");
     const n = g.calls.length;

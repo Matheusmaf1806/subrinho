@@ -54,11 +54,16 @@ export function HotelExplorer({ hotels: opening, more: coming = null, initial, l
     void coming.then(
       (p) => {
         if (!on) return;
-        setSearching(false);
         if (p.failed) setPartial(true);
         const reading = (top.current?.getBoundingClientRect().top ?? 0) < -240;
-        if (reading && p.add.length + p.drop.length > 0) setWaiting(p);
-        else startTransition(() => setHotels((cur) => applyPatch(cur, p)));
+        if (reading && p.add.length + p.drop.length > 0) {
+          setSearching(false);
+          setWaiting(p);
+        } else
+          startTransition(() => {
+            setHotels((cur) => applyPatch(cur, p));
+            setSearching(false);
+          });
       },
       () => on && setSearching(false),
     );

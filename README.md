@@ -388,7 +388,7 @@ fornecedores de API real (categorias sem fornecedor aparecem como “Em breve”
 - **Pix automático:** o Pix pelo PayPal é liberação limitada (depende da conta). Até lá, o Pix usa a chave `PIX_KEY`
   com confirmação no Painel Subrinho; um gateway de Pix entra como mais um `PaymentProvider`.
 - **Agendador:** chame `/api/cron/fortnight-close` nos dias 1 e 16, `/api/cron/fx-refresh` periodicamente e
-  `/api/cron/daily` uma vez por dia (já configurado em `vercel.json`; em outro host, use qualquer cron com
+  `/api/cron/daily` e `/api/cron/hoteis` (deixa prontas as buscas dos destinos em destaque) uma vez por dia (já configurado em `vercel.json`; em outro host, use qualquer cron com
   `Authorization: Bearer $CRON_SECRET`).
 - **Nota fiscal automática:** hoje a nota é registrada no painel. Para emitir sozinha, plugue um emissor de NFS-e
   (ex.: NFE.io, Focus NFe) em `src/server/invoices.ts`, com os dados fiscais da empresa (inscrição municipal,
