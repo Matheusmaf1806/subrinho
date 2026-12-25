@@ -7,6 +7,7 @@ import { StoreFooter } from "./_components/store-footer";
 import { StoreHeader } from "./_components/store-header";
 import { NavFeedback } from "./_components/nav-feedback";
 import { agencyView } from "./_lib/insight";
+import { HelpButton } from "./_components/help-button";
 import { ScrollState } from "./_components/scroll-state";
 import { StoreTracking } from "./_components/tracking";
 import { storeCategories } from "./_lib/categories";
@@ -44,7 +45,7 @@ export default async function StoreLayout({ children, params }: { children: Reac
   return (
     <div style={themeStyle(store)} data-serif={fontOf(store.fontFamily).display ? "" : undefined} data-agency={agency && !agency.asClient ? "" : undefined} className="store-root flex min-h-screen flex-col bg-paper font-sans text-ink">
       <ThemeRoot theme={store} />
-      <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-ink focus:px-5 focus:py-3 focus:text-[15px] focus:font-semibold focus:text-white">
+      <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-ink focus:px-5 focus:py-3 focus:text-[16px] focus:font-semibold focus:text-white">
         Pular para o conteúdo
       </a>
       <Suspense fallback={null}>
@@ -55,6 +56,7 @@ export default async function StoreLayout({ children, params }: { children: Reac
         {children}
       </div>
       <ScrollState />
+      {store.whatsapp && <HelpButton number={store.whatsapp.replace(/\D/g, "")} storeName={store.name} base={base} />}
       <StoreFooter
         store={store}
         base={base}

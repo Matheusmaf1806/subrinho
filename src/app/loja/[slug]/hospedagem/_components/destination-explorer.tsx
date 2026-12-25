@@ -58,7 +58,7 @@ export function DestinationExplorer({ base, query, others }: { base: string; /**
           </h2>
           <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:px-0" role="group" aria-label="Região">
             {(["Mais procurados", ...REGIONS] as Tab[]).map((r) => (
-              <button key={r} type="button" aria-pressed={tab === r} onClick={() => setTab(r)} className={cn("h-10 shrink-0 rounded-full px-4 text-[14px] font-semibold transition", tab === r ? "bg-ink text-white" : "bg-surface text-ink hover:bg-surface-2")}>
+              <button key={r} type="button" aria-pressed={tab === r} onClick={() => setTab(r)} className={cn("h-10 shrink-0 rounded-full px-4 text-[15px] font-semibold transition", tab === r ? "bg-ink text-white" : "bg-surface text-ink hover:bg-surface-2")}>
                 {r}
               </button>
             ))}
@@ -74,7 +74,7 @@ export function DestinationExplorer({ base, query, others }: { base: string; /**
                 <ArrowUpRight aria-hidden className="absolute right-4 top-4 h-6 w-6 opacity-80 transition duration-300 group-hover:-translate-y-1 group-hover:translate-x-1 sm:right-6 sm:top-6" />
                 <span className="absolute inset-x-4 bottom-4 sm:inset-x-6 sm:bottom-5">
                   <span className="block text-[1.45rem] font-semibold leading-none tracking-[-0.04em] sm:text-[1.9rem]">{p.name}</span>
-                  <span className="mt-1.5 block text-[13px] text-white/80">{p.country}</span>
+                  <span className="mt-1.5 block text-[14px] text-white/80">{p.country}</span>
                 </span>
               </Link>
             </li>
@@ -83,7 +83,7 @@ export function DestinationExplorer({ base, query, others }: { base: string; /**
         {tab === "Europa" && list.length > 7 && (
           <div className="mt-4 flex flex-wrap gap-2">
             {list.slice(7).map((p) => (
-              <Link key={p.id} href={href(p.id, p.name)} className="rounded-full bg-surface px-4 py-2.5 text-[14px] font-semibold text-ink transition hover:bg-ink hover:text-white">
+              <Link key={p.id} href={href(p.id, p.name)} className="rounded-full bg-surface px-4 py-2.5 text-[15px] font-semibold text-ink transition hover:bg-ink hover:text-white">
                 {p.name}
               </Link>
             ))}
@@ -102,7 +102,7 @@ export function DestinationExplorer({ base, query, others }: { base: string; /**
                 <li key={p.id}>
                   <Link href={href(p.id, p.name)} prefetch={false} onMouseEnter={() => setFocus(p.id)} onFocus={() => setFocus(p.id)} className={cn("flex items-center justify-between gap-3 border-b border-white/10 py-2.5 transition", focus === p.id ? "text-white" : "text-white/75 hover:text-white")}>
                     <span className="text-[17px] font-semibold tracking-[-0.02em]">{p.name}</span>
-                    <span className="text-[13px] text-white/75">{p.country}</span>
+                    <span className="text-[14px] text-white/75">{p.country}</span>
                   </Link>
                 </li>
               ))}
@@ -119,7 +119,7 @@ export function DestinationExplorer({ base, query, others }: { base: string; /**
           <h2 id="mais-destinos" className="text-[clamp(1.9rem,3vw,2.75rem)] font-semibold tracking-[-0.035em] text-ink">Mais destinos</h2>
           <div className="mt-4 flex flex-wrap gap-2">
             {others.map((p) => (
-              <Link key={p.id} href={href(p.id, p.label)} prefetch={false} className="rounded-full bg-surface px-4 py-2.5 text-[14px] font-semibold text-ink transition hover:bg-ink hover:text-white">
+              <Link key={p.id} href={href(p.id, p.label)} prefetch={false} className="rounded-full bg-surface px-4 py-2.5 text-[15px] font-semibold text-ink transition hover:bg-ink hover:text-white">
                 {p.label}
               </Link>
             ))}

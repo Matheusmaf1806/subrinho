@@ -1,3 +1,4 @@
+import { plainCancel } from "@/lib/plain-cancel";
 import { roomNamePt } from "@/lib/room-name";
 import { TrackEvent } from "../../_components/tracking";
 import { JsonLd } from "../../_components/json-ld";
@@ -108,11 +109,11 @@ export default async function HotelDetail({
       <JsonLd graph={[breadcrumbLd(store, [{ name: "Hospedagem", path: "/hospedagem" }, { name: p.title, path: `/hospedagem/${ref}` }]), productLd(store, p, `/hospedagem/${ref}`, productSummary(p))]} />
       <TrackEvent name="view_item" params={{ name: p.title, category: "Hospedagem", value: p.price ? Number(p.price.pix) : undefined }} />
       {/* ───────── Cabeçalho ───────── */}
-      <Link href={`${base}?${lodgingQuery(d)}`} className="group inline-flex h-11 items-center gap-2 rounded-full bg-white px-4 text-[13px] font-semibold text-ink shadow-[0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-black/[0.06] transition hover:ring-ink/20">
+      <Link href={`${base}?${lodgingQuery(d)}`} className="group inline-flex h-11 items-center gap-2 rounded-full bg-white px-4 text-[14px] font-semibold text-ink shadow-[0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-black/[0.06] transition hover:ring-ink/20">
         <span className="transition group-hover:-translate-x-0.5">←</span> Voltar para hotéis
       </Link>
       <div className="mt-6 max-w-[1100px]">
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-muted">
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-muted">
           {p.stars ? (
             <span role="img" className="font-semibold text-amber-700" aria-label={`${p.stars} estrelas`}>
               {"★".repeat(Math.floor(p.stars))}
@@ -133,17 +134,17 @@ export default async function HotelDetail({
         </h1>
         <div className="mt-4 flex flex-wrap gap-2">
           {withBreakfast > 0 && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3.5 py-1.5 text-[13px] font-semibold text-ink">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3.5 py-1.5 text-[14px] font-semibold text-ink">
               <Coffee className="h-4 w-4" aria-hidden /> Café da manhã em {withBreakfast === p.options.length ? "todas as opções" : `${withBreakfast} opç${withBreakfast > 1 ? "ões" : "ão"}`}
             </span>
           )}
           {withFree > 0 && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3.5 py-1.5 text-[13px] font-semibold text-emerald-800">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3.5 py-1.5 text-[14px] font-semibold text-emerald-800">
               <BadgeCheck className="h-4 w-4" aria-hidden /> Cancelamento grátis disponível
             </span>
           )}
           {h.times.checkInFrom && (
-            <span className="rounded-full bg-surface px-3.5 py-1.5 text-[13px] font-semibold text-ink">
+            <span className="rounded-full bg-surface px-3.5 py-1.5 text-[14px] font-semibold text-ink">
               Check-in {h.times.checkInFrom}
               {h.times.checkOutUntil ? ` · Check-out ${h.times.checkOutUntil}` : ""}
             </span>
@@ -156,14 +157,14 @@ export default async function HotelDetail({
         {h.photos.length ? (
           <HotelGallery photos={h.photos} title={p.title} />
         ) : (
-          <div className="grid h-[220px] place-items-center rounded-card bg-surface text-[14px] font-semibold text-muted">O hotel ainda não enviou fotos.</div>
+          <div className="grid h-[220px] place-items-center rounded-card bg-surface text-[15px] font-semibold text-muted">O hotel ainda não enviou fotos.</div>
         )}
       </div>
 
       {/* ───────── Menu das seções ───────── */}
       <nav className="no-scrollbar sticky top-[var(--store-top,72px)] z-30 -mx-4 mt-8 flex gap-1 overflow-x-auto border-b border-line bg-paper/95 px-4 backdrop-blur-xl sm:-mx-8 sm:px-8" aria-label="Seções do hotel">
         {nav.map((n) => (
-          <a key={n.href} href={n.href} className="shrink-0 border-b-2 border-transparent px-3 py-4 text-[14px] font-semibold text-muted transition hover:border-ink/30 hover:text-ink">
+          <a key={n.href} href={n.href} className="shrink-0 border-b-2 border-transparent px-3 py-4 text-[15px] font-semibold text-muted transition hover:border-ink/30 hover:text-ink">
             {n.label}
           </a>
         ))}
@@ -182,7 +183,7 @@ export default async function HotelDetail({
         {/* ───────── Quartos ───────── */}
         <section id="quartos" className="scroll-mt-[calc(var(--store-top,72px)+72px)]">
           <SectionHeading title="Escolha o seu quarto" />
-          <p className="-mt-3 mb-5 text-[15px] text-muted">
+          <p className="-mt-3 mb-5 text-[16px] text-muted">
             {date(d.checkin)} a {date(d.checkout)} · {nights} noite{nights > 1 ? "s" : ""} · {pax}
             {ages.length ? ` (${ages.map((a) => (a === 0 ? "< 1 ano" : `${a} ano${a > 1 ? "s" : ""}`)).join(", ")})` : ""}
           </p>
@@ -193,10 +194,10 @@ export default async function HotelDetail({
           </div>
           {common.length > 0 && (
             <div id="avisos-quartos" className="mb-5 scroll-mt-[calc(var(--store-top,72px)+72px)] rounded-card bg-amber-50/70 p-4 ring-1 ring-inset ring-amber-200/70 sm:px-5">
-              <p className="text-[13px] font-semibold text-ink">Avisos das opções</p>
+              <p className="text-[14px] font-semibold text-ink">Avisos das opções</p>
               <ul className="mt-1.5 space-y-1">
                 {common.map((n) => (
-                  <li key={n} className="flex items-start gap-1.5 text-[13px] text-ink/75">
+                  <li key={n} className="flex items-start gap-1.5 text-[14px] text-ink/75">
                     <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted" aria-hidden />
                     <span>
                       {n}
@@ -210,7 +211,7 @@ export default async function HotelDetail({
           {p.options.length === 0 ? (
             <div className="rounded-card bg-surface p-8 text-center">
               <p className="text-xl font-semibold tracking-[-0.03em] text-ink">Sem quartos disponíveis para estas datas e hóspedes.</p>
-              <p className="mt-2 text-[15px] text-muted">Altere as datas ou a quantidade de hóspedes acima.</p>
+              <p className="mt-2 text-[16px] text-muted">Altere as datas ou a quantidade de hóspedes acima.</p>
             </div>
           ) : (
             <RoomFilters rooms={p.options.map((o) => ({ cafe: WITH_BREAKFAST.test(board(o)), gratis: !!o.freeCancellationUntil }))}>
@@ -234,11 +235,11 @@ export default async function HotelDetail({
                       <div className="min-w-0 p-5 sm:p-6">
                         <h3 className="text-xl font-semibold tracking-[-0.03em] text-ink">{roomNamePt(o.title) ?? o.title}</h3>
                         {roomNamePt(o.title) && (
-                          <p className="mt-0.5 text-[12px] text-muted">
+                          <p className="mt-0.5 text-[14px] text-muted">
                             No voucher: <span lang="en">{o.title}</span>
                           </p>
                         )}
-                        <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] text-ink/75">
+                        <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[15px] text-ink/75">
                           <span className="inline-flex items-center gap-1.5">
                             {breakfast ? <Coffee className="h-4 w-4 text-accent-ink" aria-hidden /> : <BedDouble className="h-4 w-4 text-muted" aria-hidden />} {board(o)}
                           </span>
@@ -250,32 +251,32 @@ export default async function HotelDetail({
                         </p>
                         <div className="mt-3 flex flex-wrap gap-1.5">
                           {cancel && (
-                            <span className={cn("inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold", o.freeCancellationUntil ? "bg-emerald-100 text-emerald-800" : "bg-surface text-ink")}>
+                            <span className={cn("inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[14px] font-semibold", o.freeCancellationUntil ? "bg-emerald-100 text-emerald-800" : "bg-surface text-ink")}>
                               {o.freeCancellationUntil && <BadgeCheck className="h-3.5 w-3.5" aria-hidden />}
-                              {cancel.value}
+                              {plainCancel(cancel.value)}
                             </span>
                           )}
                           {o.attributes
                             ?.filter((a) => a.label !== "Cancelamento" && a.label !== "Regime")
                             .map((a) => (
-                              <span key={a.label} className="rounded-full bg-surface px-3 py-1.5 text-xs font-semibold text-ink">
+                              <span key={a.label} className="rounded-full bg-surface px-3 py-1.5 text-[14px] font-semibold text-ink">
                                 {a.label}: {a.value}
                               </span>
                             ))}
                           {shared.map((c) => (
-                            <a key={c} href="#avisos-quartos" className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900 ring-1 ring-inset ring-amber-200">
+                            <a key={c} href="#avisos-quartos" className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-3 py-1.5 text-[14px] font-semibold text-amber-900 ring-1 ring-inset ring-amber-200">
                               <Info className="h-3.5 w-3.5" aria-hidden /> {c}
                             </a>
                           ))}
                           {!o.available && <Badge tone="danger">Não comporta esta ocupação</Badge>}
                         </div>
                         {o.room && o.room.amenities.length > 0 && (
-                          <p className="mt-3 text-[13px] leading-relaxed text-muted">{o.room.amenities.slice(0, 8).join(" · ")}</p>
+                          <p className="mt-3 text-[14px] leading-relaxed text-muted">{o.room.amenities.slice(0, 8).join(" · ")}</p>
                         )}
                         {notes.length > 0 && (
                           <ul className="mt-3 space-y-1">
                             {notes.map((n) => (
-                              <li key={n} className="flex items-start gap-1.5 text-[13px] text-ink/75">
+                              <li key={n} className="flex items-start gap-1.5 text-[14px] text-ink/75">
                                 <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted" aria-hidden /> {n}
                               </li>
                             ))}
@@ -319,7 +320,7 @@ export default async function HotelDetail({
               </ul>
             </RoomFilters>
           )}
-          <p className="mt-6 text-[13px] text-muted">Preços para a estadia completa. Ao reservar, consultamos o preço de novo para garantir o valor final.</p>
+          <p className="mt-6 text-[14px] text-muted">Preços para a estadia completa. Ao reservar, consultamos o preço de novo para garantir o valor final.</p>
         </section>
 
         <HotelAmenities h={h} />
@@ -363,7 +364,7 @@ export default async function HotelDetail({
           nights={nights}
         />
       </div>
-      <MobileBookingBar price={fromPrice} nights={nights} />
+      <MobileBookingBar price={fromPrice} nights={nights} help={store.whatsapp ? `https://wa.me/${store.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(`Olá! Estou vendo o hotel ${p.title} e preciso de ajuda.`)}` : null} />
     </main>
   );
 }

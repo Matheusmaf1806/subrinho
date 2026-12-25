@@ -34,9 +34,9 @@ export function CategoryPanels({ base, categories, prices, cities }: { base: str
             <div className="absolute inset-x-0 bottom-0 p-5 lg:p-6">
               <div className="more w-[min(20rem,calc(100vw-2.5rem))]">
                 <p className="text-[17px] leading-snug">{t.line}</p>
-                {prices[c.slug] && <p className="mt-2 text-[15px] font-semibold tabular">A partir de {prices[c.slug]}</p>}
+                {prices[c.slug] && <p className="mt-2 text-[16px] font-semibold tabular">A partir de {prices[c.slug]}</p>}
                 {links.length > 0 && (
-                  <ul className="mt-3 flex gap-5 text-[15px] font-semibold" aria-label={`${c.short} por destino`}>
+                  <ul className="mt-3 flex gap-5 text-[16px] font-semibold" aria-label={`${c.short} por destino`}>
                     {links.map((city) => (
                       <li key={city}>
                         <Link href={`${href}?${toQuery({ destino: city })}`} className="relative z-10 inline-flex min-h-9 items-center underline decoration-white/50 underline-offset-[5px] hover:decoration-white">

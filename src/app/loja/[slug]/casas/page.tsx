@@ -110,7 +110,7 @@ export default async function HousesPage({ params, searchParams }: { params: Pro
         </ListingHeader>
       )}
       <div className="mx-auto max-w-[1440px] px-4 pb-8 pt-8 sm:px-8 sm:pt-12">
-        <p className="mb-8 text-[15px] text-muted">
+        <p className="mb-8 text-[16px] text-muted">
           {filtered.length} {filtered.length === 1 ? "casa disponível" : "casas disponíveis"}
           {d.destino ? ` em “${d.destino}”` : ""} · {date(d.checkin)} a {date(d.checkout)} · {note}
           {pages > 1 ? ` · página ${page} de ${pages}` : ""}
@@ -118,7 +118,7 @@ export default async function HousesPage({ params, searchParams }: { params: Pro
         {failures.length > 0 && results.length > 0 && <Alert tone="info" className="mb-8">Parte das casas não carregou agora. Atualize em instantes para ver todas.</Alert>}
         {results.length > 1 && (
           <div className="no-scrollbar -mx-4 mb-8 flex items-center gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
-            <span className="mr-1 shrink-0 text-[13px] font-semibold text-muted">Ordenar</span>
+            <span className="mr-1 shrink-0 text-[14px] font-semibold text-muted">Ordenar</span>
             <FilterChip href={link({ ordem: "preco" })} active={f.ordem === "preco"}>
               Menor preço
             </FilterChip>
@@ -142,7 +142,7 @@ export default async function HousesPage({ params, searchParams }: { params: Pro
                 </FilterChip>
               ))}
             {(f.piscina || f.quartos > 0) && (
-              <Link href={link({ piscina: false, quartos: 0 })} scroll={false} className="inline-flex h-10 shrink-0 items-center px-2 text-[14px] font-semibold text-muted underline-offset-2 hover:underline">
+              <Link href={link({ piscina: false, quartos: 0 })} scroll={false} className="inline-flex h-10 shrink-0 items-center px-2 text-[15px] font-semibold text-muted underline-offset-2 hover:underline">
                 Limpar filtros
               </Link>
             )}
@@ -151,7 +151,7 @@ export default async function HousesPage({ params, searchParams }: { params: Pro
         {results.length > 0 && filtered.length === 0 ? (
           <div className="rounded-card bg-surface p-8 text-center">
             <p className="text-lg font-semibold text-ink">Nenhuma casa com esses filtros.</p>
-            <Link href={link({ piscina: false, quartos: 0 })} className="mt-2 inline-block text-[14px] font-semibold text-accent-ink underline">
+            <Link href={link({ piscina: false, quartos: 0 })} className="mt-2 inline-block text-[15px] font-semibold text-accent-ink underline">
               Limpar filtros
             </Link>
           </div>
@@ -163,7 +163,7 @@ export default async function HousesPage({ params, searchParams }: { params: Pro
           ) : (
             <div className="space-y-4">
               <NoResults what="casa" />
-              <p className="text-center text-[14px] text-muted">Casas costumam ter estadia mínima: tente outras datas, mais noites ou menos hóspedes.</p>
+              <p className="text-center text-[15px] text-muted">Casas costumam ter estadia mínima: tente outras datas, mais noites ou menos hóspedes.</p>
             </div>
           )
         ) : (
@@ -183,7 +183,7 @@ export default async function HousesPage({ params, searchParams }: { params: Pro
                 ← Anterior
               </ButtonLink>
             )}
-            <span className="px-3 text-[14px] font-semibold text-muted tabular">
+            <span className="px-3 text-[15px] font-semibold text-muted tabular">
               {page} / {pages}
             </span>
             {page < pages && (

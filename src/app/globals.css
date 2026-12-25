@@ -1372,7 +1372,7 @@ body:has(.store-root:not([data-agency])) [data-commission] {
   box-shadow: 0 2px 5px rgba(10, 10, 20, 0.35);
 }
 .map-place[data-on="1"] {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
 }
 .map-place[data-on="1"]::before {
@@ -1611,5 +1611,20 @@ body:has(.store-root:not([data-agency])) [data-commission] {
   .stage-plane,
   .stage-timer {
     animation: none;
+  }
+}
+
+/* "Precisa de ajuda?": no mapa de hotéis cobriria os cartões */
+.help-button {
+  bottom: max(1rem, env(safe-area-inset-bottom));
+}
+body:has([data-no-help]) .help-button {
+  display: none;
+}
+@media (max-width: 1023px) {
+  /* a barra já tem "Ajuda"; com o teclado aberto o botão cobriria o campo */
+  body:has([data-bottom-bar]) .help-button,
+  body:has(:is(input:not([type="radio"], [type="checkbox"]), textarea, select):focus) .help-button {
+    display: none;
   }
 }

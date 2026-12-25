@@ -67,7 +67,7 @@ export function DestinationField({ value, destKey, placeholder, className, optio
   return (
     // o visual da célula (fundo, espaçamento, divisória) vem da barra de busca em `className`
     <div className={cn("relative", className)}>
-      <label htmlFor={`${listId}-input`} className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
+      <label htmlFor={`${listId}-input`} className="block text-[14px] font-semibold text-muted">
         Destino
       </label>
       <input
@@ -103,7 +103,7 @@ export function DestinationField({ value, destKey, placeholder, className, optio
             choose(items[active]);
           } else if (e.key === "Escape") setOpen(false);
         }}
-        className="mt-0.5 block w-full min-w-0 border-0 bg-transparent p-0 text-[15px] font-semibold text-ink outline-none placeholder:font-medium placeholder:text-muted/70 focus:ring-0"
+        className="mt-0.5 block w-full min-w-0 border-0 bg-transparent p-0 text-[16px] font-semibold text-ink outline-none placeholder:font-medium placeholder:text-muted/70 focus:ring-0"
       />
       {!options && <input type="hidden" name="dest" value={key} />}
       {open && items.length > 0 && (
@@ -125,8 +125,8 @@ export function DestinationField({ value, destKey, placeholder, className, optio
                 <MapPin className="h-4 w-4" />
               </span>
               <span className="min-w-0">
-                <span className="block truncate text-[15px] font-semibold text-ink">{s.label}</span>
-                {s.detail && <span className="block truncate text-[13px] text-muted">{s.detail}</span>}
+                <span className="block truncate text-[16px] font-semibold text-ink">{s.label}</span>
+                {s.detail && <span className="block truncate text-[14px] text-muted">{s.detail}</span>}
               </span>
             </li>
           ))}

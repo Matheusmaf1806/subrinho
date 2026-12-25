@@ -38,15 +38,15 @@ export function PriceTag({
   const right = align === "right";
   return (
     <div className={cn("flex flex-col leading-tight", right && "sm:items-end sm:text-right", className)}>
-      {from && <div className={cn("text-xs font-medium", sub)}>a partir de</div>}
+      {from && <div className={cn("text-[14px] font-medium", sub)}>a partir de</div>}
       <div className={cn("flex items-baseline gap-1.5 font-semibold tracking-[-0.035em] tabular", size === "lg" ? "text-[2.5rem] leading-none" : size === "sm" ? "text-[1.375rem]" : "text-[1.75rem]")}>
         {brl(pix ? pixPrice : installment)}
-        {pix && <span className={cn("text-[13px] font-semibold tracking-normal", invert ? "text-white" : "text-accent-ink")}>no Pix</span>}
+        {pix && <span className={cn("text-[14px] font-semibold tracking-normal", invert ? "text-white" : "text-accent-ink")}>no Pix</span>}
       </div>
-      <div className={cn("mt-1 text-[13px] tabular", sub)}>
+      <div className={cn("mt-1 text-[14px] tabular", sub)}>
         {pix ? "ou" : "em até"} <span className={invert ? "text-white" : "text-ink"}>{plan.count}x de {brl(plan.installment)}</span> sem juros
       </div>
-      {note && <div className={cn("mt-1 text-xs", sub)}>{note}</div>}
+      {note && <div className={cn("mt-1 text-[14px]", sub)}>{note}</div>}
       {commission && <CommissionBox c={commission} className="mt-3" />}
     </div>
   );

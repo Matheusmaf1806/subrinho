@@ -22,9 +22,9 @@ export function Marked({ text, mark }: { text: string; mark?: string }) {
 export function RubberStamp({ top, main, bottom, className }: { top?: string; main: string; bottom?: string; className?: string }) {
   return (
     <span className={cn("inline-flex flex-col items-center rounded-[6px] border-[3px] border-current px-4 py-2 text-center uppercase leading-none outline outline-[1.5px] outline-offset-[3px] outline-current", className)} aria-hidden>
-      {top && <span className="text-[10px] font-bold tracking-[0.22em]">{top}</span>}
+      {top && <span className="text-[14px] font-bold tracking-[0.22em]">{top}</span>}
       <span className="my-1 text-[1.9rem] font-extrabold tracking-[0.06em]">{main}</span>
-      {bottom && <span className="text-[10px] font-bold tracking-[0.22em]">{bottom}</span>}
+      {bottom && <span className="text-[14px] font-bold tracking-[0.22em]">{bottom}</span>}
     </span>
   );
 }

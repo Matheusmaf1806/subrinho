@@ -14,12 +14,12 @@ import { CookiePrefsButton } from "./tracking";
 function Column({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div>
-      <p className="text-[15px] font-semibold tracking-[-0.01em] text-white">{title}</p>
+      <p className="text-[16px] font-semibold tracking-[-0.01em] text-white">{title}</p>
       <ul className="mt-4 space-y-1">{children}</ul>
     </div>
   );
 }
-const link = "inline-flex min-h-9 items-center gap-2.5 text-[15px] text-white/80 transition hover:text-white [overflow-wrap:anywhere]";
+const link = "inline-flex min-h-9 items-center gap-2.5 text-[16px] text-white/80 transition hover:text-white [overflow-wrap:anywhere]";
 
 export function StoreFooter({
   store,
@@ -49,7 +49,7 @@ export function StoreFooter({
     { icon: CreditCard, title: `Até ${maxInstallments}x sem juros`, text: "No cartão, em todos os produtos" },
     ...(pixAvailable ? [{ icon: QrCode, title: "Desconto no Pix", text: "O menor preço da loja" }] : []),
     { icon: BadgeCheck, title: "Preço confirmado", text: "Conferido antes de você pagar" },
-    ...(pixAvailable ? [] : [{ icon: QrCode, title: "Voucher digital", text: "Pronto para mostrar no celular" }]),
+    ...(pixAvailable ? [] : [{ icon: QrCode, title: "Tudo no celular", text: "Ingressos e reservas na página do pedido" }]),
   ];
   const legal = [store.legalName || store.name, store.document && `CNPJ ${store.document}`, store.cadastur && `Cadastur ${store.cadastur}`, store.address].filter(Boolean).join(" · ");
   return (
@@ -62,7 +62,7 @@ export function StoreFooter({
               <p.icon className="h-6 w-6 shrink-0" strokeWidth={1.5} aria-hidden />
               <span>
                 <span className="block text-[16px] font-semibold tracking-[-0.02em]">{p.title}</span>
-                <span className="mt-0.5 block text-[14px] text-white/75">{p.text}</span>
+                <span className="mt-0.5 block text-[15px] text-white/75">{p.text}</span>
               </span>
             </li>
           ))}
@@ -76,7 +76,7 @@ export function StoreFooter({
             </div>
             <p className="mt-5 max-w-[22rem] serif text-[2rem] font-semibold leading-[1.02] tracking-[-0.03em] [text-wrap:balance]">{tagline}</p>
             {wa && (
-              <a href={wa} target="_blank" rel="noreferrer" className="mt-7 inline-flex h-12 items-center gap-2.5 rounded-full bg-accent px-6 text-[15px] font-semibold text-accent-fg transition hover:brightness-110">
+              <a href={wa} target="_blank" rel="noreferrer" className="mt-7 inline-flex h-12 items-center gap-2.5 rounded-full bg-accent px-6 text-[16px] font-semibold text-accent-fg transition hover:brightness-110">
                 <MessageCircle className="h-5 w-5" aria-hidden /> Falar no WhatsApp
               </a>
             )}
@@ -151,7 +151,7 @@ export function StoreFooter({
           )}
         </div>
 
-        <div className="flex flex-col gap-x-10 gap-y-5 border-t border-white/12 py-7 text-[13px] text-white/75 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-x-10 gap-y-5 border-t border-white/12 py-7 text-[14px] text-white/75 lg:flex-row lg:items-center lg:justify-between">
           <p className="max-w-2xl leading-relaxed">{legal}</p>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             <nav aria-label="Políticas" className="flex flex-wrap gap-x-6 gap-y-2">

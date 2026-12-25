@@ -50,7 +50,7 @@ export default async function DestinationsPage({ params }: { params: Promise<{ s
                       <ArrowUpRight aria-hidden className="absolute right-4 top-4 h-6 w-6 opacity-80 transition duration-300 group-hover:-translate-y-1 group-hover:translate-x-1" />
                       <span className="absolute inset-x-4 bottom-4 sm:inset-x-6 sm:bottom-6">
                         <span className="block text-[1.35rem] font-semibold leading-[1.05] tracking-[-0.04em] sm:text-[1.9rem]">{p.name}</span>
-                        <span className="mt-1.5 block text-[13px] text-white/85">{GUIDES.find((g) => g.id === p.id)!.days} · guia, ingressos e hotéis</span>
+                        <span className="mt-1.5 block text-[14px] text-white/85">{GUIDES.find((g) => g.id === p.id)!.days} · guia, ingressos e hotéis</span>
                       </span>
                     </Link>
                   </li>

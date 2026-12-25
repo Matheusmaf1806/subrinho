@@ -48,7 +48,7 @@ const starsPt = (n: number) => String(n).replace(".", ",");
 export function productSummary(p: PricedDetail): string {
   if (p.category === "TICKETS") {
     const [time, cancel] = [val(p, /^dura/i), val(p, /^cancel/i)];
-    return [`${p.title}${inPlace(p)}.`, time && `Duração: ${time.toLowerCase()}.`, cancel && `${cancel.replace(/ até \d.*$/, "")}.`, "Voucher no celular e preço em reais."].filter(Boolean).join(" ");
+    return [`${p.title}${inPlace(p)}.`, time && `Duração: ${time.toLowerCase()}.`, cancel && `${cancel.replace(/ até \d.*$/, "")}.`, "Ingresso no celular e preço em reais."].filter(Boolean).join(" ");
   }
   if (p.category === "HOUSES") {
     const h = p.house;

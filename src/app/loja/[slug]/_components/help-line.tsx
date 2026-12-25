@@ -11,7 +11,7 @@ export function HelpLine({ store, text, className }: { store: Pick<Store, "whats
       href={`https://wa.me/${n}?text=${encodeURIComponent(text)}`}
       target="_blank"
       rel="noopener noreferrer"
-      className={cn("flex min-h-14 items-center gap-3 rounded-card bg-surface px-5 py-3.5 text-[15px] text-ink transition hover:bg-surface-2", className)}
+      className={cn("flex min-h-14 items-center gap-3 rounded-card bg-surface px-5 py-3.5 text-[16px] text-ink transition hover:bg-surface-2", className)}
     >
       <MessageCircle className="h-5 w-5 shrink-0 text-accent-ink" aria-hidden />
       <span>

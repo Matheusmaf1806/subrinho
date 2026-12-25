@@ -19,7 +19,7 @@ export function StoreMark({ store, className, onDark, swap }: { store: Pick<Stor
     return <img src={src} alt={store.name} className={cn("h-9 w-auto max-w-[min(240px,44vw)] object-contain object-left", className)} />;
   }
   return (
-    <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-[30%] bg-brand text-[15px] font-semibold tracking-[-0.04em] text-brand-fg", className)} aria-hidden>
+    <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-[30%] bg-brand text-[16px] font-semibold tracking-[-0.04em] text-brand-fg", className)} aria-hidden>
       {monogram(store.name)}
     </span>
   );

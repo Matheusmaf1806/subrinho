@@ -85,7 +85,7 @@ function BoardingPass({ max }: { max: number }) {
             />
             <div className="flex gap-1.5" role="group" aria-label="Parcelas">
               {[...new Set([1, Math.max(2, Math.round(max / 3)), Math.max(2, Math.round(max / 2)), max])].map((k) => (
-                <button key={k} type="button" aria-pressed={n === k} onClick={() => setN(k)} className={cn("h-11 min-w-12 rounded-full px-3 text-[14px] font-semibold transition", n === k ? "bg-white text-ink" : "bg-white/12 text-white hover:bg-white/22")}>
+                <button key={k} type="button" aria-pressed={n === k} onClick={() => setN(k)} className={cn("h-11 min-w-12 rounded-full px-3 text-[15px] font-semibold transition", n === k ? "bg-white text-ink" : "bg-white/12 text-white hover:bg-white/22")}>
                   {k}x
                 </button>
               ))}
@@ -94,7 +94,7 @@ function BoardingPass({ max }: { max: number }) {
         </div>
         <div className="relative flex h-[92px] items-center border-t-2 border-dashed border-white/20 px-7 sm:px-10">
           <div className="flex w-full items-center justify-between gap-4">
-            <p className="text-[13px] leading-snug text-white/60">
+            <p className="text-[14px] leading-snug text-white/60">
               Simulação. Vale para todos os produtos, <br className="max-sm:hidden" />
               em até {max}x sem juros.
             </p>
@@ -120,15 +120,15 @@ function Chat({ store }: { store: string }) {
       <h3 className="serif relative px-1 text-[clamp(1.9rem,3vw,2.75rem)] font-semibold leading-[1.02] tracking-[-0.04em] text-ink">Gente de verdade do outro lado.</h3>
       <div className="relative mt-6 flex flex-1 flex-col rounded-card bg-white p-4 shadow-[0_30px_60px_-40px_rgba(10,10,20,.5)]">
         <div className="flex items-center gap-3 border-b border-line pb-3">
-          <span aria-hidden className="grid h-9 w-9 place-items-center rounded-full bg-accent text-[14px] font-semibold text-accent-fg">{store.charAt(0).toUpperCase()}</span>
+          <span aria-hidden className="grid h-9 w-9 place-items-center rounded-full bg-accent text-[15px] font-semibold text-accent-fg">{store.charAt(0).toUpperCase()}</span>
           <p className="min-w-0 leading-tight">
-            <span className="block truncate text-[15px] font-semibold tracking-[-0.02em] text-ink">{store}</span>
-            <span className="text-[12px] text-muted">Exemplo de conversa</span>
+            <span className="block truncate text-[16px] font-semibold tracking-[-0.02em] text-ink">{store}</span>
+            <span className="text-[14px] text-muted">Exemplo de conversa</span>
           </p>
         </div>
         <div className="flex flex-1 flex-col justify-center gap-2.5 pt-4">
           {msgs.map((m, i) => (
-            <p key={i} style={at(i)} className={cn("chat-msg max-w-[84%] rounded-[1.15rem] px-3.5 py-2.5 text-[14px] leading-snug", m.me ? "self-end rounded-br-md bg-ink text-white" : "self-start rounded-bl-md bg-surface text-ink")}>
+            <p key={i} style={at(i)} className={cn("chat-msg max-w-[84%] rounded-[1.15rem] px-3.5 py-2.5 text-[15px] leading-snug", m.me ? "self-end rounded-br-md bg-ink text-white" : "self-start rounded-bl-md bg-surface text-ink")}>
               {m.text}
             </p>
           ))}
@@ -142,8 +142,8 @@ function Chat({ store }: { store: string }) {
             <p className="flex items-center gap-2.5 px-1.5 pb-1 pt-2.5 leading-tight">
               <FileText className="h-5 w-5 shrink-0 text-accent-ink" aria-hidden />
               <span>
-                <span className="block text-[14px] font-semibold text-ink">Orçamento Orlando</span>
-                <span className="text-[12px] text-muted">Casa, ingressos e chip em um link só</span>
+                <span className="block text-[15px] font-semibold text-ink">Orçamento Orlando</span>
+                <span className="text-[14px] text-muted">Casa, ingressos e chip em um link só</span>
               </span>
             </p>
           </div>

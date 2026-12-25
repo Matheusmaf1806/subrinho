@@ -66,7 +66,7 @@ export function StoreHero({ base, name, lines, tabs, pixAvailable, maxInstallmen
             </Link>
           ))}
         </div>
-        {tabs.length > 0 ? <SearchTabs tabs={tabs} aside={trust.join("  ·  ")} /> : <p className="rounded-card bg-paper px-6 py-8 text-center text-[15px] text-muted">Em breve, produtos para a sua viagem.</p>}
+        {tabs.length > 0 ? <SearchTabs tabs={tabs} aside={trust.join("  ·  ")} /> : <p className="rounded-card bg-paper px-6 py-8 text-center text-[16px] text-muted">Em breve, produtos para a sua viagem.</p>}
       </div>
     </PauseScope>
   );

@@ -125,7 +125,7 @@ export function HotelGallery({ photos: all, title }: { photos: Photo[]; title: s
             </button>
           ))}
         </div>
-        <button type="button" onClick={() => show(0)} className="absolute bottom-3 right-7 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3.5 py-2 text-[13px] font-semibold text-ink shadow-lg backdrop-blur">
+        <button type="button" onClick={() => show(0)} className="absolute bottom-3 right-7 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3.5 py-2 text-[14px] font-semibold text-ink shadow-lg backdrop-blur">
           <Images className="h-4 w-4" aria-hidden /> {photos.length} fotos
         </button>
       </div>
@@ -148,7 +148,7 @@ export function HotelGallery({ photos: all, title }: { photos: Photo[]; title: s
           </button>
         ))}
         {photos.length > 1 && (
-          <button type="button" onClick={() => show(0)} className="absolute bottom-4 right-4 inline-flex items-center gap-2 rounded-full bg-white/95 px-4 py-2.5 text-[14px] font-semibold text-ink shadow-[0_10px_30px_-10px_rgba(0,0,0,0.5)] ring-1 ring-black/5 backdrop-blur transition hover:bg-white">
+          <button type="button" onClick={() => show(0)} className="absolute bottom-4 right-4 inline-flex items-center gap-2 rounded-full bg-white/95 px-4 py-2.5 text-[15px] font-semibold text-ink shadow-[0_10px_30px_-10px_rgba(0,0,0,0.5)] ring-1 ring-black/5 backdrop-blur transition hover:bg-white">
             <Images className="h-4 w-4" aria-hidden /> Ver todas as {photos.length} fotos
           </button>
         )}
@@ -160,8 +160,8 @@ export function HotelGallery({ photos: all, title }: { photos: Photo[]; title: s
           <div ref={box} onKeyDown={trap} role="dialog" aria-modal="true" aria-label={`Fotos de ${title}`} className="fixed inset-0 z-[90] flex flex-col bg-[#0b0b0d] text-white">
             <div className="flex items-center justify-between gap-4 px-4 pb-3 pt-4 sm:px-8">
               <div className="min-w-0">
-                <p className="truncate text-[15px] font-semibold">{title}</p>
-                <p className="text-[13px] text-white/75 tabular" aria-live="polite">
+                <p className="truncate text-[16px] font-semibold">{title}</p>
+                <p className="text-[14px] text-white/75 tabular" aria-live="polite">
                   {Math.min(index, list.length - 1) + 1} de {list.length}
                   {current.tag ? ` · ${current.tag}` : ""}
                 </p>
@@ -181,7 +181,7 @@ export function HotelGallery({ photos: all, title }: { photos: Photo[]; title: s
                       setIndex(0);
                     }}
                     aria-pressed={tag === t}
-                    className={cn("shrink-0 rounded-full px-4 py-2 text-[13px] font-semibold transition", tag === t ? "bg-white text-ink" : "bg-white/10 text-white/80 hover:bg-white/20")}
+                    className={cn("shrink-0 rounded-full px-4 py-2 text-[14px] font-semibold transition", tag === t ? "bg-white text-ink" : "bg-white/10 text-white/80 hover:bg-white/20")}
                   >
                     {t ?? "Todas"} <span className="opacity-75">{n}</span>
                   </button>

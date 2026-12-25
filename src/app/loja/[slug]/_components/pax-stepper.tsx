@@ -11,12 +11,12 @@ export function PaxStepper({ name, label, hint, min = 0, max = 20, defaultValue 
     setV(x);
     onChange?.(x);
   };
-  const btn = "grid h-9 w-9 place-items-center rounded-full bg-surface text-ink transition hover:bg-ink hover:text-white disabled:opacity-30 disabled:hover:bg-surface disabled:hover:text-ink";
+  const btn = "grid h-11 w-11 place-items-center rounded-full bg-surface text-ink transition hover:bg-ink hover:text-white disabled:opacity-30 disabled:hover:bg-surface disabled:hover:text-ink";
   return (
     <div className="flex items-center justify-between gap-3 py-2.5">
       <div className="min-w-0">
-        <div className="text-[15px] font-semibold text-ink">{label}</div>
-        {hint && <div className="text-xs text-muted">{hint}</div>}
+        <div className="text-[16px] font-semibold text-ink">{label}</div>
+        {hint && <div className="text-[14px] text-muted">{hint}</div>}
       </div>
       <div className="flex items-center gap-1.5">
         <button type="button" aria-label={`Diminuir ${label}`} onClick={() => set(v - 1)} disabled={v <= min} className={btn}>

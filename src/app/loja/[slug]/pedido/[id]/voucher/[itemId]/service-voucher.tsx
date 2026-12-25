@@ -46,7 +46,7 @@ export function ServiceVoucher({ order, item, store, sb, keyQs }: { order: typeo
   return (
     <main className="mx-auto max-w-[820px] px-4 py-10 sm:px-8 print:max-w-none print:p-0">
       <div className="mb-6 flex items-center justify-between gap-3 print:hidden">
-        <a href={`${sb}/pedido/${order.id}${keyQs}`} className="inline-flex h-9 items-center rounded-full bg-surface px-4 text-[13px] font-semibold text-ink hover:bg-surface-2">
+        <a href={`${sb}/pedido/${order.id}${keyQs}`} className="inline-flex h-9 items-center rounded-full bg-surface px-4 text-[14px] font-semibold text-ink hover:bg-surface-2">
           ← Voltar ao pedido
         </a>
         <PrintButton />
@@ -56,21 +56,21 @@ export function ServiceVoucher({ order, item, store, sb, keyQs }: { order: typeo
           <div className="flex items-center gap-3">
             <StoreMark store={store} />
             <div>
-              <p className="text-[15px] font-semibold text-ink">{store.name}</p>
-              <p className="text-[12px] text-muted">Voucher: {QUOTE_CATEGORY_LABEL[item.category]?.toLowerCase() ?? "serviço"}</p>
+              <p className="text-[16px] font-semibold text-ink">{store.name}</p>
+              <p className="text-[14px] text-muted">Voucher: {QUOTE_CATEGORY_LABEL[item.category]?.toLowerCase() ?? "serviço"}</p>
             </div>
           </div>
           <div className="text-right">
-            <p className="text-[13px] text-muted">{REF[item.category] ?? "Localizador"}</p>
+            <p className="text-[14px] text-muted">{REF[item.category] ?? "Localizador"}</p>
             <p className="font-mono text-xl font-semibold text-ink">{item.supplierBookingRef}</p>
           </div>
         </header>
         <h1 className="mt-6 text-[1.75rem] font-semibold leading-tight tracking-[-0.03em] text-ink">{item.title}</h1>
-        {item.subtitle && <p className="mt-1 text-[15px] text-muted">{item.subtitle}</p>}
+        {item.subtitle && <p className="mt-1 text-[16px] text-muted">{item.subtitle}</p>}
         {!!d.segments?.length && (
           <ul className="mt-6 divide-y divide-line border-y border-line">
             {d.segments.map((s, i) => (
-              <li key={i} className="grid gap-1 py-4 text-[15px] sm:grid-cols-[1fr_1fr_1fr] sm:items-baseline">
+              <li key={i} className="grid gap-1 py-4 text-[16px] sm:grid-cols-[1fr_1fr_1fr] sm:items-baseline">
                 <span className="flex items-center gap-2 font-semibold">
                   <AirlineLogos codes={airlineCodes(s.flight)} names={[s.airline]} size={24} />
                   {legLabel(s.leg)}: {airportCode(s.from)} → {airportCode(s.to)}
@@ -88,14 +88,14 @@ export function ServiceVoucher({ order, item, store, sb, keyQs }: { order: typeo
           {rows
             .filter((r): r is [string, string] => !!r[1])
             .map(([k, v]) => (
-              <div key={k} className="grid grid-cols-[150px_1fr] gap-3 border-b border-line py-2.5 text-[14px] last:border-0 print:py-1.5">
+              <div key={k} className="grid grid-cols-[150px_1fr] gap-3 border-b border-line py-2.5 text-[15px] last:border-0 print:py-1.5">
                 <dt className="font-semibold text-muted">{k}</dt>
                 <dd className="text-ink">{v}</dd>
               </div>
             ))}
         </dl>
-        {d.description && <p className="mt-6 whitespace-pre-line text-[14px] leading-relaxed text-ink">{d.description}</p>}
-        <footer className="mt-8 border-t border-line pt-5 text-[13px] text-muted">
+        {d.description && <p className="mt-6 whitespace-pre-line text-[15px] leading-relaxed text-ink">{d.description}</p>}
+        <footer className="mt-8 border-t border-line pt-5 text-[14px] text-muted">
           <p>{FOOT[item.category] ?? "Apresente este voucher e um documento com foto."}</p>
         </footer>
       </article>

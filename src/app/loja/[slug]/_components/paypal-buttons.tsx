@@ -99,23 +99,23 @@ export function PaypalButtons({ clientId, slug, orderId, accessKey = null }: { c
   return (
     <div className="space-y-3">
       {!ready && !error && (
-        <p className="flex items-center gap-2 text-sm text-muted">
+        <p className="flex items-center gap-2 text-[15px] text-muted">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Carregando o PayPal…
         </p>
       )}
       <div ref={box} className={busy ? "pointer-events-none opacity-50" : undefined} />
       {busy && (
-        <p className="flex items-center gap-2 text-sm font-semibold text-ink" role="status">
+        <p className="flex items-center gap-2 text-[15px] font-semibold text-ink" role="status">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Confirmando o pagamento…
         </p>
       )}
-      {info && <p className="rounded-xl bg-surface px-4 py-3 text-sm text-ink">{info}</p>}
+      {info && <p className="rounded-xl bg-surface px-4 py-3 text-[15px] text-ink">{info}</p>}
       {error && (
-        <p className="rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-800" role="alert">
+        <p className="rounded-xl bg-red-50 px-4 py-3 text-[15px] font-semibold text-red-800" role="alert">
           {error}
         </p>
       )}
-      <p className="flex items-center gap-1.5 text-xs text-muted">
+      <p className="flex items-center gap-1.5 text-[14px] text-muted">
         <ShieldCheck className="h-3.5 w-3.5" aria-hidden /> Pagamento processado pelo PayPal. Não vemos nem guardamos os dados do seu cartão.
       </p>
     </div>

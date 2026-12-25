@@ -54,7 +54,7 @@ export default async function CartPage({ params, searchParams }: { params: Promi
       <TrackView action={trackCartViewAction.bind(null, slug, token, "cart")} />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-[13px] text-muted">{items.length > 0 ? `${items.length} ${items.length === 1 ? "item" : "itens"} · ` : ""}criado em {dateTime(view.cart.createdAt)}</p>
+          <p className="text-[14px] text-muted">{items.length > 0 ? `${items.length} ${items.length === 1 ? "item" : "itens"} · ` : ""}criado em {dateTime(view.cart.createdAt)}</p>
           <h1 data-enter className="display mt-3 text-[clamp(3rem,7vw,6rem)] text-ink">
             <Marked text="Seu carrinho" mark="carrinho" />
           </h1>
@@ -123,7 +123,7 @@ export default async function CartPage({ params, searchParams }: { params: Promi
           </div>
           <aside className="space-y-3 lg:sticky lg:top-[calc(var(--store-top,72px)+24px)] lg:self-start">
             {!open ? (
-              <div className="rounded-card bg-surface p-6 text-[15px] text-muted">
+              <div className="rounded-card bg-surface p-6 text-[16px] text-muted">
                 Os valores pagos estão no pedido{paidOrder ? ` ${orderNumber(paidOrder.number)}` : ""}. Para uma nova viagem,{" "}
                 <a className="font-semibold text-ink underline" href={(sb || "/")}>
                   monte um novo carrinho
@@ -143,12 +143,12 @@ export default async function CartPage({ params, searchParams }: { params: Promi
                 <p className="inline-flex items-center gap-2 text-[17px] font-semibold tracking-[-0.02em] text-ink">
                   <Share2 className="h-4 w-4 text-accent-ink" /> Compartilhar carrinho
                 </p>
-                <p className="mt-1 text-[14px] text-muted">Envie o link para quem vai pagar. Os preços são atualizados quando o link é aberto.</p>
+                <p className="mt-1 text-[15px] text-muted">Envie o link para quem vai pagar. Os preços são atualizados quando o link é aberto.</p>
                 <div className="mt-4 flex gap-2 rounded-full bg-white p-1">
-                  <input readOnly value={shareUrl} className="min-w-0 flex-1 truncate bg-transparent px-4 text-xs text-muted outline-none" aria-label="Link do carrinho" />
+                  <input readOnly value={shareUrl} className="min-w-0 flex-1 truncate bg-transparent px-4 text-[14px] text-muted outline-none" aria-label="Link do carrinho" />
                   <CopyButton text={shareUrl} label="Copiar link" className={buttonClass("dark", "sm")} />
                 </div>
-                <a href={`https://wa.me/?text=${waText}`} target="_blank" rel="noreferrer" className="mt-3 inline-flex h-9 items-center rounded-full px-1 text-[13px] font-semibold text-ink hover:text-accent-ink">
+                <a href={`https://wa.me/?text=${waText}`} target="_blank" rel="noreferrer" className="mt-3 inline-flex h-9 items-center rounded-full px-1 text-[14px] font-semibold text-ink hover:text-accent-ink">
                   Enviar pelo WhatsApp →
                 </a>
               </div>

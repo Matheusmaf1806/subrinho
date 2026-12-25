@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { cn, Input } from "@/components/ui";
 
-const lab = "mb-2 block text-[13px] font-medium text-muted";
+const lab = "mb-2 block text-[14px] font-medium text-muted";
 
 /** O viajante principal costuma ser quem compra: leva o nome e o CPF para lá se ainda estiverem vazios. */
 function copyTo(from: HTMLInputElement, name: string) {
@@ -33,7 +33,7 @@ export function GuestFields() {
         <Input name="customerDocument" required inputMode="numeric" placeholder="000.000.000-00" onBlur={(e) => copyTo(e.currentTarget, "travelerDocument")} />
       </label>
       <div className="sm:col-span-2">
-        <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[14px] text-ink">
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px] text-ink">
           <input type="checkbox" checked={withPassword} onChange={(e) => setWithPassword(e.target.checked)} className="h-5 w-5 shrink-0 accent-brand" />
           Quero criar uma senha para acompanhar meus pedidos (opcional)
         </label>

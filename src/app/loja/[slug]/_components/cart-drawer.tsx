@@ -140,12 +140,12 @@ export function CartDrawer({
         onClick={() => show(false)}
         aria-haspopup="dialog"
         aria-expanded={open}
-        className="relative inline-flex h-11 items-center gap-2 rounded-full bg-accent px-5 text-[15px] font-semibold text-accent-fg transition hover:brightness-110"
+        className="relative inline-flex h-11 items-center gap-2 rounded-full bg-accent px-5 text-[16px] font-semibold text-accent-fg transition hover:brightness-110 max-sm:h-14 max-sm:flex-col max-sm:justify-center max-sm:gap-1 max-sm:rounded-2xl max-sm:px-3 max-sm:text-[14px] max-sm:leading-none"
       >
-        <ShoppingBag className="h-4 w-4" aria-hidden />
-        <span className="hidden sm:inline">Carrinho</span>
+        <ShoppingBag className="h-4 w-4 max-sm:h-5 max-sm:w-5" aria-hidden />
+        <span>Carrinho</span>
         {count > 0 && (
-          <span key={count} className="pop grid h-6 min-w-6 place-items-center rounded-full bg-accent-fg px-1.5 text-xs font-semibold text-accent-ink">
+          <span key={count} className="pop grid h-6 min-w-6 place-items-center rounded-full bg-accent-fg px-1.5 text-[14px] font-semibold text-accent-ink max-sm:absolute max-sm:-right-1.5 max-sm:-top-1.5 max-sm:shadow-[0_2px_8px_rgba(0,0,0,0.3)]">
             {count}
           </span>
         )}
@@ -168,20 +168,20 @@ export function CartDrawer({
         >
           <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line py-2.5 pl-5 pr-3">
             <h2 className="flex items-baseline gap-2 text-[1.9rem] font-semibold leading-none tracking-[-0.03em] text-ink">
-              Seu carrinho <span className="font-sans text-[14px] font-medium tracking-normal text-muted">{n === 0 ? "" : n === 1 ? "1 item" : `${n} itens`}</span>
+              Seu carrinho <span className="font-sans text-[15px] font-medium tracking-normal text-muted">{n === 0 ? "" : n === 1 ? "1 item" : `${n} itens`}</span>
             </h2>
-            <button ref={closeRef} type="button" onClick={() => setOpen(false)} className="grid h-11 w-11 place-items-center rounded-full text-ink transition hover:bg-surface" aria-label="Fechar carrinho">
-              <X className="h-5 w-5" aria-hidden />
+            <button ref={closeRef} type="button" onClick={() => setOpen(false)} className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-[15px] font-semibold text-ink transition hover:bg-surface">
+              Fechar<span className="sr-only"> carrinho</span> <X className="h-5 w-5" aria-hidden />
             </button>
           </div>
 
           {added && cart && items.length > 0 && (
-            <p className="flex shrink-0 items-center gap-2 bg-emerald-50 px-5 py-2 text-[13px] font-semibold text-emerald-800" role="status">
+            <p className="flex shrink-0 items-center gap-2 bg-emerald-50 px-5 py-2 text-[14px] font-semibold text-emerald-800" role="status">
               <CircleCheck className="h-4 w-4 shrink-0" aria-hidden /> Adicionado, com o preço confirmado.
             </p>
           )}
           {cart && cart.removed > 0 && (
-            <p className="shrink-0 bg-amber-50 px-5 py-2 text-[13px] text-amber-900">
+            <p className="shrink-0 bg-amber-50 px-5 py-2 text-[14px] text-amber-900">
               Alguns itens saíram do carrinho (data passou ou esgotou). <Link href={cartHref} className="font-semibold underline">Ver detalhes</Link>
             </p>
           )}
@@ -206,10 +206,10 @@ export function CartDrawer({
                   <ShoppingBag className="h-7 w-7" aria-hidden />
                 </span>
                 <p className="mt-5 text-lg font-semibold text-ink">Seu carrinho está vazio</p>
-                <p className="mt-1 max-w-[16rem] text-[14px] text-muted">Monte a viagem inteira aqui: tudo no mesmo pagamento.</p>
+                <p className="mt-1 max-w-[16rem] text-[15px] text-muted">Monte a viagem inteira aqui: tudo no mesmo pagamento.</p>
                 <div className="mt-6 flex flex-wrap justify-center gap-2">
                   {categories.map((c) => (
-                    <Link key={c.slug} href={`${base}/${c.slug}`} onClick={() => setOpen(false)} className="rounded-full bg-surface px-4 py-2 text-[13px] font-semibold text-ink transition hover:bg-surface-2">
+                    <Link key={c.slug} href={`${base}/${c.slug}`} onClick={() => setOpen(false)} className="rounded-full bg-surface px-4 py-2 text-[14px] font-semibold text-ink transition hover:bg-surface-2">
                       {c.short}
                     </Link>
                   ))}
@@ -225,7 +225,7 @@ export function CartDrawer({
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start gap-2">
-                        <p className="line-clamp-2 min-w-0 flex-1 text-[14px] font-semibold leading-[1.3] text-ink">
+                        <p className="line-clamp-2 min-w-0 flex-1 text-[15px] font-semibold leading-[1.3] text-ink">
                           <span className="sr-only">{i.category}: </span>
                           {i.title}
                         </p>
@@ -233,7 +233,7 @@ export function CartDrawer({
                           type="button"
                           onClick={() => remove(i.id)}
                           disabled={!!removing}
-                          className="-mr-2 -mt-1.5 grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted transition hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
+                          className="-mr-2 -mt-1.5 grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted transition hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
                           aria-label={`Remover ${i.title}`}
                           title="Remover"
                         >
@@ -241,7 +241,7 @@ export function CartDrawer({
                         </button>
                       </div>
                       <div className="mt-1 flex items-end justify-between gap-3">
-                        <p className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[12px] text-muted">
+                        <p className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[14px] text-muted">
                           {i.when && (
                             <span className="inline-flex items-center gap-1">
                               <CalendarDays className="h-3.5 w-3.5" aria-hidden /> {i.when}
@@ -252,8 +252,8 @@ export function CartDrawer({
                           </span>
                         </p>
                         <p className="shrink-0 text-right leading-tight">
-                          <span className="whitespace-nowrap text-[15px] font-semibold text-ink tabular">{fmt(pixAvailable ? i.pix : i.installment)}</span>
-                          {i.commission && <span data-commission className="block text-[11px] font-semibold text-emerald-700 tabular">comissão {fmt(i.commission)}</span>}
+                          <span className="whitespace-nowrap text-[16px] font-semibold text-ink tabular">{fmt(pixAvailable ? i.pix : i.installment)}</span>
+                          {i.commission && <span data-commission className="block text-[14px] font-semibold text-emerald-700 tabular">comissão {fmt(i.commission)}</span>}
                         </p>
                       </div>
                     </div>
@@ -267,27 +267,27 @@ export function CartDrawer({
           {cart && items.length > 0 && (
             <div className="shrink-0 border-t border-line px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3.5">
               {Number(cart.discount) > 0 && (
-                <p className="mb-1.5 flex justify-between text-[13px] font-semibold text-success">
+                <p className="mb-1.5 flex justify-between text-[14px] font-semibold text-success">
                   <span>Descontos</span> <span className="tabular">− {fmt(cart.discount)}</span>
                 </p>
               )}
-              <div className="flex items-baseline justify-between gap-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                 <p className="flex items-baseline gap-2">
-                  <span className="whitespace-nowrap text-[13px] text-muted">{pixAvailable ? "Total no Pix" : "Total"}</span>
+                  <span className="whitespace-nowrap text-[14px] text-muted">{pixAvailable ? "Total no Pix" : "Total"}</span>
                   <span className="text-[1.45rem] font-semibold leading-none tracking-[-0.04em] text-ink tabular">{fmt(pixAvailable ? cart.pix : cart.installment)}</span>
                 </p>
-                <p className="text-right text-[12px] text-muted sm:text-[13px]">
+                <p className="whitespace-nowrap text-[14px] text-muted">
                   {pixAvailable ? "ou " : ""}
                   {cart.planCount}x de <span className="font-semibold text-ink tabular">{fmt(cart.planInstallment)}</span> sem juros
                 </p>
               </div>
-              {cart.commission && <p data-commission className="mt-2 rounded-xl bg-emerald-50 px-3 py-1.5 text-[13px] font-semibold text-emerald-800 tabular">Comissão da agência: {fmt(cart.commission)}</p>}
+              {cart.commission && <p data-commission className="mt-2 rounded-xl bg-emerald-50 px-3 py-1.5 text-[14px] font-semibold text-emerald-800 tabular">Comissão da agência: {fmt(cart.commission)}</p>}
               <div className="mt-3 grid grid-cols-[auto_1fr] gap-2">
-                <Link href={`${base}/carrinho/${cart.token}`} onClick={() => setOpen(false)} className="flex h-12 items-center justify-center rounded-full bg-surface px-5 text-[14px] font-semibold text-ink transition hover:bg-surface-2">
-                  Editar ou usar cupom
+                <Link href={`${base}/carrinho/${cart.token}`} onClick={() => setOpen(false)} className="flex h-12 items-center justify-center rounded-full bg-surface px-5 text-[15px] font-semibold text-ink transition hover:bg-surface-2">
+                  Ver carrinho
                 </Link>
-                <Link href={`${base}/checkout/${cart.token}`} onClick={() => setOpen(false)} className="flex h-12 items-center justify-center rounded-full bg-accent px-4 text-[15px] font-semibold text-accent-fg transition hover:brightness-110">
-                  Finalizar <span className="ml-1.5" aria-hidden>→</span>
+                <Link href={`${base}/checkout/${cart.token}`} onClick={() => setOpen(false)} className="flex h-12 items-center justify-center rounded-full bg-accent px-4 text-[16px] font-semibold text-accent-fg transition hover:brightness-110">
+                  Finalizar compra <span className="ml-1.5" aria-hidden>→</span>
                 </Link>
               </div>
             </div>

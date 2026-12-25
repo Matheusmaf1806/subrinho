@@ -142,7 +142,7 @@ export function HotelExplorer({ hotels: opening, more: coming = null, initial, l
     ...(f.min || f.max ? [{ label: f.min && f.max ? `${money(f.min, false)} a ${money(f.max, false)}` : f.min ? `Acima de ${money(f.min, false)}` : `Até ${money(f.max!, false)}`, off: { min: null, max: null } }] : []),
     ...f.estrelas.map((s) => ({ label: `${s} estrela${s > 1 ? "s" : ""}`, off: { estrelas: f.estrelas.filter((x) => x !== s) } })),
     ...(f.cafe ? [{ label: "Café da manhã", off: { cafe: false } }] : []),
-    ...(f.reembolsavel ? [{ label: "Reembolsável", off: { reembolsavel: false } }] : []),
+    ...(f.reembolsavel ? [{ label: "Dá para cancelar", off: { reembolsavel: false } }] : []),
     ...f.bairros.map((b) => ({ label: b, off: { bairros: f.bairros.filter((x) => x !== b) } })),
   ];
   const panel = <FilterPanel all={hotels} f={f} near={near} landmarks={landmarks} set={set} />;
@@ -150,10 +150,10 @@ export function HotelExplorer({ hotels: opening, more: coming = null, initial, l
   const away = onMap && area ? matched.length - visible.length : 0;
   const more = visible.length > shown && (
     <div className="mt-12 text-center">
-      <button type="button" onClick={() => setShown(shown + PAGE)} className="inline-flex h-12 items-center rounded-full bg-ink px-7 text-[15px] font-semibold text-white transition hover:bg-ink-2">
+      <button type="button" onClick={() => setShown(shown + PAGE)} className="inline-flex h-12 items-center rounded-full bg-ink px-7 text-[16px] font-semibold text-white transition hover:bg-ink-2">
         Mostrar mais {Math.min(PAGE, visible.length - shown)} hotéis
       </button>
-      <p className="mt-3 text-[13px] text-muted tabular">
+      <p className="mt-3 text-[14px] text-muted tabular">
         {shown} de {visible.length}
       </p>
     </div>
@@ -161,14 +161,14 @@ export function HotelExplorer({ hotels: opening, more: coming = null, initial, l
   const none = (
     <div className="rounded-card bg-surface p-10 text-center">
       <p className="text-xl font-semibold tracking-[-0.02em] text-ink">{away > 0 ? "Nenhum hotel nesta parte do mapa." : "Nenhum hotel com esses filtros."}</p>
-      <button type="button" onClick={away > 0 ? () => setFit((x) => ({ n: x.n + 1, all: true })) : clear} className="mt-4 inline-flex h-11 items-center rounded-full bg-ink px-6 text-[14px] font-semibold text-white">
+      <button type="button" onClick={away > 0 ? () => setFit((x) => ({ n: x.n + 1, all: true })) : clear} className="mt-4 inline-flex h-11 items-center rounded-full bg-ink px-6 text-[15px] font-semibold text-white">
         {away > 0 ? `Mostrar os ${away} no mapa` : "Limpar filtros"}
       </button>
     </div>
   );
 
   return (
-    <div ref={top} className={cn("scroll-mt-[var(--store-top,72px)]", onMap && "flex h-[calc(100dvh-var(--store-top,72px))] min-h-[500px] flex-col")}>
+    <div ref={top} data-no-help={onMap ? "" : undefined} className={cn("scroll-mt-[var(--store-top,72px)]", onMap && "flex h-[calc(100dvh-var(--store-top,72px))] min-h-[500px] flex-col")}>
       {/* barra: quantidade, filtros, ordem e vista (sempre à mão) */}
       <div className="sticky shrink-0 top-[var(--store-top,72px)] z-30 -mx-4 border-b border-line bg-paper/95 px-4 py-3 backdrop-blur-xl sm:-mx-8 sm:px-8">
         <div className="flex items-center gap-2 sm:gap-3">
@@ -178,20 +178,20 @@ export function HotelExplorer({ hotels: opening, more: coming = null, initial, l
               {onMap && area ? <span className="font-medium text-muted max-sm:hidden"> à vista</span> : null}
             </span>
             {searching ? (
-              <span className="flex items-center gap-1.5 truncate text-[12px] font-semibold text-accent-ink">
+              <span className="flex items-center gap-1.5 truncate text-[14px] font-semibold text-accent-ink">
                 <span aria-hidden className="h-3 w-3 shrink-0 animate-spin rounded-full border-2 border-current border-r-transparent" /> Atualizando preços
               </span>
             ) : (
-              <span className="block truncate text-[12px] text-muted max-sm:hidden">{summary}</span>
+              <span className="block truncate text-[14px] text-muted max-sm:hidden">{summary}</span>
             )}
           </p>
-          <button type="button" onClick={() => setSheet(true)} className={cn("inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-surface px-4 text-[14px] font-semibold text-ink transition hover:bg-surface-2", !onMap && "lg:hidden")}>
+          <button type="button" onClick={() => setSheet(true)} className={cn("inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-surface px-4 text-[15px] font-semibold text-ink transition hover:bg-surface-2", !onMap && "lg:hidden")}>
             <SlidersHorizontal className="h-4 w-4" aria-hidden /> Filtros
-            {n > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] text-accent-fg">{n}</span>}
+            {n > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[14px] text-accent-fg">{n}</span>}
           </button>
           <label className="relative shrink-0 max-sm:hidden">
             <span className="sr-only">Ordenar por</span>
-            <select value={f.ordem} onChange={(e) => set({ ordem: e.target.value as HotelSort })} className="h-11 cursor-pointer appearance-none rounded-full border-0 bg-surface pl-4 pr-10 text-[14px] font-semibold text-ink outline-none transition hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ink">
+            <select value={f.ordem} onChange={(e) => set({ ordem: e.target.value as HotelSort })} className="h-11 cursor-pointer appearance-none rounded-full border-0 bg-surface pl-4 pr-10 text-[15px] font-semibold text-ink outline-none transition hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ink">
               {orders(!!near).map(([k, label]) => (
                 <option key={k} value={k}>
                   {label}
@@ -202,8 +202,10 @@ export function HotelExplorer({ hotels: opening, more: coming = null, initial, l
           </label>
           <div role="group" aria-label="Como mostrar" className="flex shrink-0 rounded-full bg-surface p-1">
             {VIEWS.filter((v) => v.key !== "mapa" || mappable).map((v) => (
-              <button key={v.key} type="button" aria-pressed={f.vista === v.key} aria-label={v.label} onClick={() => setView(v.key)} className={cn("inline-flex h-9 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-semibold transition sm:px-3.5", f.vista === v.key ? "bg-ink text-white" : "text-ink/65 hover:text-ink")}>
-                <v.icon className="h-4 w-4" aria-hidden /> <span className="max-md:hidden">{v.label}</span>
+              <button key={v.key} type="button" aria-pressed={f.vista === v.key} onClick={() => setView(v.key)} className={cn("inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-[14px] font-semibold transition sm:px-3.5", f.vista === v.key ? "bg-ink text-white" : "text-ink/75 hover:text-ink", v.key === "lista" && "max-md:hidden", v.key === "grade" && f.vista === "lista" && "max-md:bg-ink max-md:text-white")}>
+                <v.icon className="h-4 w-4 max-md:hidden" aria-hidden />
+                {/* no celular a grade já é uma lista: uma opção só */}
+                {v.key === "grade" ? <><span className="md:hidden">Lista</span><span className="max-md:hidden">{v.label}</span></> : v.label}
               </button>
             ))}
           </div>
@@ -211,11 +213,11 @@ export function HotelExplorer({ hotels: opening, more: coming = null, initial, l
         {chips.length > 0 && (
           <div className="no-scrollbar mt-2.5 flex items-center gap-1.5 overflow-x-auto">
             {chips.map((c) => (
-              <button key={c.label} type="button" onClick={() => set(c.off)} className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-brand-50 px-3 text-[12px] font-semibold text-accent-ink ring-1 ring-inset ring-brand-100 transition hover:bg-brand-100" aria-label={`Tirar filtro ${c.label}`}>
+              <button key={c.label} type="button" onClick={() => set(c.off)} className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-brand-50 px-3 text-[14px] font-semibold text-accent-ink ring-1 ring-inset ring-brand-100 transition hover:bg-brand-100" aria-label={`Tirar filtro ${c.label}`}>
                 {c.label} <X className="h-3.5 w-3.5" aria-hidden />
               </button>
             ))}
-            <button type="button" onClick={clear} className="shrink-0 px-2 text-[12px] font-semibold text-muted underline-offset-4 hover:text-ink hover:underline">
+            <button type="button" onClick={clear} className="shrink-0 px-2 text-[14px] font-semibold text-muted underline-offset-4 hover:text-ink hover:underline">
               Limpar tudo
             </button>
           </div>
@@ -232,12 +234,12 @@ export function HotelExplorer({ hotels: opening, more: coming = null, initial, l
             ))}
             {visible.length === 0 && none}
             {away > 0 && visible.length > 0 && (
-              <button type="button" onClick={() => setFit((x) => ({ n: x.n + 1, all: true }))} className="w-full rounded-full py-3 text-[13px] font-semibold text-ink underline decoration-ink/25 underline-offset-4 hover:decoration-ink">
+              <button type="button" onClick={() => setFit((x) => ({ n: x.n + 1, all: true }))} className="w-full rounded-full py-3 text-[14px] font-semibold text-ink underline decoration-ink/25 underline-offset-4 hover:decoration-ink">
                 Mais {away} fora do mapa. Mostrar todos
               </button>
             )}
             {visible.length > shown && (
-              <button type="button" onClick={() => setShown(shown + PAGE)} className="h-11 w-full rounded-full bg-ink text-[14px] font-semibold text-white">
+              <button type="button" onClick={() => setShown(shown + PAGE)} className="h-11 w-full rounded-full bg-ink text-[15px] font-semibold text-white">
                 Mostrar mais
               </button>
             )}
@@ -272,8 +274,8 @@ export function HotelExplorer({ hotels: opening, more: coming = null, initial, l
           </aside>
           <div className="min-w-0">
             <h2 className="sr-only">Hotéis encontrados</h2>
-            {partial && <p className="mb-6 rounded-card bg-surface px-5 py-3.5 text-[14px] text-ink">Parte dos hotéis não carregou agora. Atualize em instantes para ver todos.</p>}
-            {f.ordem === "recomendados" && visible.length > 1 && <p className="mb-5 text-[13px] text-muted">Recomendados: equilíbrio entre preço, estrelas, localização e o que está incluído.</p>}
+            {partial && <p className="mb-6 rounded-card bg-surface px-5 py-3.5 text-[15px] text-ink">Parte dos hotéis não carregou agora. Atualize em instantes para ver todos.</p>}
+            {f.ordem === "recomendados" && visible.length > 1 && <p className="mb-5 text-[14px] text-muted">Recomendados: equilíbrio entre preço, estrelas, localização e o que está incluído.</p>}
             {visible.length === 0 ? (
               none
             ) : f.vista === "lista" ? (
@@ -295,8 +297,8 @@ export function HotelExplorer({ hotels: opening, more: coming = null, initial, l
       )}
 
       {waiting && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-4" role="status">
-          <button type="button" onClick={accept} className="price-in pointer-events-auto inline-flex h-12 items-center rounded-full bg-ink px-6 text-[14px] font-semibold text-white shadow-[0_20px_50px_-20px_rgba(10,10,20,0.8)]">
+        <div className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-4 max-sm:bottom-24" role="status">
+          <button type="button" onClick={accept} className="price-in pointer-events-auto inline-flex h-12 items-center rounded-full bg-ink px-6 text-[15px] font-semibold text-white shadow-[0_20px_50px_-20px_rgba(10,10,20,0.8)]">
             Preços atualizados. Ver a lista nova
           </button>
         </div>
@@ -314,10 +316,10 @@ export function HotelExplorer({ hotels: opening, more: coming = null, initial, l
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4">
                 <div className="mb-5 sm:hidden">
-                  <p className="mb-3 text-[14px] font-semibold text-ink">Ordenar</p>
+                  <p className="mb-3 text-[15px] font-semibold text-ink">Ordenar</p>
                   <div className="flex flex-wrap gap-1.5">
                     {orders(!!near).map(([k, label]) => (
-                      <button key={k} type="button" aria-pressed={f.ordem === k} onClick={() => set({ ordem: k })} className={cn("h-9 rounded-full px-3.5 text-[13px] font-semibold", f.ordem === k ? "bg-ink text-white" : "bg-surface text-ink")}>
+                      <button key={k} type="button" aria-pressed={f.ordem === k} onClick={() => set({ ordem: k })} className={cn("h-9 rounded-full px-3.5 text-[14px] font-semibold", f.ordem === k ? "bg-ink text-white" : "bg-surface text-ink")}>
                         {label}
                       </button>
                     ))}
@@ -326,10 +328,10 @@ export function HotelExplorer({ hotels: opening, more: coming = null, initial, l
                 {panel}
               </div>
               <div className="flex items-center gap-3 border-t border-line px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
-                <button type="button" onClick={clear} className="h-12 px-3 text-[14px] font-semibold text-muted hover:text-ink">
+                <button type="button" onClick={clear} className="h-12 px-3 text-[15px] font-semibold text-muted hover:text-ink">
                   Limpar
                 </button>
-                <button type="button" onClick={() => setSheet(false)} className="h-12 flex-1 rounded-full bg-accent text-[15px] font-semibold text-accent-fg">
+                <button type="button" onClick={() => setSheet(false)} className="h-12 flex-1 rounded-full bg-accent text-[16px] font-semibold text-accent-fg">
                   Ver {matched.length} {matched.length === 1 ? "hotel" : "hotéis"}
                 </button>
               </div>

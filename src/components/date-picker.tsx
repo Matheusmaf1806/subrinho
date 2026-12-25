@@ -116,7 +116,7 @@ function Popover({ anchor, open, onClose, children, label }: { anchor: HTMLEleme
       <div data-date-popover className="store-portal fixed inset-0 z-[95] flex items-end bg-black/40" role="presentation">
         <div ref={box} role="dialog" aria-label={label} className="max-h-[92vh] w-full overflow-y-auto rounded-t-[var(--store-radius,1.75rem)] bg-white p-4 pb-6 shadow-2xl">
           <div className="mb-2 flex items-center justify-between">
-            <p className="text-[15px] font-semibold text-ink">{label}</p>
+            <p className="text-[16px] font-semibold text-ink">{label}</p>
             <button type="button" onClick={onClose} className="grid h-9 w-9 place-items-center rounded-full bg-surface text-ink" aria-label="Fechar calendário">
               <X className="h-4 w-4" />
             </button>
@@ -170,7 +170,7 @@ function Month({
   const cells: (string | null)[] = [...Array(first).fill(null), ...Array.from({ length: total }, (_, i) => toIso({ y, m, d: i + 1 }))];
   return (
     <div className="w-[17.5rem]">
-      <div className="grid grid-cols-7 text-center text-[11px] font-semibold uppercase text-muted">
+      <div className="grid grid-cols-7 text-center text-[14px] font-semibold uppercase text-muted">
         {WEEK.map((w, i) => (
           <span key={i} className="py-1.5">
             {w}
@@ -195,7 +195,7 @@ function Month({
                 aria-label={formatDateBr(iso)}
                 aria-pressed={edge}
                 className={cn(
-                  "relative mx-auto grid h-10 w-10 place-items-center rounded-full text-[14px] font-medium tabular transition",
+                  "relative mx-auto grid h-10 w-10 place-items-center rounded-full text-[15px] font-medium tabular transition",
                   disabled ? "cursor-not-allowed text-ink/25 line-through decoration-ink/20" : edge ? "bg-ink font-semibold text-white" : "text-ink hover:bg-surface",
                   !edge && iso === today && !disabled && "ring-1 ring-inset ring-ink/30",
                 )}
@@ -227,19 +227,19 @@ function Nav({ y, m, onChange, count, min, max, yearSelect }: { y: number; m: nu
       <button type="button" onClick={() => onChange(prev.y, prev.m)} disabled={!canPrev} className="grid h-9 w-9 place-items-center rounded-full text-ink transition hover:bg-surface disabled:opacity-25" aria-label="Mês anterior">
         <ChevronLeft className="h-5 w-5" />
       </button>
-      <div className="flex flex-1 items-center justify-around gap-4 text-[15px] font-semibold capitalize text-ink">
+      <div className="flex flex-1 items-center justify-around gap-4 text-[16px] font-semibold capitalize text-ink">
         {Array.from({ length: count }, (_, i) => {
           const t = addMonths(y, m, i);
           return i === 0 && yearSelect ? (
             <span key={i} className="flex items-center gap-1.5">
-              <select value={t.m} onChange={(e) => onChange(t.y, +e.target.value)} className="rounded-lg bg-surface px-2 py-1 text-[14px] font-semibold capitalize outline-none" aria-label="Mês">
+              <select value={t.m} onChange={(e) => onChange(t.y, +e.target.value)} className="rounded-lg bg-surface px-2 py-1 text-[15px] font-semibold capitalize outline-none" aria-label="Mês">
                 {MONTHS.map((mn, mi) => (
                   <option key={mn} value={mi}>
                     {mn}
                   </option>
                 ))}
               </select>
-              <select value={t.y} onChange={(e) => onChange(+e.target.value, t.m)} className="rounded-lg bg-surface px-2 py-1 text-[14px] font-semibold outline-none" aria-label="Ano">
+              <select value={t.y} onChange={(e) => onChange(+e.target.value, t.m)} className="rounded-lg bg-surface px-2 py-1 text-[15px] font-semibold outline-none" aria-label="Ano">
                 {years.map((yy) => (
                   <option key={yy} value={yy}>
                     {yy}
@@ -266,7 +266,7 @@ function Nav({ y, m, onChange, count, min, max, yearSelect }: { y: number; m: nu
 export type DateVariant = "field" | "bar" | "card";
 
 const TRIGGER: Record<DateVariant, string> = {
-  field: "ui-input flex h-12 w-full items-center gap-2.5 rounded-2xl bg-surface px-4 text-left text-[15px] text-ink ring-1 ring-inset ring-transparent transition hover:ring-ink/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink",
+  field: "ui-input flex h-12 w-full items-center gap-2.5 rounded-2xl bg-surface px-4 text-left text-[16px] text-ink ring-1 ring-inset ring-transparent transition hover:ring-ink/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink",
   bar: "relative block w-full rounded-card px-5 py-3 text-left sm:max-lg:px-3 transition hover:bg-surface focus-visible:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink max-sm:bg-surface/70 max-sm:px-4 max-sm:py-2.5",
   card: "relative block w-full rounded-2xl border border-line bg-white py-2.5 pl-11 pr-4 max-sm:pl-3.5 max-sm:pr-2 text-left transition hover:border-ink/30 focus-visible:border-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink",
 };
@@ -284,8 +284,8 @@ function Trigger({ variant, label, value, placeholder, onClick, active, triggerR
   return (
     <button id={id} ref={triggerRef} type="button" onClick={onClick} aria-haspopup="dialog" aria-expanded={active} className={cn(TRIGGER[variant], active && "bg-surface", className)}>
       {variant === "card" && <CalendarDays className="max-sm:hidden absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted" aria-hidden />}
-      {label && <span className={variant === "bar" ? "block text-[11px] font-semibold uppercase tracking-[0.12em] text-muted" : "block text-[12px] font-medium text-muted"}>{label}</span>}
-      <span className={cn("mt-0.5 block truncate text-[15px]", value ? "font-semibold text-ink" : "font-medium text-muted/70")}>{text}</span>
+      {label && <span className={variant === "bar" ? "block text-[14px] font-semibold text-muted" : "block text-[14px] font-medium text-muted"}>{label}</span>}
+      <span className={cn("mt-0.5 block truncate text-[16px]", variant === "bar" && "sm:max-lg:whitespace-normal sm:max-lg:text-[15px] sm:max-lg:leading-tight", value ? "font-semibold text-ink" : "font-medium text-muted/70")}>{text}</span>
     </button>
   );
 }
@@ -350,7 +350,7 @@ export function DateInput({
         <Month y={view.y} m={view.m} min={min} max={maxEff} start={inner || null} end={null} onPick={pick} />
         {!birth && (
           <div className="mt-2 flex justify-end">
-            <button type="button" onClick={() => pick(min && todayIso() < min ? min : todayIso())} className="rounded-full px-3 py-1.5 text-[13px] font-semibold text-ink hover:bg-surface">
+            <button type="button" onClick={() => pick(min && todayIso() < min ? min : todayIso())} className="rounded-full px-3 py-1.5 text-[14px] font-semibold text-ink hover:bg-surface">
               {min && todayIso() < min ? "Primeira data disponível" : "Hoje"}
             </button>
           </div>
@@ -446,10 +446,10 @@ export function DateRange({
       <input type="hidden" name={names[0]} value={start} />
       <input type="hidden" name={names[1]} value={end} />
       <Popover anchor={anchor} open={open} onClose={() => setOpen(false)} label={step === "start" ? labels[0] : labels[1]}>
-        <div className="mb-3 flex gap-2 text-[13px]">
+        <div className="mb-3 flex gap-2 text-[14px]">
           {(["start", "end"] as const).map((s, i) => (
             <button key={s} type="button" onClick={() => setStep(s === "end" && !start ? "start" : s)} className={cn("flex-1 rounded-xl px-3 py-2 text-left ring-1 ring-inset transition", step === s ? "bg-ink text-white ring-ink" : "bg-white text-ink ring-line hover:ring-ink/30")}>
-              <span className={cn("block text-[11px] font-semibold uppercase tracking-[0.1em]", step === s ? "text-white/60" : "text-muted")}>{labels[i]}</span>
+              <span className={cn("block text-[14px] font-semibold uppercase tracking-[0.1em]", step === s ? "text-white/60" : "text-muted")}>{labels[i]}</span>
               <span className="font-semibold">{(i === 0 ? start : end) ? formatDateBr(i === 0 ? start : end) : "Escolha"}</span>
             </button>
           ))}
@@ -467,8 +467,8 @@ export function DateRange({
           })}
         </div>
         <div className="mt-3 flex items-center justify-between gap-3 border-t border-line pt-3">
-          <p className="text-[13px] text-muted">{dur ? <strong className="font-semibold text-ink">{dur}</strong> : step === "start" ? `Escolha ${labels[0].toLowerCase()}` : `Escolha ${labels[1].toLowerCase()}`}</p>
-          <button type="button" onClick={() => setOpen(false)} disabled={!start || !end} className="rounded-full bg-ink px-5 py-2 text-[13px] font-semibold text-white transition hover:bg-ink-2 disabled:opacity-40">
+          <p className="text-[14px] text-muted">{dur ? <strong className="font-semibold text-ink">{dur}</strong> : step === "start" ? `Escolha ${labels[0].toLowerCase()}` : `Escolha ${labels[1].toLowerCase()}`}</p>
+          <button type="button" onClick={() => setOpen(false)} disabled={!start || !end} className="rounded-full bg-ink px-5 py-2 text-[14px] font-semibold text-white transition hover:bg-ink-2 disabled:opacity-40">
             Pronto
           </button>
         </div>

@@ -129,17 +129,17 @@ export function StoreTracking({ pixelId, ga4Id, privacyHref }: { pixelId: string
   };
   return (
     <div role="dialog" aria-label="Aviso de cookies" className="fixed inset-x-3 bottom-3 z-[70] mx-auto max-w-xl rounded-2xl bg-white p-4 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.45)] ring-1 ring-line sm:p-5">
-      <p className="text-[14px] leading-relaxed text-ink">
+      <p className="text-[15px] leading-relaxed text-ink">
         Usamos cookies essenciais para a loja funcionar e, com a sua permissão, cookies de análise e marketing para medir visitas e anúncios.{" "}
         <a href={privacyHref} className="font-semibold underline underline-offset-2">
           Política de privacidade
         </a>
       </p>
       <div className="mt-3 flex flex-wrap justify-end gap-2">
-        <button type="button" onClick={() => choose("essential")} className="h-10 rounded-full px-4 text-[14px] font-semibold text-ink ring-1 ring-line hover:bg-surface">
+        <button type="button" onClick={() => choose("essential")} className="h-10 rounded-full px-4 text-[15px] font-semibold text-ink ring-1 ring-line hover:bg-surface">
           Só essenciais
         </button>
-        <button type="button" onClick={() => choose("all")} className="h-10 rounded-full bg-ink px-4 text-[14px] font-semibold text-white hover:bg-ink-2">
+        <button type="button" onClick={() => choose("all")} className="h-10 rounded-full bg-ink px-4 text-[15px] font-semibold text-white hover:bg-ink-2">
           Aceitar todos
         </button>
       </div>

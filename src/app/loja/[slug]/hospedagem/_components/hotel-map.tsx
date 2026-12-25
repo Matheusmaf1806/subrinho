@@ -190,8 +190,8 @@ export function HotelMap(props: Props) {
       <div className="grid h-full place-items-center bg-surface p-8 text-center text-muted">
         <div>
           <MapPinOff className="mx-auto h-8 w-8" aria-hidden />
-          <p className="mt-3 text-[15px] font-semibold text-ink">O mapa não abriu neste navegador.</p>
-          <p className="mt-1 text-[14px]">Use a lista: o &quot;Perto de&quot; dos filtros mostra as distâncias.</p>
+          <p className="mt-3 text-[16px] font-semibold text-ink">O mapa não abriu neste navegador.</p>
+          <p className="mt-1 text-[15px]">Use a lista: o &quot;Perto de&quot; dos filtros mostra as distâncias.</p>
         </div>
       </div>
     );

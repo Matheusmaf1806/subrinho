@@ -17,8 +17,15 @@ function photosOf(p: PricedDetail): string[] {
   return [p.imageUrl ?? photo(CATEGORY_PHOTO[p.category] ?? "colosseum", 1600), stockA, stockB];
 }
 
-const MORE = "inline-flex cursor-pointer list-none items-center gap-1.5 rounded-full bg-surface px-4 py-2.5 text-[14px] font-semibold text-ink hover:bg-surface-2";
-const Paragraph = ({ t }: { t: string }) => <p className="whitespace-pre-line text-[15px] leading-relaxed text-ink/80">{t}</p>;
+const MORE = "inline-flex cursor-pointer list-none items-center gap-1.5 rounded-full bg-surface px-4 py-2.5 text-[15px] font-semibold text-ink hover:bg-surface-2";
+const Paragraph = ({ t }: { t: string }) => <p className="whitespace-pre-line text-[16px] leading-relaxed text-ink/80">{t}</p>;
+
+/** Palavras de guia de viagem que nem todo mundo conhece, explicadas quando aparecem no nome do ingresso. */
+const MEANINGS: [RegExp, string, string][] = [
+  [/acesso priorit[aá]rio|entrada priorit[aá]ria|fura.?fila/i, "Acesso prioritário", "entrada por uma fila separada da comum."],
+  [/[aá]udio.?guia/i, "Audioguia", "um guia gravado, que você ouve durante a visita."],
+];
+const meanings = (title: string) => MEANINGS.filter(([re]) => re.test(title)).map(([, word, text]) => [word, text] as const);
 
 export function ProductHero({ p, back, cta }: { p: PricedDetail; back: { href: string; label: string }; cta?: { href: string; label: string; note?: string; mobileOnly?: boolean } }) {
   const photos = photosOf(p);
@@ -33,10 +40,10 @@ export function ProductHero({ p, back, cta }: { p: PricedDetail; back: { href: s
   return (
     <div className="min-w-0 space-y-10">
       <div>
-        <Link href={back.href} className="group inline-flex h-11 items-center gap-2 rounded-full bg-white px-4 text-[13px] font-semibold text-ink shadow-[0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-black/[0.06] transition hover:ring-ink/20">
+        <Link href={back.href} className="group inline-flex h-11 items-center gap-2 rounded-full bg-white px-4 text-[14px] font-semibold text-ink shadow-[0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-black/[0.06] transition hover:ring-ink/20">
           <span className="transition group-hover:-translate-x-0.5">←</span> {back.label}
         </Link>
-        <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 text-[14px] text-muted">
+        <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 text-[15px] text-muted">
           <span className="inline-flex items-center gap-1.5">
             <MapPin className="h-4 w-4" /> {p.location}
           </span>
@@ -45,14 +52,23 @@ export function ProductHero({ p, back, cta }: { p: PricedDetail; back: { href: s
           {p.title}
         </h1>
         {(p.subtitle || p.category === "TICKETS") && (
-          <p className="mt-4 max-w-2xl text-[17px] text-muted">{p.category === "TICKETS" && (!p.subtitle || textLang(p.subtitle) !== "pt") ? "Voucher no celular e preço em reais, sem conta de câmbio." : p.subtitle}</p>
+          <p className="mt-4 max-w-2xl text-[17px] text-muted">{p.category === "TICKETS" && (!p.subtitle || textLang(p.subtitle) !== "pt") ? "Ingresso no celular e preço em reais, sem conta de câmbio." : p.subtitle}</p>
+        )}
+        {p.category === "TICKETS" && meanings(p.title).length > 0 && (
+          <ul className="mt-3 max-w-2xl space-y-1 text-[16px] text-muted">
+            {meanings(p.title).map(([word, text]) => (
+              <li key={word}>
+                <strong className="font-semibold text-ink">{word}:</strong> {text}
+              </li>
+            ))}
+          </ul>
         )}
         {cta && (
           <div className={`mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 ${cta.mobileOnly ? "lg:hidden" : ""}`}>
-            <a href={cta.href} className="inline-flex h-12 items-center gap-2 rounded-full bg-ink px-6 text-[15px] font-semibold text-white transition hover:bg-ink-2">
+            <a href={cta.href} className="inline-flex h-12 items-center gap-2 rounded-full bg-ink px-6 text-[16px] font-semibold text-white transition hover:bg-ink-2">
               {cta.label} <span aria-hidden>↓</span>
             </a>
-            {cta.note && <span className="text-[15px] text-muted">{cta.note}</span>}
+            {cta.note && <span className="text-[16px] text-muted">{cta.note}</span>}
           </div>
         )}
       </div>
@@ -61,7 +77,7 @@ export function ProductHero({ p, back, cta }: { p: PricedDetail; back: { href: s
         <div className="grid h-[220px] place-items-center rounded-card bg-surface text-muted sm:h-[300px]">
           <div className="flex flex-col items-center gap-2 text-center">
             <ImageOff className="h-8 w-8" />
-            <p className="text-[14px] font-semibold">Ainda não temos fotos deste local.</p>
+            <p className="text-[15px] font-semibold">Ainda não temos fotos deste local.</p>
           </div>
         </div>
       ) : (
@@ -112,7 +128,7 @@ export function ProductHero({ p, back, cta }: { p: PricedDetail; back: { href: s
           {tags.length > 0 && (
             <ul className="mt-6 flex flex-wrap gap-2">
               {tags.map((t) => (
-                <li key={t} className="rounded-full bg-surface px-3.5 py-2 text-[13px] font-semibold text-ink">
+                <li key={t} className="rounded-full bg-surface px-3.5 py-2 text-[14px] font-semibold text-ink">
                   {t}
                 </li>
               ))}

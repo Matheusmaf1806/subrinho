@@ -24,7 +24,7 @@ const FRAME: Partial<Record<PhotoKey, { wide: string; tall: string }>> = {
 /** Onde a pessoa está, com o caminho de volta. */
 export function Crumbs({ items, here }: { items: { href: string; label: string }[]; here: string }) {
   return (
-    <nav aria-label="Você está em" className="mb-2 flex min-w-0 items-center gap-2 text-[14px] text-muted">
+    <nav aria-label="Você está em" className="mb-2 flex min-w-0 items-center gap-2 text-[15px] text-muted">
       {items.map((c) => (
         <span key={c.href} className="flex shrink-0 items-center gap-2">
           <Link href={c.href} className="inline-flex min-h-9 items-center underline-offset-4 hover:text-ink hover:underline">
@@ -90,5 +90,5 @@ export function NoResults({ what }: { what: string }) {
 }
 
 export function ResultsMeta({ children }: { children: ReactNode }) {
-  return <p className="mb-6 text-[15px] text-muted">{children}</p>;
+  return <p className="mb-6 text-[16px] text-muted">{children}</p>;
 }

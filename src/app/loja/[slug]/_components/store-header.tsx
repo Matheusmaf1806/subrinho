@@ -124,24 +124,25 @@ export function StoreHeader({
             <div className="flex items-center gap-1">
               <Link
                 href={viewer.kind === "CUSTOMER" ? `${base}/minha-conta` : "/afiliado"}
-                className="hidden h-11 items-center gap-2 rounded-full px-3 text-[15px] font-medium transition hover:bg-current/10 sm:inline-flex"
+                className="hidden h-11 items-center gap-2 rounded-full px-3 text-[16px] font-medium transition hover:bg-current/10 sm:inline-flex"
               >
                 <User className="h-4 w-4" />
                 <span className="lg:max-xl:sr-only">{(viewer.kind === "CUSTOMER" ? viewer.customer.name : viewer.user.name).split(" ")[0]}</span>
               </Link>
               <form action={logoutAction.bind(null, store.slug)}>
-                <button className="grid h-11 w-11 place-items-center rounded-full transition hover:bg-current/10" aria-label="Sair" title="Sair">
-                  <LogOut className="h-4 w-4" aria-hidden />
+                <button className="grid h-11 w-11 place-items-center rounded-full transition hover:bg-current/10 max-sm:flex max-sm:h-14 max-sm:w-auto max-sm:flex-col max-sm:items-center max-sm:justify-center max-sm:gap-1 max-sm:px-2 max-sm:text-[14px] max-sm:font-medium max-sm:leading-none" title="Sair">
+                  <LogOut className="h-4 w-4 max-sm:h-5 max-sm:w-5" aria-hidden />
+                  <span className="sm:sr-only">Sair</span>
                 </button>
               </form>
             </div>
           ) : fromPanel ? (
-            <a href="/afiliado" aria-label="Abrir o painel da agência" className="inline-flex h-11 items-center gap-2 rounded-full px-3 text-[15px] font-medium transition hover:bg-current/10" title="Abrir o painel da agência">
+            <a href="/afiliado" aria-label="Abrir o painel da agência" className="inline-flex h-11 items-center gap-2 rounded-full px-3 text-[16px] font-medium transition hover:bg-current/10" title="Abrir o painel da agência">
               <User className="h-4 w-4" aria-hidden /> <span className="hidden sm:inline">{agency.name.split(" ")[0]}</span>
             </a>
           ) : (
-            <Link href={`${base}/entrar`} aria-label="Entrar" className="inline-flex h-11 items-center gap-2 rounded-full px-3 text-[15px] font-medium transition hover:bg-current/10">
-              <User className="h-4 w-4" aria-hidden /> <span className="hidden sm:inline">Entrar</span>
+            <Link href={`${base}/entrar`} className="inline-flex h-11 items-center gap-2 rounded-full px-3 text-[16px] font-medium transition hover:bg-current/10 max-sm:h-14 max-sm:flex-col max-sm:justify-center max-sm:gap-1 max-sm:px-2 max-sm:text-[14px] max-sm:leading-none">
+              <User className="h-4 w-4 max-sm:h-5 max-sm:w-5" aria-hidden /> <span>Entrar</span>
             </Link>
           )}
           <CartDrawer slug={store.slug} base={base} count={cartCount} cartHref={cartHref} pixAvailable={pixAvailable} categories={links} />

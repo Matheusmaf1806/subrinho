@@ -77,7 +77,7 @@ export function QuickAdd({
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         aria-label={`Adicionar ${title} ao carrinho`}
-        className={cn("inline-flex items-center justify-center gap-1.5 rounded-full bg-ink font-semibold text-white transition hover:bg-ink-2", size === "sm" ? "h-8 px-3 text-[12px]" : "h-10 px-4 text-[13px]", className)}
+        className={cn("inline-flex items-center justify-center gap-1.5 rounded-full bg-ink font-semibold text-white transition hover:bg-ink-2", size === "sm" ? "h-10 px-4 text-[14px]" : "h-11 px-5 text-[15px]", className)}
       >
         <ShoppingBag className={size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4"} aria-hidden /> Adicionar
       </button>
@@ -118,7 +118,7 @@ function QuickDialog({ ctx, productRef, category, title, destination, href, onCl
   const key = JSON.stringify(input);
   const problem = (() => {
     if (isTicket && !trip.date) return "Escolha a data da visita";
-    if (!isTicket && (!trip.checkin || !trip.checkout || trip.checkout <= trip.checkin)) return "Escolha o check-in e o check-out";
+    if (!isTicket && (!trip.checkin || !trip.checkout || trip.checkout <= trip.checkin)) return "Escolha o dia da chegada e o da saída";
     if (trip.adults + children === 0) return "Escolha pelo menos uma pessoa";
     if (isLodging && trip.ages.some((a) => a === null)) return "Informe a idade de cada criança para ver os preços";
     return null;
@@ -233,12 +233,12 @@ function QuickDialog({ ctx, productRef, category, title, destination, href, onCl
           <div className="min-w-0">
             <p className="serif line-clamp-2 text-[1.7rem] font-semibold leading-[1.08] tracking-[-0.02em] text-ink">{title}</p>
             {href && (
-              <Link href={href} onClick={onClose} className="mt-1 inline-flex items-center gap-0.5 text-[13px] font-semibold text-muted underline decoration-ink/20 underline-offset-4 hover:text-ink">
+              <Link href={href} onClick={onClose} className="mt-1 inline-flex items-center gap-0.5 text-[14px] font-semibold text-muted underline decoration-ink/20 underline-offset-4 hover:text-ink">
                 Ver detalhes <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
               </Link>
             )}
           </div>
-          <button type="button" onClick={onClose} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface text-ink transition hover:bg-surface-2" aria-label="Fechar">
+          <button type="button" onClick={onClose} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-surface text-ink transition hover:bg-surface-2" aria-label="Fechar">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -247,11 +247,11 @@ function QuickDialog({ ctx, productRef, category, title, destination, href, onCl
           {/* viagem: datas e pessoas, sempre à vista */}
           <section aria-label="Datas e pessoas" className="rounded-2xl bg-surface p-3">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{isTicket ? "Visita" : isLodging ? "Estadia e hóspedes" : "Estadia e pessoas"}</p>
+              <p className="text-[14px] font-semibold text-muted">{isTicket ? "Visita" : isLodging ? "Estadia e hóspedes" : "Estadia e pessoas"}</p>
               {source ? (
-                <p className="text-[12px] text-muted">{source}</p>
+                <p className="text-[14px] text-muted">{source}</p>
               ) : (
-                <p className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[12px] font-semibold text-amber-900">
+                <p className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[14px] font-semibold text-amber-900">
                   <CalendarClock className="h-3.5 w-3.5" aria-hidden /> Confira as datas
                 </p>
               )}
@@ -259,7 +259,7 @@ function QuickDialog({ ctx, productRef, category, title, destination, href, onCl
             {isTicket ? (
               <div className="grid gap-2 sm:grid-cols-2">
                 <DateInput name="date" label="Data da visita" variant="card" value={trip.date} onChange={(v) => update({ date: v }, true)} min={ctx.minDate} />
-                <div className="rounded-2xl border border-line bg-white px-4 [&_button]:h-8 [&_button]:w-8">
+                <div className="rounded-2xl border border-line bg-white px-4 [&_button]:h-11 [&_button]:w-11">
                   <PaxStepper name="adults" label="Adultos" min={0} max={20} defaultValue={trip.adults} onChange={(v) => update({ adults: v })} />
                   <PaxStepper name="children" label="Crianças" min={0} max={10} defaultValue={trip.children} onChange={(v) => update({ children: v })} />
                 </div>
@@ -267,31 +267,31 @@ function QuickDialog({ ctx, productRef, category, title, destination, href, onCl
             ) : (
               <div className="space-y-2">
                 <div className="grid grid-cols-2 gap-2">
-                  <DateRange names={["checkin", "checkout"]} labels={["Check-in", "Check-out"]} defaultValues={[trip.checkin, trip.checkout]} onChange={([a, b]) => update({ checkin: a, checkout: b }, !!(a && b))} min={ctx.minDate} variant="card" />
+                  <DateRange names={["checkin", "checkout"]} labels={["Chegada", "Saída"]} defaultValues={[trip.checkin, trip.checkout]} onChange={([a, b]) => update({ checkin: a, checkout: b }, !!(a && b))} min={ctx.minDate} variant="card" />
                 </div>
                 {isLodging ? (
                   <GuestsField rooms={trip.rooms} adults={trip.adults} ages={d.ages} onChange={(g) => update({ rooms: g.rooms, adults: g.adults, ages: g.ages })} className="rounded-2xl border border-line bg-white" />
                 ) : (
-                  <div className="rounded-2xl border border-line bg-white px-4 [&_button]:h-8 [&_button]:w-8">
+                  <div className="rounded-2xl border border-line bg-white px-4 [&_button]:h-11 [&_button]:w-11">
                     <PaxStepper name="adults" label="Adultos" min={1} max={20} defaultValue={trip.adults} onChange={(v) => update({ adults: v })} />
                     <PaxStepper name="children" label="Crianças" min={0} max={10} defaultValue={trip.children} onChange={(v) => update({ children: v })} />
                   </div>
                 )}
               </div>
             )}
-            {problem && <p className="mt-2 px-1 text-[13px] font-medium text-amber-800">{problem}</p>}
+            {problem && <p className="mt-2 px-1 text-[14px] font-medium text-amber-800">{problem}</p>}
           </section>
 
           {/* opções */}
             <section className="mt-5" aria-label={optionLabel} aria-busy={loading}>
               <div className="mb-2 flex items-center justify-between gap-3">
-                <h3 className="text-[15px] font-semibold text-ink">{optionLabel}</h3>
+                <h3 className="text-[16px] font-semibold text-ink">{optionLabel}</h3>
                 {loading ? (
-                  <span className="inline-flex items-center gap-1.5 text-[12px] text-muted" role="status">
+                  <span className="inline-flex items-center gap-1.5 text-[14px] text-muted" role="status">
                     <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> Atualizando preços
                   </span>
                 ) : options.length > 1 ? (
-                  <span className="text-[12px] text-muted">{options.length} opções · do mais barato ao mais caro</span>
+                  <span className="text-[14px] text-muted">{options.length} opções · do mais barato ao mais caro</span>
                 ) : null}
               </div>
               {options.length === 0 && loading ? (
@@ -301,7 +301,7 @@ function QuickDialog({ ctx, productRef, category, title, destination, href, onCl
                   ))}
                 </ul>
               ) : notice && !options.length ? (
-                <p className="rounded-2xl bg-amber-50 px-4 py-3 text-[14px] text-amber-950" role="status">
+                <p className="rounded-2xl bg-amber-50 px-4 py-3 text-[15px] text-amber-950" role="status">
                   {notice}. Troque as datas ou as pessoas acima.
                 </p>
               ) : (
@@ -318,8 +318,8 @@ function QuickDialog({ ctx, productRef, category, title, destination, href, onCl
                           <img src={atWidth(o.photo, 160)} alt="" className="h-14 w-14 shrink-0 rounded-xl bg-surface-2 object-cover" decoding="async" onError={(e) => (e.currentTarget.style.display = "none")} />
                         )}
                         <span className="min-w-0 flex-1">
-                          <span className="block text-[15px] font-semibold leading-snug text-ink">{o.title}</span>
-                          <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-muted">
+                          <span className="block text-[16px] font-semibold leading-snug text-ink">{o.title}</span>
+                          <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[14px] text-muted">
                             {o.subtitle && !o.title.toLowerCase().includes(o.subtitle.toLowerCase()) && (
                               <span className="inline-flex items-center gap-1">
                                 {/caf[eé]/i.test(o.subtitle) && <Coffee className="h-3.5 w-3.5" aria-hidden />} {o.subtitle}
@@ -334,13 +334,13 @@ function QuickDialog({ ctx, productRef, category, title, destination, href, onCl
                           </span>
                         </span>
                         <span className="shrink-0 text-right leading-tight">
-                          {o.optionId === cheapest && options.length > 1 && <span className="mb-1 inline-block rounded-full bg-accent/10 px-2 py-0.5 text-[11px] font-semibold text-accent-ink">Mais barato</span>}
-                          <span className="block text-[15px] font-semibold text-ink tabular">{fmt(ctx.pix ? (o.total?.pix ?? o.pix) : (o.total?.installment ?? o.installment))}</span>
-                          <span className="block text-[11px] text-muted">
+                          {o.optionId === cheapest && options.length > 1 && <span className="mb-1 inline-block rounded-full bg-accent/10 px-2 py-0.5 text-[14px] font-semibold text-accent-ink">Mais barato</span>}
+                          <span className="block text-[16px] font-semibold text-ink tabular">{fmt(ctx.pix ? (o.total?.pix ?? o.pix) : (o.total?.installment ?? o.installment))}</span>
+                          <span className="block text-[14px] text-muted">
                             {isTicket ? (!people ? "por adulto" : o.totalComplete ? `total · ${people}` : `total de ${plural(trip.adults, "adulto", "adultos")}`) : `total · ${plural(nights, "noite", "noites")}`}
                           </span>
-                          {isTicket && trip.adults + children > 1 && <span className="block text-[11px] text-muted tabular">{fmt(ctx.pix ? o.pix : o.installment)} por adulto{(ctx.pix ? o.childPix : o.childInstallment) && children ? ` · ${fmt((ctx.pix ? o.childPix : o.childInstallment)!)} criança` : ""}</span>}
-                          {o.commission && <span data-commission className="mt-1 inline-block rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-semibold text-white tabular">comissão {fmt(o.commission)}</span>}
+                          {isTicket && trip.adults + children > 1 && <span className="block text-[14px] text-muted tabular">{fmt(ctx.pix ? o.pix : o.installment)} por adulto{(ctx.pix ? o.childPix : o.childInstallment) && children ? ` · ${fmt((ctx.pix ? o.childPix : o.childInstallment)!)} criança` : ""}</span>}
+                          {o.commission && <span data-commission className="mt-1 inline-block rounded-full bg-emerald-600 px-2 py-0.5 text-[14px] font-semibold text-white tabular">comissão {fmt(o.commission)}</span>}
                         </span>
                       </label>
                     </li>
@@ -352,34 +352,34 @@ function QuickDialog({ ctx, productRef, category, title, destination, href, onCl
 
         {/* rodapé fixo: total + resumo + botão */}
         <div className="shrink-0 border-t border-line bg-paper px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pb-5">
-          {error && <p className="mb-2 text-[13px] font-medium text-red-600">{error}</p>}
-          {(when || people) && <p className="mb-1.5 text-[12px] font-medium text-ink/80">{[when, people].filter(Boolean).join(" · ")}</p>}
+          {error && <p className="mb-2 text-[14px] font-medium text-red-600">{error}</p>}
+          {(when || people) && <p className="mb-1.5 text-[14px] font-medium text-ink/80">{[when, people].filter(Boolean).join(" · ")}</p>}
             <div className="flex items-center gap-4">
               <div className="min-w-0 flex-1 leading-tight" aria-live="polite">
                 {picked?.total ? (
                   <>
-                    <p className="text-[12px] text-muted">{ctx.pix ? "Total no Pix" : "Total"}</p>
+                    <p className="text-[14px] text-muted">{ctx.pix ? "Total no Pix" : "Total"}</p>
                     <p className="text-[22px] font-semibold tracking-[-0.03em] text-ink tabular">{fmt(ctx.pix ? picked.total.pix : picked.total.installment)}</p>
-                    <p className="text-[12px] text-muted">
+                    <p className="text-[14px] text-muted">
                       {ctx.pix ? "ou" : "em até"} {picked.total.planCount}x de {fmt(picked.total.planInstallment)} sem juros
                     </p>
-                    {!picked.totalComplete && <p className="text-[11px] text-amber-800">Crianças: preço confirmado ao adicionar</p>}
+                    {!picked.totalComplete && <p className="text-[14px] text-amber-800">Crianças: preço confirmado ao adicionar</p>}
                   </>
                 ) : (
-                  <p className="text-[13px] text-muted">{loading ? "Consultando preços…" : problem ?? (options.length ? "Escolha uma opção" : "")}</p>
+                  <p className="text-[14px] text-muted">{loading ? "Consultando preços…" : problem ?? (options.length ? "Escolha uma opção" : "")}</p>
                 )}
               </div>
               <button
                 type="button"
                 onClick={add}
                 disabled={!picked || adding || loading}
-                className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-accent px-5 text-[15px] font-semibold text-accent-fg transition hover:opacity-90 disabled:opacity-50"
+                className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-accent px-5 text-[16px] font-semibold text-accent-fg transition hover:opacity-90 disabled:opacity-50"
               >
                 {adding ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <ShoppingBag className="h-4 w-4" aria-hidden />}
                 {adding ? "Adicionando…" : "Adicionar"}
               </button>
             </div>
-          <p className="mt-2 text-center text-[11px] text-muted">O preço final é confirmado na hora de adicionar.</p>
+          <p className="mt-2 text-center text-[14px] text-muted">O preço final é confirmado na hora de adicionar.</p>
         </div>
       </div>
     </div>,
