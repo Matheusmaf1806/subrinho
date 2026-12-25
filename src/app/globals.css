@@ -367,24 +367,6 @@ dialog::backdrop {
   }
 }
 
-/* foto que desliza um pouco enquanto a página rola */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .drift-img {
-      animation: drift-img linear both;
-      animation-timeline: view();
-    }
-  }
-}
-@keyframes drift-img {
-  from {
-    transform: scale(1.18) translateY(-5%);
-  }
-  to {
-    transform: scale(1.18) translateY(5%);
-  }
-}
-
 /* brilho que passa (botões principais) */
 .shine {
   position: relative;
@@ -850,31 +832,6 @@ html:not([data-scrolled]) .store-root:has([data-cover]) .logo-light:has(~ .logo-
   display: none;
 }
 
-/* Painéis das categorias: o que está em foco abre, os outros dão espaço */
-.panels > li {
-  flex: 1 1 0;
-  transition: flex-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-@media (min-width: 1024px) {
-  .panels > li:is(:hover, :focus-within),
-  .panels:not(:hover):not(:focus-within) > li:first-child {
-    flex-grow: 2.1;
-  }
-  .store-root:not([data-serif]) .panels h3 {
-    font-size: clamp(1.5rem, 2.1vw, 2.6rem);
-  }
-  .panels .more {
-    opacity: 0;
-    translate: 0 12px;
-    transition: opacity 0.35s, translate 0.5s;
-  }
-  .panels > li:is(:hover, :focus-within) .more,
-  .panels:not(:hover):not(:focus-within) > li:first-child .more {
-    opacity: 1;
-    translate: 0 0;
-    transition-delay: 0.18s;
-  }
-}
 /* banner parado no botão de pausa */
 [data-paused] :is(.slide, .slide img, .slide-bar > span) {
   animation-play-state: paused !important;
@@ -1478,7 +1435,7 @@ body:has(.store-root:not([data-agency])) [data-commission] {
   z-index: 5;
 }
 
-/* ───────── Home: palco de destinos, cartão de embarque, conversa e carimbo ───────── */
+/* ───────── Orçamento: troca de cena da hospedagem ───────── */
 @keyframes stage-in {
   from {
     opacity: 0;
@@ -1489,127 +1446,8 @@ body:has(.store-root:not([data-agency])) [data-commission] {
 .stage-in {
   animation: stage-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d, 0ms) backwards;
 }
-@keyframes stage-route {
-  from {
-    stroke-dashoffset: 1;
-  }
-}
-.stage-route {
-  stroke-dasharray: 1;
-  animation: stage-route 2.2s cubic-bezier(0.5, 0, 0.2, 1) backwards;
-}
-@keyframes stage-plane {
-  from {
-    offset-distance: 0%;
-  }
-}
-.stage-plane {
-  offset-distance: 100%;
-  offset-rotate: auto;
-  animation: stage-plane 2.2s cubic-bezier(0.5, 0, 0.2, 1) backwards;
-}
-@keyframes stage-timer {
-  from {
-    scale: 0 1;
-  }
-}
-.stage-timer {
-  animation: stage-timer 7s linear both;
-}
-.pass-range {
-  height: 32px;
-  appearance: none;
-  background: none;
-  cursor: pointer;
-}
-.pass-range::-webkit-slider-runnable-track {
-  height: 8px;
-  border-radius: 99px;
-  background: linear-gradient(to right, var(--color-accent) var(--at), rgba(255, 255, 255, 0.18) var(--at));
-}
-.pass-range::-moz-range-track {
-  height: 8px;
-  border-radius: 99px;
-  background: linear-gradient(to right, var(--color-accent) var(--at), rgba(255, 255, 255, 0.18) var(--at));
-}
-.pass-range::-webkit-slider-thumb {
-  appearance: none;
-  width: 30px;
-  height: 30px;
-  margin-top: -11px;
-  border-radius: 99px;
-  background: #fff;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
-  transition: scale 0.2s;
-}
-.pass-range::-moz-range-thumb {
-  width: 30px;
-  height: 30px;
-  border: 0;
-  border-radius: 99px;
-  background: #fff;
-}
-.pass-range:active::-webkit-slider-thumb {
-  scale: 1.15;
-}
-.pass-range:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 4px;
-  border-radius: 99px;
-}
-@keyframes chat-msg {
-  from {
-    opacity: 0;
-    scale: 0.85;
-    translate: 0 14px;
-  }
-}
-@keyframes check-pop {
-  from {
-    opacity: 0;
-    scale: 0.2;
-  }
-}
-@keyframes stamp-slam {
-  0% {
-    opacity: 0;
-    scale: 2.4;
-    rotate: 10deg;
-  }
-  60% {
-    opacity: 1;
-    scale: 0.94;
-    rotate: -9deg;
-  }
-  100% {
-    scale: 1;
-    rotate: -8deg;
-  }
-}
-.stamp-slam {
-  rotate: -8deg;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .chat:not([data-on]) .chat-msg,
-  .checked:not([data-on]) :is(.check-pop, .stamp-slam) {
-    opacity: 0;
-  }
-  .chat[data-on] .chat-msg {
-    transform-origin: bottom;
-    animation: chat-msg 0.5s cubic-bezier(0.2, 1.3, 0.4, 1) var(--d) backwards;
-  }
-  .checked[data-on] .check-pop {
-    animation: check-pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) var(--d) backwards;
-  }
-  .checked[data-on] .stamp-slam {
-    animation: stamp-slam 0.45s cubic-bezier(0.3, 0, 0.2, 1) var(--d) backwards;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .stage-in,
-  .stage-route,
-  .stage-plane,
-  .stage-timer {
+  .stage-in {
     animation: none;
   }
 }

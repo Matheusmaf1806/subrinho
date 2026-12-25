@@ -1,6 +1,6 @@
 /**
- * Topo da página inicial: uma cena de cinema de borda a borda. A cada 6 s troca o lugar, com o nome dele
- * gigante e uma frase que dá vontade de ir. A busca fica na base da cena. O título da agência fica no
+ * Topo da página inicial: foto de borda a borda que troca de lugar a cada 6 s, com a busca na base. É baixo de
+ * propósito, para os primeiros produtos já aparecerem na primeira tela. O título da agência fica no
  * código para leitores de tela e buscadores. O nome do lugar leva ao guia dele.
  */
 import Link from "next/link";
@@ -54,12 +54,12 @@ export function StoreHero({ base, name, lines, tabs, pixAvailable, maxInstallmen
         <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(0,0,0,.5),transparent_22%,rgba(0,0,0,.12)_34%,rgba(0,0,0,.42)_52%,rgba(0,0,0,.8))] max-sm:bg-[linear-gradient(to_bottom,transparent_16%,rgba(0,0,0,.2)_24%,rgba(0,0,0,.56)_40%,rgba(0,0,0,.5)_60%,rgba(0,0,0,.8))]" />
       </div>
 
-      <div className="mx-auto flex min-h-[820px] max-w-[1440px] flex-col justify-end px-4 pb-5 pt-36 sm:min-h-[760px] sm:px-8 sm:pb-8 lg:h-[100svh] lg:max-h-[1080px] lg:min-h-[640px]">
-        <div className="relative mb-8 h-[clamp(7.5rem,21vw,20rem)] sm:mb-14 lg:mb-[clamp(2.5rem,3.6vw,4.5rem)]">
+      <div className="mx-auto flex min-h-[560px] max-w-[1440px] flex-col justify-end px-4 pb-4 pt-32 sm:min-h-[500px] sm:px-8 sm:pb-7 lg:h-[62svh] lg:max-h-[640px] lg:min-h-[470px]">
+        <div className="relative mb-4 h-[6rem] sm:mb-7 sm:h-[clamp(8rem,13vw,12rem)]">
           {SCENES.map((s, i) => (
             <Link key={s.key} href={`${base}/destinos/${s.id}`} aria-label={`Conheça ${s.name}`} className="scene group absolute bottom-0 left-0 block w-fit" style={delay(i)}>
-              <span className="block max-w-[24ch] text-[clamp(1.1rem,1.9vw,1.75rem)] font-medium leading-tight sm:max-w-none">{s.lead}</span>
-              <span className="display mt-2 flex items-center gap-[0.14em] whitespace-nowrap text-[clamp(3.6rem,14.5vw,14rem)] !leading-[0.86] sm:mt-5">
+              <span className="block max-w-[24ch] text-[clamp(1.05rem,1.5vw,1.4rem)] font-medium leading-tight sm:max-w-none">{s.lead}</span>
+              <span className="display mt-2 flex items-center gap-[0.14em] whitespace-nowrap text-[clamp(3.2rem,8.4vw,7.75rem)] !leading-[0.9] sm:mt-3">
                 {s.name}
                 <ArrowUpRight aria-hidden strokeWidth={1.25} className="h-[0.42em] w-[0.42em] transition duration-500 group-hover:-translate-y-[0.06em] group-hover:translate-x-[0.06em]" />
               </span>

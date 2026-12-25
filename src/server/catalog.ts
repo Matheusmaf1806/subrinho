@@ -86,6 +86,16 @@ export async function searchCatalog(tx: Tx, ctx: PricingContext, category: Categ
   return mergeResults(ctx, results, opts.reveal ?? NO_REVEAL);
 }
 
+/**
+ * O que já está pronto para mostrar: a lista guardada do fornecedor lento (ou a consulta rápida dele, se não
+ * houver) e a busca normal dos outros. Para vitrine: não dispara a busca pesada. O preço é conferido ao adicionar.
+ */
+export async function searchCatalogReady(tx: Tx, ctx: PricingContext, category: Category, params: SearchParams, opts: SearchOpts = {}): Promise<PricedSummary[]> {
+  const adapters = adaptersFor(category, await activeSupplierCodes(tx));
+  const lists = await Promise.all(adapters.map((a) => (a.quickSearch ? a.quickSearch(params).catch(() => [] as ProductSummary[]) : runSearch(tx, a, params, opts))));
+  return mergeResults(ctx, lists, opts.reveal ?? NO_REVEAL);
+}
+
 /** Tempo dado à busca completa depois que já existe algo para mostrar. */
 const GRACE_MS = 250;
 
