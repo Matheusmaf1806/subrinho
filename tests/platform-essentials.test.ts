@@ -4,7 +4,7 @@ import { base32Decode, base32Encode, matchTotp, newTotpSecret, openSecret, otpau
 import { esc, renderEmail } from "@/server/email/render";
 import { emailConfig, fromHeader, resendSender } from "@/server/email/provider";
 import { isEmail } from "@/server/email/outbox";
-import { cancellationPolicy, platformPrivacyPolicy, privacyPolicy, termsOfUse } from "@/lib/legal";
+import { cancellationPolicy, platformPrivacyPolicy, platformTerms, privacyPolicy, termsOfUse } from "@/lib/legal";
 import { orderAccessKey, validOrderAccessKey } from "@/server/order-access";
 import { cartWhatsappText, whatsappLink } from "@/server/cart/reminders";
 
@@ -126,6 +126,16 @@ describe("textos legais", () => {
     const empty = JSON.stringify(platformPrivacyPolicy({ legalName: "", document: "", address: "", privacyEmail: "" }));
     expect(empty).not.toMatch(/undefined|\(\)/);
     expect(empty).toContain("suporte da Subrinho");
+  });
+  it("termos da plataforma: regras da Meta, mensagens só para quem aceitou e o que a Subrinho faz em nome da agência", () => {
+    const t = JSON.stringify(platformTerms(company));
+    expect(t).toContain("Subrinho Tecnologia Ltda., CNPJ 00.000.000/0001-00");
+    expect(t).toContain("Política Comercial do WhatsApp");
+    expect(t).toContain("não enviar spam");
+    expect(t).toContain("resposta privada");
+    expect(t).not.toContain("—");
+    const empty = JSON.stringify(platformTerms({ legalName: "", document: "", address: "", privacyEmail: "" }));
+    expect(empty).not.toMatch(/undefined|\(\)/);
   });
 });
 
