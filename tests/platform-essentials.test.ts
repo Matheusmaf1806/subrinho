@@ -4,7 +4,7 @@ import { base32Decode, base32Encode, matchTotp, newTotpSecret, openSecret, otpau
 import { esc, renderEmail } from "@/server/email/render";
 import { emailConfig, fromHeader, resendSender } from "@/server/email/provider";
 import { isEmail } from "@/server/email/outbox";
-import { cancellationPolicy, privacyPolicy, termsOfUse } from "@/lib/legal";
+import { cancellationPolicy, platformPrivacyPolicy, privacyPolicy, termsOfUse } from "@/lib/legal";
 import { orderAccessKey, validOrderAccessKey } from "@/server/order-access";
 import { cartWhatsappText, whatsappLink } from "@/server/cart/reminders";
 
@@ -109,6 +109,19 @@ describe("textos legais", () => {
   it("sem travessão e sem rastreamento quando a loja não usa", () => {
     expect(JSON.stringify(all)).not.toContain("—");
     expect(JSON.stringify(privacyPolicy({ name: "Loja" }, { legalName: "", document: "", address: "", privacyEmail: "" }))).not.toContain("Meta (Facebook");
+  });
+  it("privacidade da plataforma explica o Login do Facebook e a exclusão (endereço do app da Meta)", () => {
+    const doc = platformPrivacyPolicy(company);
+    const t = JSON.stringify(doc);
+    expect(t).toContain("Subrinho Tecnologia Ltda., CNPJ 00.000.000/0001-00");
+    expect(t).toContain("Entrar com o Facebook");
+    expect(t).toContain("privacidade@subrinho.com.br");
+    expect(t).not.toContain("—");
+    expect(doc.sections.find((s) => s.id === "exclusao")?.paragraphs.join(" ")).toContain("Excluir contato");
+    // sem dados da empresa ainda: nada de "undefined" nem parênteses vazios
+    const empty = JSON.stringify(platformPrivacyPolicy({ legalName: "", document: "", address: "", privacyEmail: "" }));
+    expect(empty).not.toMatch(/undefined|\(\)/);
+    expect(empty).toContain("suporte da Subrinho");
   });
 });
 

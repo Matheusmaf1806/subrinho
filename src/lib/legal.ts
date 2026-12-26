@@ -20,8 +20,8 @@ export type LegalStore = {
 
 export type LegalCompany = { legalName: string; document: string; address: string; privacyEmail: string };
 
-export type LegalSection = { title: string; paragraphs: string[]; list?: string[] };
-export type LegalDoc = { title: string; intro: string; sections: LegalSection[] };
+export type LegalSection = { title: string; paragraphs: string[]; list?: string[]; /** âncora para link direto (ex.: #exclusao) */ id?: string };
+export type LegalDoc = { title: string; intro: string; sections: LegalSection[]; /** quando difere de LEGAL_UPDATED_AT */ updatedAt?: string };
 
 export const LEGAL_UPDATED_AT = "05/11/2026";
 
@@ -167,6 +167,94 @@ export function privacyPolicy(s: LegalStore, c: LegalCompany): LegalDoc {
         paragraphs: ["A conexão com a loja é cifrada (HTTPS), as senhas são guardadas apenas como código irreversível e o acesso aos dados é restrito a quem precisa para o atendimento."],
       },
       { title: "10. Contato do encarregado", paragraphs: [`Dúvidas sobre privacidade: ${dpo ?? contactLine(s)}.`] },
+    ],
+  };
+}
+
+/**
+ * Privacidade da própria plataforma (painéis, WhatsApp e a conexão com a Meta), em /privacidade.
+ * É o endereço informado no app da Meta: precisa dizer o que vem do Login do Facebook e como pedir a exclusão.
+ */
+export function platformPrivacyPolicy(c: LegalCompany): LegalDoc {
+  const who = c.legalName ? `${c.legalName}${c.document ? `, CNPJ ${c.document}` : ""}${c.address ? `, com endereço em ${c.address}` : ""}` : null;
+  const contact = c.privacyEmail ? `o e-mail ${c.privacyEmail}` : "a agência que atende você ou o suporte da Subrinho pelo painel";
+  return {
+    title: "Política de privacidade da Subrinho",
+    updatedAt: "25/12/2026",
+    intro:
+      "Como a plataforma Subrinho trata os dados pessoais de agências, de quem usa os painéis e das pessoas atendidas pelas agências, de acordo com a Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018). Cada loja tem a sua própria política, com os dados de quem compra nela.",
+    sections: [
+      {
+        title: "1. Quem somos",
+        paragraphs: [
+          `A Subrinho${who ? ` (${who})` : ""} é uma plataforma de tecnologia para agências de viagens: lojas on-line, painel da agência e atendimento por WhatsApp.`,
+          "Para os dados de clientes e contatos de uma agência, a agência é a controladora e a Subrinho atua como operadora, tratando os dados só para prestar o serviço contratado. Para os dados de cadastro de quem usa os painéis, a Subrinho é a controladora.",
+        ],
+      },
+      {
+        title: "2. Quais dados tratamos",
+        paragraphs: [],
+        list: [
+          "cadastro de quem usa os painéis: nome, e-mail, telefone, senha (guardada só como código irreversível) e registros de acesso;",
+          "dados da agência: razão social, CNPJ, endereço e dados bancários para os repasses;",
+          "contatos e conversas do WhatsApp da agência: nome, telefone, mensagens, etiquetas e histórico de atendimento;",
+          "dados que vêm da Meta quando a agência conecta o Facebook (veja o item 3).",
+        ],
+      },
+      {
+        title: "3. Login do Facebook e formulários de cadastro (Meta)",
+        paragraphs: [
+          "Quando alguém da agência clica em “Entrar com o Facebook” no painel, a Meta pede autorização e, se a pessoa aceitar, a Subrinho recebe:",
+        ],
+        list: [
+          "a lista das páginas do Facebook que a pessoa administra, com o nome e o identificador de cada uma;",
+          "um código de acesso da página escolhida, guardado cifrado no nosso servidor e nunca enviado ao navegador;",
+          "os formulários de cadastro (Lead Ads) dessa página e as respostas que as pessoas preenchem neles: nome, e-mail, telefone e as demais perguntas do formulário.",
+        ],
+      },
+      {
+        title: "4. Para que usamos os dados da Meta",
+        paragraphs: [
+          "Somente para mostrar as páginas para a agência escolher, ligar a página escolhida, receber as respostas dos formulários, criar o contato no painel da agência e enviar as mensagens de WhatsApp que a própria agência configurou.",
+          "O acesso do login fica guardado só durante a conexão (no máximo 15 minutos) e depois é descartado. Não vendemos esses dados, não usamos para anúncios e não os compartilhamos com outras agências.",
+        ],
+      },
+      {
+        title: "5. Com quem compartilhamos",
+        paragraphs: ["Apenas o necessário para o serviço funcionar:"],
+        list: [
+          "Meta, para enviar e receber mensagens pela API do WhatsApp e ler os formulários da página conectada;",
+          "provedores de hospedagem, banco de dados e envio de e-mails que operam a plataforma;",
+          "meios de pagamento e instituições financeiras, nas compras e nos repasses;",
+          "autoridades públicas, quando a lei exigir.",
+        ],
+      },
+      {
+        title: "6. Por quanto tempo guardamos",
+        paragraphs: [
+          "Os dados ficam guardados enquanto a conta da agência existir. Ao desconectar uma página, o código de acesso é apagado na hora. Os contatos ficam no painel da agência até ela excluí-los. Dados de pedidos e repasses ficam guardados por pelo menos 5 anos, por obrigação fiscal.",
+        ],
+      },
+      {
+        id: "exclusao",
+        title: "7. Como pedir a exclusão dos dados",
+        paragraphs: [
+          "Agências: em WhatsApp > Captação, “Desconectar” desliga a página e apaga o código de acesso. Em Contatos, “Excluir contato” apaga o contato, as mensagens e as respostas de formulário dele, sem volta.",
+          "No Facebook, você também pode tirar o acesso do app a qualquer momento em Configurações e privacidade > Configurações > Integrações comerciais.",
+          `Quem preencheu um formulário de uma agência pode pedir a exclusão para a própria agência${c.privacyEmail ? ` ou escrever para ${c.privacyEmail}` : " ou para o suporte da Subrinho"}. Respondemos em até 15 dias.`,
+        ],
+      },
+      {
+        title: "8. Os seus direitos",
+        paragraphs: ["Você pode pedir a confirmação e o acesso aos seus dados, a correção, a portabilidade, a exclusão e revogar o consentimento a qualquer momento."],
+      },
+      {
+        title: "9. Segurança",
+        paragraphs: [
+          "A conexão é cifrada (HTTPS), as senhas são guardadas só como código irreversível, os códigos de acesso da Meta ficam cifrados no banco, cada agência só vê os próprios dados e os avisos que chegam da Meta têm a assinatura conferida.",
+        ],
+      },
+      { title: "10. Contato", paragraphs: [`Dúvidas sobre privacidade: ${contact}.`] },
     ],
   };
 }
