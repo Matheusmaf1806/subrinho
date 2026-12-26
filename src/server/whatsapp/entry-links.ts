@@ -176,7 +176,7 @@ export async function openLink(code: string): Promise<string | null> {
   const accounts = await db
     .select({ id: waAccounts.id, phone: waAccounts.displayPhone, status: waAccounts.status })
     .from(waAccounts)
-    .where(eq(waAccounts.affiliateId, l.affiliateId))
+    .where(and(eq(waAccounts.affiliateId, l.affiliateId), eq(waAccounts.channel, "WHATSAPP")))
     .orderBy(asc(waAccounts.createdAt));
   const acc = accounts.find((a) => a.id === l.accountId && a.phone) ?? accounts.find((a) => a.status === "CONNECTED" && a.phone) ?? accounts.find((a) => a.phone);
   const digits = acc?.phone?.replace(/\D/g, "");

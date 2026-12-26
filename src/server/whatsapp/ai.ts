@@ -194,7 +194,7 @@ export async function runAi(conversationId: string, stamp: Date): Promise<AiOutc
   }
 
   // "digitando…" no celular do cliente enquanto pensa
-  if (lastIn?.waMessageId) await clientFor(account).markRead(lastIn.waMessageId, true).catch(() => null);
+  if (lastIn?.waMessageId && account.channel !== "INSTAGRAM") await clientFor(account).markRead(lastIn.waMessageId, true).catch(() => null);
 
   const now = new Intl.DateTimeFormat("pt-BR", { timeZone: account.timezone, dateStyle: "full", timeStyle: "short" }).format(new Date());
   const who = contact.name || contact.profileName;

@@ -31,6 +31,7 @@ export default async function WhatsappSettingsPage() {
     accounts: accounts.map((x) => ({
       id: x.id,
       label: x.label,
+      channel: x.channel === "INSTAGRAM" ? ("INSTAGRAM" as const) : ("WHATSAPP" as const),
       phoneNumberId: x.phoneNumberId,
       wabaId: x.wabaId,
       displayPhone: x.displayPhone,

@@ -6,7 +6,7 @@
  * Estados são texto (não enum) para evoluir sem migração de tipo.
  */
 import { sql } from "drizzle-orm";
-import { bigserial, boolean, customType, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { bigserial, boolean, customType, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
 import { affiliates, affiliateUsers, files } from "./schema";
 
 const ts = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
@@ -129,6 +129,13 @@ export const waAccounts = pgTable(
     /** Parte aleatória da URL do webhook desta conexão. */
     webhookKey: text("webhook_key").notNull(),
     graphVersion: text("graph_version").notNull().default("v26.0"),
+    /**
+     * WHATSAPP (número da Cloud API) ou INSTAGRAM (Direct do Instagram ligado a uma página conectada em Captação).
+     * No Instagram: phoneNumberId = "ig:<id do Instagram>", wabaId = id da página, token = token da página.
+     */
+    channel: text("channel").notNull().default("WHATSAPP"),
+    /** Instagram: a página de Captação que trouxe o acesso. */
+    leadPageId: uuid("lead_page_id").references((): AnyPgColumn => waLeadPages.id, { onDelete: "set null" }),
     status: text("status").notNull().default("PENDING"), // PENDING | CONNECTED | ERROR | DISABLED
     statusDetail: text("status_detail"),
     qualityRating: text("quality_rating"), // GREEN | YELLOW | RED | UNKNOWN
@@ -289,11 +296,13 @@ export const waContacts = pgTable(
     affiliateId: uuid("affiliate_id")
       .notNull()
       .references(() => affiliates.id, { onDelete: "cascade" }),
-    /** Número no formato do WhatsApp: só dígitos com DDI (ex.: 5511987654321). */
+    /** Número no formato do WhatsApp: só dígitos com DDI (ex.: 5511987654321). No Instagram: "ig:<id do cliente na página>". */
     waId: text("wa_id").notNull(),
     name: text("name"),
     /** Nome do perfil no WhatsApp (vem da Meta). */
     profileName: text("profile_name"),
+    /** Contato do Instagram (waId "ig:<id>"): o @ do perfil. */
+    igUsername: text("ig_username"),
     email: text("email"),
     stageId: uuid("stage_id").references(() => waStages.id, { onDelete: "set null" }),
     custom: jsonb("custom").$type<Record<string, string>>().notNull().default({}),
@@ -790,6 +799,13 @@ export type WaLeadChecks = {
   /** Aviso na hora: OK, OTHER (o app já avisa outro sistema) ou FAILED. */
   webhook?: "OK" | "OTHER" | "FAILED";
   webhookDetail?: string | null;
+  /** Permissões do Direct do Instagram que faltam no token. */
+  igMissing?: string[];
+  /** A página avisa o app das mensagens do Instagram ("messages"). */
+  igSubscribed?: boolean;
+  /** Aviso das mensagens do Instagram (objeto "instagram" do app). */
+  igWebhook?: "OK" | "OTHER" | "FAILED";
+  igWebhookDetail?: string | null;
 };
 
 export type WaLeadQuestion = { key: string; label: string; type: string; options?: { key: string; value: string }[] };
@@ -819,9 +835,12 @@ export const waLeadPages = pgTable(
     status: text("status").notNull().default("CONNECTED"), // CONNECTED | ERROR
     statusDetail: text("status_detail"),
     checks: jsonb("checks").$type<WaLeadChecks>().notNull().default({}),
-    accountId: uuid("account_id").references(() => waAccounts.id, { onDelete: "set null" }),
+    accountId: uuid("account_id").references((): AnyPgColumn => waAccounts.id, { onDelete: "set null" }),
     tagId: uuid("tag_id").references(() => waTags.id, { onDelete: "set null" }),
     stageId: uuid("stage_id").references(() => waStages.id, { onDelete: "set null" }),
+    /** Instagram profissional ligado à página (achado ao conectar ou conferir). */
+    igUserId: text("ig_user_id"),
+    igUsername: text("ig_username"),
     /** Leads anteriores a esta data entram só como contato: sem conversa aberta e sem automação. */
     liveFrom: ts("live_from").notNull().defaultNow(),
     /** Leads mais antigos que isto não são buscados (escolha feita ao conectar). */

@@ -352,7 +352,7 @@ export const ChatPane = forwardRef<ChatHandle, Props>(function ChatPane({ boot, 
               )}
             </div>
           ) : (
-            <p className="mx-auto my-3 max-w-sm rounded-lg bg-wa-panel/80 px-3 py-2 text-center text-[11.5px] text-wa-muted ring-1 ring-wa-line">As mensagens passam pela API oficial do WhatsApp (Meta). Notas internas não chegam ao cliente.</p>
+            <p className="mx-auto my-3 max-w-sm rounded-lg bg-wa-panel/80 px-3 py-2 text-center text-[11.5px] text-wa-muted ring-1 ring-wa-line">{boot.accounts.find((a) => a.id === conv.accountId)?.channel === "INSTAGRAM" ? "Conversa do Direct do Instagram, pela API oficial da Meta." : "As mensagens passam pela API oficial do WhatsApp (Meta)."} Notas internas não chegam ao cliente.</p>
           )}
           {messages.map((m, i) => {
             const p = messages[i - 1];

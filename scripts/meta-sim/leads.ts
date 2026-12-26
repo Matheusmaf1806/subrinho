@@ -1,5 +1,6 @@
 /**
  * Formulários da Meta (Lead Ads) simulados: token, página, formulários, leads, inscrição e aviso assinado.
+ * Também o Direct do Instagram ligado à página: perfil, envio, anexos e mensagens do cliente (objeto "instagram").
  * Usado pelo servidor local (server.ts) e por tests/whatsapp-leads.test.ts. Nunca fala com a Meta.
  */
 import { createHmac } from "node:crypto";
@@ -27,7 +28,9 @@ export function createLeadSimulator() {
     shortToken: "SIMUSERSHORT0123456789abcdefghijklmnopqrstu",
     pageToken: "SIMPAGE0123456789abcdefghijklmnopqrstuvwxyz",
     pageId: "847000000000001",
-    scopes: ["leads_retrieval", "pages_show_list", "pages_read_engagement", "pages_manage_metadata", "pages_manage_ads"],
+    scopes: ["leads_retrieval", "pages_show_list", "pages_read_engagement", "pages_manage_metadata", "pages_manage_ads", "instagram_basic", "instagram_manage_messages", "pages_messaging"],
+    /** Instagram profissional ligado à página (null = página sem Instagram). */
+    ig: { id: "17841400000000001", username: "arcanu.sim" } as { id: string; username: string } | null,
     /** Falhas para testar. */
     down: false,
     invalidToken: false,
@@ -41,6 +44,11 @@ export function createLeadSimulator() {
   const leads = new Map<string, SimLead>();
   const calls: string[] = [];
   let subscription: { callback_url: string; fields: string[] } | null = null;
+  let igSubscription: { callback_url: string; fields: string[] } | null = null;
+  /** O que a conta mandou pelo Direct. */
+  const igSent: { to: string; mid: string; message: Record<string, unknown> }[] = [];
+  /** Perfis de quem escreve no Direct (IGSID → nome e @). */
+  const igProfiles = new Map<string, { name: string; username: string }>();
   let pageFields: string[] = [];
   let verify: (url: string) => Promise<{ status: number; body: string }> = async (url) => {
     const r = await fetch(url);
@@ -90,7 +98,10 @@ export function createLeadSimulator() {
     const token = (req.headers.get("authorization") ?? "").replace(/^Bearer /, "");
     const app = token.startsWith(`${config.appId}|`);
     if (!/^v\d+\.\d$/.test(version ?? "") || !(app || token.startsWith("SIMUSER") || token.startsWith("SIMPAGE"))) return null;
-    const p = req.method === "POST" ? new URLSearchParams(await req.text()) : url.searchParams;
+    const raw = req.method === "POST" ? await req.text() : "";
+    const ctype = req.headers.get("content-type") ?? "";
+    const json = ctype.includes("application/json") && raw ? (JSON.parse(raw) as Record<string, unknown>) : null;
+    const p = req.method === "POST" && !json && !ctype.includes("multipart/") ? new URLSearchParams(raw) : url.searchParams;
     calls.push(`${req.method} ${node}${edge ? `/${edge}` : ""}`);
     if (config.down) return fail(503, 2, "Service temporarily unavailable");
     if (app) {
@@ -111,7 +122,8 @@ export function createLeadSimulator() {
         return Response.json({ access_token: config.shortToken, token_type: "bearer", expires_in: 3600 });
       }
       if (node === config.appId && edge === "subscriptions") {
-        if (req.method === "GET") return Response.json({ data: subscription ? [{ object: "page", callback_url: subscription.callback_url, active: true, fields: subscription.fields.map((name) => ({ name, version: "v26.0" })) }] : [] });
+        const list = (o: string, sub: typeof subscription) => (sub ? [{ object: o, callback_url: sub.callback_url, active: true, fields: sub.fields.map((name) => ({ name, version: "v26.0" })) }] : []);
+        if (req.method === "GET") return Response.json({ data: [...list("page", subscription), ...list("instagram", igSubscription)] });
         const cb = p.get("callback_url")!;
         const u = new URL(cb);
         u.searchParams.set("hub.mode", "subscribe");
@@ -119,16 +131,41 @@ export function createLeadSimulator() {
         u.searchParams.set("hub.challenge", "4321");
         const v = await verify(u.href).catch(() => ({ status: 0, body: "" }));
         if (v.status !== 200 || v.body !== "4321") return fail(400, 2200, "(#2200) Callback verification failed");
-        subscription = { callback_url: cb, fields: (p.get("fields") ?? "").split(",") };
+        const sub = { callback_url: cb, fields: (p.get("fields") ?? "").split(",") };
+        if (p.get("object") === "instagram") igSubscription = sub;
+        else subscription = sub;
         return Response.json({ success: true });
       }
       return fail(400, 100, "Unsupported app request");
     }
     if (config.invalidToken || (token !== config.userToken && token !== config.pageToken && token !== config.shortToken)) return fail(401, 190, "Error validating access token: Session has expired");
-    if (p.get("appsecret_proof") !== createHmac("sha256", config.secret).update(token).digest("hex")) return fail(400, 100, "Invalid appsecret_proof provided in the API argument");
+    if ((p.get("appsecret_proof") ?? url.searchParams.get("appsecret_proof")) !== createHmac("sha256", config.secret).update(token).digest("hex")) return fail(400, 100, "Invalid appsecret_proof provided in the API argument");
     if (node === "app") return Response.json({ id: config.appId, name: "App simulado" });
     if (node === "me" && edge === "accounts") return Response.json({ data: [{ id: config.pageId, name: "Arcanu (simulada)", access_token: config.pageToken }] });
     if (node === "me") return Response.json({ id: config.pageId, name: "Arcanu (simulada)" });
+    // ── Direct do Instagram ──
+    if (node === config.pageId && !edge && (url.searchParams.get("fields") ?? "").startsWith("instagram_business_account")) {
+      if (!config.scopes.includes("instagram_basic")) return fail(403, 10, "(#10) Requires instagram_basic permission");
+      return Response.json({ id: config.pageId, ...(config.ig ? { instagram_business_account: { id: config.ig.id, username: config.ig.username } } : {}) });
+    }
+    if (node === config.pageId && edge === "message_attachments" && req.method === "POST") {
+      if (!raw.includes("instagram")) return fail(400, 100, "(#100) platform is required");
+      return Response.json({ attachment_id: `1800000000${String(++seq).padStart(5, "0")}` });
+    }
+    if (node === config.pageId && edge === "messages" && req.method === "POST") {
+      if (!config.scopes.includes("instagram_manage_messages")) return fail(403, 10, "(#10) Requires instagram_manage_messages permission", 2018278);
+      const b = json ?? {};
+      const to = String((b.recipient as { id?: string } | undefined)?.id ?? "");
+      if (b.sender_action) return Response.json({ recipient_id: to });
+      if (!igProfiles.has(to)) return fail(400, 100, "No matching user found", 2534014);
+      const mid = `aWdfZAG1faXRlbTpTSU0${String(++seq).padStart(6, "0")}`;
+      igSent.push({ to, mid, message: (b.message ?? {}) as Record<string, unknown> });
+      return Response.json({ recipient_id: to, message_id: mid });
+    }
+    if (igProfiles.has(node ?? "") && !edge) {
+      const pr = igProfiles.get(node!)!;
+      return Response.json({ id: node, name: pr.name, username: pr.username });
+    }
     if (!config.scopes.includes("leads_retrieval")) return fail(403, 200, "(#200) Requires leads_retrieval permission to manage the object");
     if (node === config.pageId && edge === "leadgen_forms") return Response.json({ data: forms.map(({ id, name, status }) => ({ id, name, status })) });
     if (node === config.pageId && edge === "subscribed_apps") {
@@ -160,6 +197,26 @@ export function createLeadSimulator() {
     return fail(400, 100, `Unsupported get request. Object with ID '${node}' does not exist`, 33);
   }
 
+  /** Cliente manda mensagem no Direct (texto, anexo, reação ou leitura). Só chega se a página e o app estiverem inscritos. */
+  async function igMessage(o: { from?: string; name?: string; username?: string; text?: string; attachment?: { type: string; url: string }; reactTo?: string; readUpTo?: string } = {}): Promise<{ mid: string | null; delivered: boolean }> {
+    if (!config.ig) throw new Error("A página simulada não tem Instagram");
+    const from = o.from ?? "991000000000001";
+    igProfiles.set(from, { name: o.name ?? "Joana Viajante", username: o.username ?? "joana.viaja" });
+    const at = Date.now();
+    let event: Record<string, unknown>;
+    let mid: string | null = null;
+    if (o.reactTo) event = { reaction: { mid: o.reactTo, action: "react", reaction: "love", emoji: "❤️" } };
+    else if (o.readUpTo) event = { read: { mid: o.readUpTo } };
+    else {
+      mid = `aWdfZAG1faXRlbTpDTEk${String(++seq).padStart(6, "0")}`;
+      event = { message: { mid, ...(o.text != null ? { text: o.text } : {}), ...(o.attachment ? { attachments: [{ type: o.attachment.type, payload: { url: o.attachment.url } }] } : {}) } };
+    }
+    const body = JSON.stringify({ object: "instagram", entry: [{ id: config.ig.id, time: at, messaging: [{ sender: { id: from }, recipient: { id: config.ig.id }, timestamp: at, ...event }] }] });
+    const ok = !!igSubscription && igSubscription.fields.includes("messages") && pageFields.includes("messages");
+    if (ok) await deliver(igSubscription!.callback_url, body, sign(body));
+    return { mid, delivered: ok };
+  }
+
   /** A pessoa aprova na "janela da Meta": devolve o código que volta no endereço de retorno. */
   function authorize(redirectUri: string): string {
     const code = `SIMCODE${String(++seq).padStart(6, "0")}`;
@@ -175,6 +232,12 @@ export function createLeadSimulator() {
     calls,
     handle,
     submit,
+    igMessage,
+    igSent,
+    igProfiles,
+    get igSubscription() {
+      return igSubscription;
+    },
     payload,
     sign,
     get subscription() {

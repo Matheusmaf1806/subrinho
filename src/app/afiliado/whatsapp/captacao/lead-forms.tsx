@@ -7,7 +7,7 @@ import { AlertTriangle, CheckCircle2, ChevronDown, ClipboardList, Clock, FlaskCo
 import type { LeadPageRow, LeadRow } from "@/server/whatsapp/leads";
 import { Confirm, CopyField, Field, Section, useAdmin } from "../_components/page";
 import { badge, btn, cx, input, select, type Tone } from "../_components/styles";
-import { Dialog, Empty, Spinner, useToast } from "../_components/ui";
+import { Dialog, Empty, Spinner, Switch, useToast } from "../_components/ui";
 import { ago } from "../_components/inbox/util";
 
 type Opt = { id: string; name: string; color: string };
@@ -115,7 +115,7 @@ function Line({ tone, children }: { tone: "ok" | "warn" | "danger" | "wait"; chi
 function PageCard({ page: p, onReplace, ...opt }: { page: LeadPageRow; onReplace: () => void } & Options) {
   const [run, busy] = useAdmin();
   const toast = useToast();
-  const [dialog, setDialog] = useState<"settings" | "test" | "off" | "swap" | null>(null);
+  const [dialog, setDialog] = useState<"settings" | "test" | "off" | "swap" | "igOff" | null>(null);
   const [manual, setManual] = useState(false);
   const c = p.checks;
   const key = (op: string) => `${op}:${p.id}`;
@@ -128,6 +128,12 @@ function PageCard({ page: p, onReplace, ...opt }: { page: LeadPageRow; onReplace
     setDialog(null);
     const good = r.status === "CONNECTED" && !r.error && r.checks.webhook === "OK" && r.checks.subscribed;
     toast({ tone: good ? "ok" : "error", text: good ? "Tudo certo com a conexão" : (r.error ?? "A conexão funciona, mas veja os avisos no cartão") });
+  }
+  async function direct(on: boolean) {
+    const r = await run<{ status: string; error: string | null }>("leads.instagram", { id: p.id, on }, { key: key("ig") });
+    if (!r) return;
+    setDialog(null);
+    toast({ tone: "ok", text: on ? "Direct ligado: as mensagens do Instagram entram na caixa de entrada" : "Direct desligado" });
   }
   async function sync() {
     const r = await run<{ found: number }>("leads.sync", { id: p.id }, { key: key("sync") });
@@ -183,6 +189,8 @@ function PageCard({ page: p, onReplace, ...opt }: { page: LeadPageRow; onReplace
         {p.lastSyncAt && !error && <Line tone="ok">Conferência com a Meta em dia. Última: {ago(p.lastSyncAt)}</Line>}
       </ul>
 
+      <InstagramLine page={p} busy={busy === key("ig")} onToggle={(on) => (on ? direct(true) : setDialog("igOff"))} />
+
       {manual && (
         <div className="mt-3 grid gap-3 rounded-xl bg-wa-sunken/60 p-3 sm:grid-cols-2">
           <p className="text-[13px] text-wa-muted sm:col-span-2">No app da Meta, abra Webhooks, escolha Page, cole os dois campos, confirme e assine leadgen. Depois clique em Testar conexão.</p>
@@ -220,6 +228,9 @@ function PageCard({ page: p, onReplace, ...opt }: { page: LeadPageRow; onReplace
       <Confirm open={dialog === "swap"} onClose={() => setDialog(null)} title="Avisar o Subrinho no lugar?" confirmLabel="Trocar" busy={busy === key("check")} onConfirm={() => check(true)}>
         O sistema em <b className="text-wa-text">{c.webhookDetail}</b> para de receber os avisos de página deste app. Só troque se ele não for mais usado.
       </Confirm>
+      <Confirm open={dialog === "igOff"} onClose={() => setDialog(null)} title="Desligar o Direct do Instagram?" confirmLabel="Desligar" busy={busy === key("ig")} onConfirm={() => direct(false)}>
+        As conversas que já entraram continuam, mas as mensagens novas de <b className="text-wa-text">{igName(p)}</b> deixam de chegar na caixa de entrada.
+      </Confirm>
       <Confirm
         open={dialog === "off"}
         onClose={() => setDialog(null)}
@@ -231,7 +242,50 @@ function PageCard({ page: p, onReplace, ...opt }: { page: LeadPageRow; onReplace
         }}
       >
         Os leads novos de <b className="text-wa-text">{p.pageName}</b> deixam de entrar no CRM. Os contatos e as respostas que já chegaram continuam.
+        {p.instagram.direct && p.instagram.direct.status !== "DISABLED" && " O Direct do Instagram desta página também é desligado."}
       </Confirm>
+    </div>
+  );
+}
+
+const igName = (p: LeadPageRow) => (p.instagram.username ? `@${p.instagram.username}` : "o Instagram da página");
+
+/** Direct do Instagram ligado à página: entra na caixa de entrada como mais um canal. */
+function InstagramLine({ page: p, busy, onToggle }: { page: LeadPageRow; busy: boolean; onToggle: (on: boolean) => void }) {
+  const ig = p.instagram;
+  const d = ig.direct;
+  const on = !!d && d.status !== "DISABLED";
+  const noAccess = (p.checks.igMissing ?? []).length > 0;
+  if (!ig.linked && !on)
+    return (
+      <p className="mt-3 flex items-start gap-2 border-t border-wa-line pt-3 text-[13px] text-wa-muted">
+        <MessageCircle className="mt-0.5 h-4 w-4 shrink-0" />
+        {noAccess
+          ? "Para responder o Direct do Instagram por aqui, entre com o Facebook de novo e aceite o acesso às mensagens do Instagram."
+          : "Esta página não tem um Instagram profissional ligado. Para responder o Direct por aqui, ligue o Instagram à página no Facebook e clique em Testar conexão."}
+      </p>
+    );
+  return (
+    <div className="mt-3 border-t border-wa-line pt-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <MessageCircle className="h-4 w-4 shrink-0 text-wa-muted" />
+        <div className="min-w-0 flex-1">
+          <p className="text-[13.5px] font-medium">Direct do Instagram {ig.username ? `@${ig.username}` : ""}</p>
+          <p className="text-[12.5px] text-wa-muted">Mensagens do Instagram entram na caixa de entrada e a equipe responde por aqui, dentro de 24 h da última mensagem do cliente.</p>
+        </div>
+        {busy ? <Spinner className="h-4 w-4" /> : <Switch checked={on} label="Direct do Instagram" disabled={busy} onChange={onToggle} />}
+      </div>
+      {on && (
+        <ul className="mt-2 space-y-1.5">
+          {d.status === "ERROR" ? (
+            <Line tone="danger">{d.statusDetail ?? "A Meta recusou o acesso ao Direct."}</Line>
+          ) : d.lastWebhookAt ? (
+            <Line tone="ok">Mensagens chegando. Último aviso: {ago(d.lastWebhookAt)}</Line>
+          ) : (
+            <Line tone="wait">Ligado. Mande uma mensagem para {igName(p)} pelo Instagram para confirmar.</Line>
+          )}
+        </ul>
+      )}
     </div>
   );
 }

@@ -28,6 +28,10 @@ import { visibleConversations, type WaCtx } from "./access";
 import { ensureDefaults } from "./crm";
 import { brVariants, formatPhone, withoutAlbumMarkers } from "./rules";
 import { feedHead } from "./store";
+import { igHandle, isInstagramId } from "./instagram-rules";
+
+/** Telefone formatado ou, no Instagram, o @ do perfil. */
+const contactPhone = (k: { waId: string; igUsername?: string | null }) => (isInstagramId(k.waId) ? igHandle(k.igUsername) : formatPhone(k.waId));
 
 const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
 
@@ -126,7 +130,7 @@ async function toRows(page: { c: typeof waConversations.$inferSelect; k: typeof 
     id: c.id,
     status: c.status as ConversationRow["status"],
     accountId: c.accountId,
-    contact: { id: k.id, name: k.name || k.profileName || formatPhone(k.waId), waId: k.waId, phone: formatPhone(k.waId), optedOut: k.optedOut, blocked: k.blocked, stageId: k.stageId },
+    contact: { id: k.id, name: k.name || k.profileName || contactPhone(k), waId: k.waId, phone: contactPhone(k), optedOut: k.optedOut, blocked: k.blocked, stageId: k.stageId },
     assigneeId: c.assigneeId,
     teamId: c.teamId,
     lastMessageAt: iso(c.lastMessageAt),
@@ -256,7 +260,7 @@ export async function conversationDetail(ctx: WaCtx, conversationId: string): Pr
       name: row.k.name,
       profileName: row.k.profileName,
       waId: row.k.waId,
-      phone: formatPhone(row.k.waId),
+      phone: contactPhone(row.k),
       email: row.k.email,
       stageId: row.k.stageId,
       custom: row.k.custom,
@@ -303,7 +307,7 @@ export async function bootstrap(ctx: WaCtx): Promise<Bootstrap> {
     fields: fields.map((f) => ({ key: f.key, label: f.label, type: f.type, options: f.options })),
     snippets: snippets.map((s) => ({ id: s.id, shortcut: s.shortcut, title: s.title, body: s.body, fileId: s.fileId })),
     templates: templates.map((t) => ({ id: t.id, accountId: t.accountId, name: t.name, language: t.language, category: t.category, status: t.status, components: t.components })),
-    accounts: accounts.map((x) => ({ id: x.id, label: x.label, displayPhone: x.displayPhone, verifiedName: x.verifiedName, status: x.status, qualityRating: x.qualityRating })),
+    accounts: accounts.map((x) => ({ id: x.id, label: x.label, displayPhone: x.displayPhone, verifiedName: x.verifiedName, status: x.status, qualityRating: x.qualityRating, channel: x.channel === "INSTAGRAM" ? ("INSTAGRAM" as const) : ("WHATSAPP" as const) })),
     automations: automations.filter((x) => x.trigger.type === "MANUAL").map((x) => ({ id: x.id, name: x.name })),
     closeCategories: CLOSE_CATEGORIES,
     head,

@@ -593,6 +593,7 @@ export async function setCalling(
       ),
     );
   if (!acc) throw new WaError("Número não encontrado", "NOT_FOUND");
+  if (acc.channel === "INSTAGRAM") throw new WaError("Ligações existem só no WhatsApp");
   if (enabled && acc.coexistence)
     throw new WaError(
       "A Meta não permite ligações em números que também usam o app do WhatsApp Business (coexistência)",

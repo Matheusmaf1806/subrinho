@@ -90,6 +90,8 @@ export const Composer = forwardRef<
   const aliveRef = useRef(0);
 
   const replyBlocked = mode === "reply" && (!windowOpen || !!disabledReason);
+  /** Direct do Instagram: sem modelos, localização, cartão de contato nem áudio gravado aqui. */
+  const ig = boot.accounts.find((a) => a.id === detail.conversation.accountId)?.channel === "INSTAGRAM";
 
   useEffect(() => setCoarse(matchMedia("(pointer: coarse)").matches), []);
 
@@ -469,7 +471,7 @@ export const Composer = forwardRef<
   // ───── render ─────
 
   const canSend = (text.trim().length > 0 || files.length > 0) && !sending && !(mode === "reply" && replyBlocked);
-  const showMic = mode === "reply" && !text.trim() && !files.length && !replyBlocked;
+  const showMic = mode === "reply" && !text.trim() && !files.length && !replyBlocked && !ig;
   const placeholder =
     mode === "note" ? "Nota interna (só a equipe vê). Use @ para chamar alguém" : coarse ? "Mensagem" : "Escreva uma mensagem. / para respostas rápidas";
 
@@ -570,13 +572,19 @@ export const Composer = forwardRef<
         <div className="flex flex-col gap-2 rounded-xl bg-wa-sunken p-3 text-[13px] sm:flex-row sm:items-center">
           <p className="min-w-0 flex-1 text-wa-muted">
             {disabledReason ?? (
-              <>
-                <strong className="text-wa-text">A janela de 24 h está fechada.</strong> Pela regra do WhatsApp, a conversa só pode ser retomada com um modelo aprovado.
-              </>
+              ig ? (
+                <>
+                  <strong className="text-wa-text">A janela de 24 h está fechada.</strong> Pela regra do Instagram, só dá para responder quando o cliente mandar uma nova mensagem.
+                </>
+              ) : (
+                <>
+                  <strong className="text-wa-text">A janela de 24 h está fechada.</strong> Pela regra do WhatsApp, a conversa só pode ser retomada com um modelo aprovado.
+                </>
+              )
             )}
           </p>
           <div className="flex shrink-0 gap-2">
-            {!disabledReason && (
+            {!disabledReason && !ig && (
               <button type="button" onClick={onTemplate} className={btn("primary", "sm")}>
                 <LayoutTemplate className="h-4 w-4" /> Enviar modelo
               </button>
@@ -751,6 +759,7 @@ export const Composer = forwardRef<
       <input
         ref={docInput}
         type="file"
+        accept={ig ? "application/pdf" : undefined}
         multiple
         hidden
         onChange={(e) => {
@@ -804,7 +813,7 @@ export const Composer = forwardRef<
         >
           Documento
         </MenuItem>
-        {mode === "reply" && (
+        {mode === "reply" && !ig && (
           <>
             <MenuItem
               icon={<MapPin className="text-[#16a34a]" />}

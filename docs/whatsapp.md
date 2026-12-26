@@ -120,6 +120,22 @@ Com acesso *Padrão* às permissões, o botão só funciona para quem tem funç�
 
 Um app da Meta tem um só endereço de aviso para páginas; duas páginas (ou agências) no mesmo app funcionam, porque o Subrinho separa pelo id da página. O app precisa estar *Publicado* (modo Live) para a Meta avisar leads reais.
 
+## Direct do Instagram na caixa de entrada
+
+Na mesma tela de Captação, cada página conectada mostra o Instagram profissional ligado a ela e a chave **Direct do Instagram**. Ligada, o Instagram vira mais uma conta na caixa de entrada (aparece como "Instagram @conta"): a equipe recebe e responde o Direct por aqui, com IA, horário, boas-vindas, ausência e distribuição como num número.
+
+**Como funciona.** A mensagem chega pelo mesmo endereço de aviso da página (`/api/whatsapp/leads/<chave>`, objeto `instagram` do app, assinatura conferida) e entra como conversa do contato `ig:<id>`, com nome e @ do perfil. A resposta sai pela página (`/{id da página}/messages`, com o token da página). Ao ligar, o Subrinho inscreve a página em `messages` e o app no objeto `instagram` (campos `messages`, `messaging_seen` e `message_reactions`); ao desligar ou desconectar a página, tira a inscrição de mensagens e mantém a de leads.
+
+**Regras do Instagram.**
+
+- Só dá para responder até 24 h depois da última mensagem do cliente. Não existe modelo aprovado para retomar: depois disso, só quando o cliente escrever de novo.
+- Texto até 1.000 caracteres. Anexos: foto (PNG, JPG ou GIF, até 8 MB), vídeo e áudio (até 25 MB) e PDF. Legenda vai como texto logo depois do anexo. Localização, cartão de contato, figurinha e áudio gravado no navegador ficam só no WhatsApp.
+- Reação da equipe é sempre o coração. Leitura do cliente marca as mensagens como lidas.
+- Instagram não entra em disparos, modelos, links de captação, ligações nem coexistência, e lead de formulário sempre abre conversa pelo WhatsApp.
+- O que a conta manda pelo app do Instagram não aparece aqui (o eco é ignorado).
+
+**Permissões.** O botão **Entrar com o Facebook** já pede `instagram_basic`, `instagram_manage_messages` e `pages_messaging`. Página conectada antes disso precisa entrar com o Facebook de novo. Com acesso *Padrão*, o Direct só funciona com contas de quem tem função no app; para as outras agências, essas três permissões entram na mesma análise do app dos leads.
+
 ## Ligando o número real de uma agência
 
 Quem faz é a agência (ou alguém por ela), com acesso ao Gerenciador de Negócios da Meta.
@@ -194,4 +210,6 @@ Com `WHATSAPP_AI_BASE_URL=http://localhost:4545` no passo 2, o simulador também
 
 Para os formulários, conecte em Captação com o token e a chave que o simulador mostra ao iniciar, e simule um preenchimento com `curl -X POST localhost:4545/sim/lead -d '{"name":"Bia","phone":"+5511955554444"}'` (`"notify":false` simula um aviso perdido). Para testar o botão **Entrar com o Facebook**, acrescente no passo 2 `META_LEADS_APP_ID=700000000000001 META_LEADS_APP_SECRET=abcdef0123456789abcdef0123456789 META_LOGIN_DIALOG_BASE=http://localhost:4545` (valores falsos do simulador): o botão abre uma janela de login simulada, com Continuar e Cancelar.
 
-Testes automáticos: `npx vitest run tests/whatsapp-leads.test.ts tests/whatsapp-rules.test.ts tests/whatsapp-extras.test.ts tests/whatsapp-flow.test.ts tests/whatsapp-facebook-login.test.ts` (leads e flow precisam de `TEST_DATABASE_URL`).
+Para o Direct do Instagram, ligue a chave **Direct do Instagram** na página simulada e mande uma mensagem do "cliente" com `curl -X POST localhost:4545/sim/ig -d '{"text":"Oi, quero ir pra Orlando"}'` (também `"attachment":{"type":"image","url":"..."}`, `"reactTo":"<mid>"` ou `"readUpTo":"<mid>"`). O que a agência respondeu aparece em `localhost:4545/sim/ig/sent`.
+
+Testes automáticos: `npx vitest run tests/whatsapp-leads.test.ts tests/whatsapp-instagram.test.ts tests/whatsapp-rules.test.ts tests/whatsapp-extras.test.ts tests/whatsapp-flow.test.ts tests/whatsapp-facebook-login.test.ts` (leads, instagram e flow precisam de `TEST_DATABASE_URL`).

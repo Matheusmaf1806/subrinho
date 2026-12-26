@@ -31,7 +31,7 @@ export default async function WhatsappCapturePage({ searchParams }: { searchPara
       links={links.map((l) => ({ id: l.id, name: l.name, code: l.code, message: l.message, text: l.text, accountId: l.accountId, tagId: l.tagId, stageId: l.stageId, clicks: l.clicks, active: l.active, leads: l.leads, leads30: l.leads30 }))}
       tags={boot.tags}
       stages={boot.stages}
-      accounts={boot.accounts.map((a) => ({ id: a.id, label: a.label || a.displayPhone || "Número", hasPhone: !!a.displayPhone }))}
+      accounts={boot.accounts.filter((a) => a.channel === "WHATSAPP").map((a) => ({ id: a.id, label: a.label || a.displayPhone || "Número", hasPhone: !!a.displayPhone }))}
     />
   );
 }

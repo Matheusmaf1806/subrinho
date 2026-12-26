@@ -211,7 +211,7 @@ export async function updateAccountSettings(affiliateId: string, accountId: stri
   }
   if (s.aiEnabled && !(s.aiInstructions ?? "").trim() && !(s.aiKnowledge ?? "").trim()) throw new WaError("Conte para a IA o que ela precisa saber (instruções ou base de conhecimento) antes de ligar");
   if (s.callIconVisible !== undefined) patch.callIconVisible = s.callIconVisible;
-  if (s.coexistence !== undefined) {
+  if (s.coexistence !== undefined && acc.channel !== "INSTAGRAM") {
     patch.coexistence = s.coexistence;
     // a Meta não liga chamadas em número com coexistência: desliga lá também (sem travar se ela recusar)
     if (s.coexistence && acc.callingEnabled) {

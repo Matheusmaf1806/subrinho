@@ -12,7 +12,7 @@ import { requestAppSync } from "@/server/whatsapp/coexistence";
 import { findDuplicates, importContacts, mergeContacts, type ImportInput, type MergeInput } from "@/server/whatsapp/contact-tools";
 import { deleteLink, saveLink } from "@/server/whatsapp/entry-links";
 import { FB_COOKIE_PATH, FB_LOGIN_COOKIE, facebookLoginConfig, openLogin } from "@/server/whatsapp/facebook-login";
-import { checkLeadPage, connectLeadPage, disconnectLeadPage, findLeadPages, leadPageOf, retryLead, saveLeadSettings, sendTestLead, syncLeadPage, tickLeads } from "@/server/whatsapp/leads";
+import { checkLeadPage, connectLeadPage, disconnectLeadPage, findLeadPages, leadPageOf, retryLead, saveLeadSettings, sendTestLead, setInstagramDirect, syncLeadPage, tickLeads } from "@/server/whatsapp/leads";
 import { GraphError } from "@/server/whatsapp/graph";
 import { cancelBroadcast, countAudience, pauseBroadcast } from "@/server/whatsapp/broadcasts";
 import { runTick } from "@/server/whatsapp/scheduler";
@@ -69,7 +69,7 @@ export async function POST(req: Request) {
         break;
       }
       case "account.check": {
-        const acc = await checkAccount(await accountOf(ctx, b.id));
+        const acc = await checkAccount(await accountOf(ctx, b.id), baseUrl(req));
         out = { status: acc.status, error: acc.statusDetail };
         break;
       }
@@ -186,6 +186,11 @@ export async function POST(req: Request) {
       case "leads.disconnect":
         await disconnectLeadPage(a, id(b.id));
         break;
+      case "leads.instagram": {
+        const p = await setInstagramDirect(a, id(b.id), !!b.on, baseUrl(req));
+        out = { status: p.status, error: p.statusDetail, checks: p.checks };
+        break;
+      }
       case "stage.save":
         out = { id: await admin.saveStage(a, { id: b.id ? id(b.id) : null, name: s(b.name), color: s(b.color) || null, isLost: !!b.isLost }) };
         break;
