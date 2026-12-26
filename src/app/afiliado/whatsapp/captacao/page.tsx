@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { listLinks, originReport } from "@/server/whatsapp/entry-links";
+import { facebookLoginConfig } from "@/server/whatsapp/facebook-login";
 import { leadsOverview } from "@/server/whatsapp/leads";
 import { bootstrap } from "@/server/whatsapp/queries";
 import { pageContext } from "../_lib/context";
@@ -23,6 +24,7 @@ export default async function WhatsappCapturePage({ searchParams }: { searchPara
   return (
     <Capture
       forms={forms}
+      facebookLogin={!!facebookLoginConfig()}
       base={base}
       days={days}
       report={report}

@@ -27,7 +27,7 @@ const IDEAS: { name: string; message: string }[] = [
   { name: "Indicação", message: "Olá! Um amigo indicou vocês e quero um orçamento de viagem." },
 ];
 
-export function Capture({ base, days, report, links, tags, stages, accounts, forms }: { forms: Awaited<ReturnType<typeof leadsOverview>>; base: string; days: number; report: { rows: OriginRow[]; total: number }; links: Link[]; tags: Opt[]; stages: Opt[]; accounts: Acc[] }) {
+export function Capture({ base, days, report, links, tags, stages, accounts, forms, facebookLogin }: { forms: Awaited<ReturnType<typeof leadsOverview>>; facebookLogin: boolean; base: string; days: number; report: { rows: OriginRow[]; total: number }; links: Link[]; tags: Opt[]; stages: Opt[]; accounts: Acc[] }) {
   const router = useRouter();
   const path = usePathname();
   const sp = useSearchParams();
@@ -84,7 +84,7 @@ export function Capture({ base, days, report, links, tags, stages, accounts, for
           <Stat label="Chamaram direto" value={n(sum("DIRECT"))} hint="sem link nem anúncio" />
         </div>
 
-        <LeadForms data={forms} tags={tags} stages={stages} accounts={accounts} />
+        <LeadForms data={forms} facebookLogin={facebookLogin} tags={tags} stages={stages} accounts={accounts} />
 
         <Section
           className="mt-5"

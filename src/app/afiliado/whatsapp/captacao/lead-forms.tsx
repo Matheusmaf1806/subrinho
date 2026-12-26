@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
-import { AlertTriangle, CheckCircle2, ChevronDown, ClipboardList, Clock, FlaskConical, KeyRound, MessageCircle, Plus, RefreshCw, Settings2, Unplug } from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { AlertTriangle, CheckCircle2, ChevronDown, ClipboardList, Clock, FlaskConical, KeyRound, LogIn, MessageCircle, Plus, RefreshCw, Settings2, Unplug } from "lucide-react";
 import type { LeadPageRow, LeadRow } from "@/server/whatsapp/leads";
 import { Confirm, CopyField, Field, Section, useAdmin } from "../_components/page";
 import { badge, btn, cx, input, select, type Tone } from "../_components/styles";
@@ -15,6 +16,8 @@ type Options = { tags: Opt[]; stages: Opt[]; accounts: Acc[] };
 type Settings = { accountId: string; tagId: string; stageId: string };
 
 const PERMISSIONS = ["leads_retrieval", "pages_show_list", "pages_read_engagement", "pages_manage_metadata", "pages_manage_ads"];
+/** Rota que leva à janela de login da Meta (ver src/server/whatsapp/facebook-login.ts). */
+const FACEBOOK_START = "/api/afiliado/whatsapp/facebook";
 
 const STATUS: Record<string, { label: string; tone: Tone }> = {
   DONE: { label: "No CRM", tone: "ok" },
@@ -25,8 +28,25 @@ const STATUS: Record<string, { label: string; tone: Tone }> = {
 };
 
 /** Formulários da Meta (Instagram e Facebook) caindo direto no CRM. */
-export function LeadForms({ data, ...opt }: { data: { pages: LeadPageRow[]; leads: LeadRow[]; pending: number } } & Options) {
-  const [connect, setConnect] = useState<{ replace: boolean } | null>(null);
+export function LeadForms({ data, facebookLogin, ...opt }: { data: { pages: LeadPageRow[]; leads: LeadRow[]; pending: number }; facebookLogin: boolean } & Options) {
+  const [connect, setConnect] = useState<{ replace: boolean; viaFacebook?: boolean } | null>(null);
+  const router = useRouter();
+  const path = usePathname();
+  const sp = useSearchParams();
+  const toast = useToast();
+  const handled = useRef(false);
+  // volta da janela da Meta: ?facebook=ok abre a escolha da página; ?facebook=erro mostra o motivo
+  useEffect(() => {
+    const r = sp.get("facebook");
+    if (!r || handled.current) return;
+    handled.current = true;
+    if (r === "ok") setConnect({ replace: false, viaFacebook: true });
+    else toast({ tone: "error", text: sp.get("motivo")?.slice(0, 300) || "A Meta não concluiu o login. Tente de novo." });
+    const q = new URLSearchParams(sp.toString());
+    q.delete("facebook");
+    q.delete("motivo");
+    router.replace(q.size ? `${path}?${q}` : path, { scroll: false });
+  }, [sp, path, router, toast]);
   const [showAll, setShowAll] = useState(false);
   const { pages, leads } = data;
   const shown = showAll ? leads : leads.slice(0, 8);
@@ -77,7 +97,7 @@ export function LeadForms({ data, ...opt }: { data: { pages: LeadPageRow[]; lead
           </div>
         )}
       </Section>
-      {connect && <ConnectDialog replace={connect.replace} onClose={() => setConnect(null)} {...opt} />}
+      {connect && <ConnectDialog replace={connect.replace} facebookLogin={facebookLogin} viaFacebook={!!connect.viaFacebook} onClose={() => setConnect(null)} {...opt} />}
     </>
   );
 }
@@ -385,9 +405,11 @@ function TestDialog({ page: p, onClose }: { page: LeadPageRow; onClose: () => vo
 
 type Found = { app: { id: string; name: string | null }; missing: string[]; pages: { id: string; name: string; taken: "mine" | "other" | null }[] };
 
-function ConnectDialog({ replace, onClose, ...opt }: { replace: boolean; onClose: () => void } & Options) {
+function ConnectDialog({ replace, facebookLogin, viaFacebook, onClose, ...opt }: { replace: boolean; facebookLogin: boolean; viaFacebook: boolean; onClose: () => void } & Options) {
   const [run, busy] = useAdmin();
   const toast = useToast();
+  // com o login configurado, colar token vira a segunda opção
+  const [manual, setManual] = useState(!facebookLogin);
   const [token, setToken] = useState("");
   const [secret, setSecret] = useState("");
   const [found, setFound] = useState<Found | null>(null);
@@ -395,17 +417,32 @@ function ConnectDialog({ replace, onClose, ...opt }: { replace: boolean; onClose
   const [past, setPast] = useState(true);
   const [v, setV] = useState<Settings>({ accountId: "", tagId: "", stageId: "" });
   // credencial trocada: a lista de páginas anterior não vale mais
-  useEffect(() => setFound(null), [token, secret]);
+  useEffect(() => {
+    if (!viaFacebook) setFound(null);
+  }, [token, secret, viaFacebook]);
   const chosen = found?.pages.find((p) => p.id === pageId);
 
-  async function find() {
-    const r = await run<Found>("leads.pages", { token, secret }, { refresh: false });
-    if (!r) return;
+  function pick(r: Found) {
     setFound(r);
     setPageId((r.pages.find((p) => (replace ? p.taken === "mine" : !p.taken)) ?? r.pages.find((p) => p.taken !== "other"))?.id ?? "");
   }
+  async function find() {
+    const r = await run<Found>("leads.pages", { token, secret }, { refresh: false });
+    if (r) pick(r);
+  }
+  // voltou do login: as páginas vêm do token que ficou guardado no servidor
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!viaFacebook || asked.current) return;
+    asked.current = true;
+    void run<Found>("leads.fbPages", {}, { refresh: false }).then((r) => {
+      if (r) pick(r);
+      else onClose();
+    });
+  }, [viaFacebook]);
   async function connect() {
-    const r = await run<{ status: string; error: string | null }>("leads.connect", { token, secret, pageId, includePast: past, accountId: v.accountId || null, tagId: v.tagId || null, stageId: v.stageId || null });
+    const settings = { pageId, includePast: past, accountId: v.accountId || null, tagId: v.tagId || null, stageId: v.stageId || null };
+    const r = await run<{ status: string; error: string | null }>(viaFacebook ? "leads.fbConnect" : "leads.connect", viaFacebook ? settings : { token, secret, ...settings });
     if (!r) return;
     toast({ tone: r.status === "CONNECTED" ? "ok" : "error", text: r.status === "CONNECTED" ? "Página conectada" : (r.error ?? "Conectada com erro: veja o cartão") });
     onClose();
@@ -424,17 +461,37 @@ function ConnectDialog({ replace, onClose, ...opt }: { replace: boolean; onClose
           </button>
           {found ? (
             <button type="button" className={btn("primary")} disabled={!!busy || !chosen || chosen.taken === "other"} onClick={connect}>
-              {busy && <Spinner className="h-4 w-4" />} {chosen?.taken === "mine" ? "Atualizar token" : "Conectar"}
+              {busy && <Spinner className="h-4 w-4" />} {chosen?.taken === "mine" ? (viaFacebook ? "Atualizar acesso" : "Atualizar token") : "Conectar"}
             </button>
-          ) : (
+          ) : manual && !viaFacebook ? (
             <button type="button" className={btn("primary")} disabled={!!busy || !token.trim() || !secret.trim()} onClick={find}>
               {busy && <Spinner className="h-4 w-4" />} Continuar
             </button>
-          )}
+          ) : null}
         </>
       }
     >
       <div className="space-y-4">
+        {viaFacebook && !found && (
+          <p className="flex items-center gap-2 py-6 text-[13.5px] text-wa-muted" role="status">
+            <Spinner className="h-4 w-4" /> Buscando as páginas da sua conta na Meta…
+          </p>
+        )}
+        {facebookLogin && !viaFacebook && !found && (
+          <div className="space-y-3">
+            <p className="text-[13.5px] text-wa-muted">Entre com a conta do Facebook que administra a página dos anúncios. A Meta mostra o que será liberado e você escolhe a página aqui.</p>
+            <a href={FACEBOOK_START} className={btn("ghost", "md", "w-full !bg-[#1877F2] !text-white hover:!bg-[#166FE5] sm:w-auto")}>
+              <LogIn className="h-4 w-4" /> Entrar com o Facebook
+            </a>
+            {!manual && (
+              <button type="button" className="block text-[13px] text-wa-muted underline underline-offset-2 hover:text-wa-text" onClick={() => setManual(true)}>
+                Prefiro colar um token
+              </button>
+            )}
+          </div>
+        )}
+        {manual && !viaFacebook && !found && (
+          <>
         <Field label="Token de acesso">
           <input className={input} type="password" autoComplete="off" spellCheck={false} value={token} placeholder="EAA..." onChange={(e) => setToken(e.target.value)} />
         </Field>
@@ -455,8 +512,11 @@ function ConnectDialog({ replace, onClose, ...opt }: { replace: boolean; onClose
             </ol>
           </details>
         )}
+          </>
+        )}
         {found && (
           <>
+            {found.pages.length === 0 && <p className="rounded-xl bg-wa-warn/10 px-3 py-2 text-[13px] ring-1 ring-wa-warn/30">Esta conta não liberou nenhuma página. Entre de novo e, na janela da Meta, marque a página dos anúncios.</p>}
             <Field label="Página" hint={`App: ${found.app.name ?? found.app.id}`}>
               <select className={select} value={pageId} onChange={(e) => setPageId(e.target.value)}>
                 {found.pages.map((p) => (

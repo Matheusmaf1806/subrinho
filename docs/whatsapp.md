@@ -37,8 +37,11 @@ O token da Meta fica cifrado no banco (AES-256-GCM) e nunca vai para o navegador
 | `WHATSAPP_AI_DEBOUNCE_MS` | Opcional. Quanto a IA espera o cliente terminar de digitar antes de responder (padrão 2500). |
 | `WHATSAPP_VAPID_PUBLIC_KEY`, `WHATSAPP_VAPID_PRIVATE_KEY` | Chaves das notificações do app instalável. Gere uma vez com `npx tsx scripts/vapid-keys.ts`. Sem elas, o app funciona, só não avisa com o painel fechado. Trocar as chaves desliga as notificações de quem já tinha ligado. |
 | `WHATSAPP_VAPID_SUBJECT` | Opcional. E-mail de contato para os serviços de notificação (`mailto:...`). |
+| `META_LEADS_APP_ID`, `META_LEADS_APP_SECRET` | Opcionais. Ligam o botão **Entrar com o Facebook** nos formulários da Meta (veja abaixo): o id e a chave secreta do app que tem o Login do Facebook para Empresas. A chave fica só no servidor. Sem as duas, a tela continua pedindo o token colado. |
+| `META_LEADS_LOGIN_CONFIG_ID` | Opcional. Id da *configuração* do Login do Facebook para Empresas. Com ele, a janela da Meta pede exatamente as permissões da configuração; sem ele, pede as permissões dos leads pela lista padrão. |
+| `META_LOGIN_DIALOG_BASE` | Opcional. Só para testes: `http://localhost:4545` troca a janela de login da Meta pela do simulador. Em produção, deixe vazio. |
 
-Nenhuma credencial da Meta vai em variável de ambiente: cada agência cola as suas no painel.
+As credenciais do WhatsApp não vão em variável de ambiente: cada agência cola as suas no painel. A única exceção é o app do botão Entrar com o Facebook, que é da plataforma.
 
 ## Agendador (plano Hobby da Vercel)
 
@@ -93,7 +96,22 @@ O mesmo lead nunca entra duas vezes. Se a Meta falhar, ele fica na fila e tenta 
 - Dispara o gatilho de automação **Lead de formulário**. A primeira mensagem precisa ser um *modelo aprovado*: o cliente ainda não escreveu, e o WhatsApp não aceita texto livre.
 - Lead sem telefone válido não vira contato, mas aparece em "Últimos leads" com o e-mail.
 
-**Conectar.**
+**Conectar com o botão (recomendado).** Com `META_LEADS_APP_ID` e `META_LEADS_APP_SECRET` no servidor, a tela mostra **Entrar com o Facebook**:
+
+1. O gerente clica, entra na conta do Facebook que administra a página e aprova na janela da Meta (marcando a página dos anúncios).
+2. Volta para a Captação já com a lista de páginas. Escolhe a página, etiqueta e etapa, e clica em **Conectar**. O resto é igual ao caminho do token: o Subrinho guarda o token da página (que não vence), liga o webhook e inscreve a página.
+
+Por baixo: o botão vai a `/api/afiliado/whatsapp/facebook`, que manda para a janela da Meta com um `state` aleatório guardado num cookie cifrado e preso a quem clicou. A Meta volta em `/api/afiliado/whatsapp/facebook/retorno`, que confere o `state` e troca o código pelo token. Esse token fica cifrado num cookie `httpOnly` por até 15 minutos, só para escolher a página, e é apagado ao conectar. Nunca chega ao navegador em texto.
+
+Para ligar, uma vez, no app da Meta (developers.facebook.com):
+
+1. Em *Login do Facebook para Empresas > Configurações*, adicione `APP_URL/api/afiliado/whatsapp/facebook/retorno` em **URIs de redirecionamento do OAuth válidos** (ex.: `https://subrinho.vercel.app/api/afiliado/whatsapp/facebook/retorno`).
+2. Opcional: em *Configurações* do Login para Empresas, crie uma configuração do tipo token de usuário com as permissões dos leads e coloque o id dela em `META_LEADS_LOGIN_CONFIG_ID`.
+3. Coloque o id do app e a chave secreta (Configurações do app > Básico) na Vercel e faça uma nova publicação.
+
+Com acesso *Padrão* às permissões, o botão só funciona para quem tem função no app (administrador, desenvolvedor ou testador) e com as páginas dessas pessoas. Para outras agências usarem com as próprias contas, o app precisa de *Acesso Avançado* em `leads_retrieval`, `pages_show_list`, `pages_read_engagement`, `pages_manage_metadata` e `pages_manage_ads` (análise do app e verificação da empresa na Meta).
+
+**Conectar com token colado.** Continua disponível em "Prefiro colar um token", e é o único caminho sem as variáveis acima:
 
 1. Em business.facebook.com, Configurações > Usuários do sistema: atribua a página (acesso total) e o app a um usuário do sistema.
 2. Gere um token desse app, com expiração *Nunca* e as permissões `leads_retrieval`, `pages_show_list`, `pages_read_engagement`, `pages_manage_metadata`, `pages_manage_ads` e, para o nome do anúncio, `ads_management` (com a conta de anúncios atribuída).
@@ -174,6 +192,6 @@ Entre como `ana@viagensdaana.com.br` no painel da agência e abra WhatsApp. No c
 
 Com `WHATSAPP_AI_BASE_URL=http://localhost:4545` no passo 2, o simulador também responde como a IA (sem chave). O celular simulado tem o botão 📞 para ligar para a agência e atende as ligações dela com áudio de verdade entre as duas abas; *Trazer contatos e histórico do app* traz dois contatos e conversas de exemplo.
 
-Para os formulários, conecte em Captação com o token e a chave que o simulador mostra ao iniciar, e simule um preenchimento com `curl -X POST localhost:4545/sim/lead -d '{"name":"Bia","phone":"+5511955554444"}'` (`"notify":false` simula um aviso perdido).
+Para os formulários, conecte em Captação com o token e a chave que o simulador mostra ao iniciar, e simule um preenchimento com `curl -X POST localhost:4545/sim/lead -d '{"name":"Bia","phone":"+5511955554444"}'` (`"notify":false` simula um aviso perdido). Para testar o botão **Entrar com o Facebook**, acrescente no passo 2 `META_LEADS_APP_ID=700000000000001 META_LEADS_APP_SECRET=abcdef0123456789abcdef0123456789 META_LOGIN_DIALOG_BASE=http://localhost:4545` (valores falsos do simulador): o botão abre uma janela de login simulada, com Continuar e Cancelar.
 
-Testes automáticos: `npx vitest run tests/whatsapp-leads.test.ts tests/whatsapp-rules.test.ts tests/whatsapp-extras.test.ts tests/whatsapp-flow.test.ts` (leads e flow precisam de `TEST_DATABASE_URL`).
+Testes automáticos: `npx vitest run tests/whatsapp-leads.test.ts tests/whatsapp-rules.test.ts tests/whatsapp-extras.test.ts tests/whatsapp-flow.test.ts tests/whatsapp-facebook-login.test.ts` (leads e flow precisam de `TEST_DATABASE_URL`).

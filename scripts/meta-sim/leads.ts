@@ -23,6 +23,8 @@ export function createLeadSimulator() {
     appId: "700000000000001",
     secret: "abcdef0123456789abcdef0123456789",
     userToken: "SIMUSER0123456789abcdefghijklmnopqrstuvwxyz",
+    /** Token curto que sai do "Entrar com o Facebook" (vira o userToken na troca por longa duração). */
+    shortToken: "SIMUSERSHORT0123456789abcdefghijklmnopqrstu",
     pageToken: "SIMPAGE0123456789abcdefghijklmnopqrstuvwxyz",
     pageId: "847000000000001",
     scopes: ["leads_retrieval", "pages_show_list", "pages_read_engagement", "pages_manage_metadata", "pages_manage_ads"],
@@ -46,6 +48,8 @@ export function createLeadSimulator() {
   };
   let deliver: (url: string, raw: string, signature: string) => Promise<unknown> = (url, raw, signature) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "X-Hub-Signature-256": signature }, body: raw });
   let seq = 0;
+  /** Códigos do login: cada um vale uma vez e só para o endereço de retorno pedido. */
+  const codes = new Map<string, string>();
 
   const fail = (status: number, code: number, message: string, sub?: number) => Response.json({ error: { message, type: "OAuthException", code, ...(sub ? { error_subcode: sub } : {}), fbtrace_id: "SIM" } }, { status });
   const sign = (raw: string, secret = config.secret) => `sha256=${createHmac("sha256", secret).update(raw).digest("hex")}`;
@@ -91,7 +95,21 @@ export function createLeadSimulator() {
     if (config.down) return fail(503, 2, "Service temporarily unavailable");
     if (app) {
       if (token !== `${config.appId}|${config.secret}`) return fail(400, 1, "Error validating client secret.");
-      if (node === "debug_token") return Response.json({ data: { app_id: config.appId, type: p.get("input_token") === config.pageToken ? "PAGE" : "SYSTEM_USER", expires_at: 0, is_valid: true, scopes: config.scopes } });
+      if (node === "debug_token") {
+        const t = p.get("input_token");
+        if (t === config.shortToken) return Response.json({ data: { app_id: config.appId, type: "USER", expires_at: Math.floor(Date.now() / 1000) + 3600, is_valid: true, scopes: config.scopes } });
+        return Response.json({ data: { app_id: config.appId, type: t === config.pageToken ? "PAGE" : "SYSTEM_USER", expires_at: 0, is_valid: true, scopes: config.scopes } });
+      }
+      if (node === "oauth" && edge === "access_token") {
+        if (p.get("client_id") !== config.appId || p.get("client_secret") !== config.secret) return fail(400, 1, "Error validating client secret.");
+        if (p.get("grant_type") === "fb_exchange_token") return p.get("fb_exchange_token") === config.shortToken ? Response.json({ access_token: config.userToken, token_type: "bearer", expires_in: 5_183_944 }) : fail(400, 190, "Invalid OAuth access token.");
+        const code = p.get("code") ?? "";
+        const uri = codes.get(code);
+        if (!uri) return fail(400, 100, "This authorization code has been used.", 36009);
+        if (uri !== p.get("redirect_uri")) return fail(400, 100, "Error validating verification code. Please make sure your redirect_uri is identical to the one you used in the OAuth dialog request", 36008);
+        codes.delete(code);
+        return Response.json({ access_token: config.shortToken, token_type: "bearer", expires_in: 3600 });
+      }
       if (node === config.appId && edge === "subscriptions") {
         if (req.method === "GET") return Response.json({ data: subscription ? [{ object: "page", callback_url: subscription.callback_url, active: true, fields: subscription.fields.map((name) => ({ name, version: "v26.0" })) }] : [] });
         const cb = p.get("callback_url")!;
@@ -106,7 +124,7 @@ export function createLeadSimulator() {
       }
       return fail(400, 100, "Unsupported app request");
     }
-    if (config.invalidToken || (token !== config.userToken && token !== config.pageToken)) return fail(401, 190, "Error validating access token: Session has expired");
+    if (config.invalidToken || (token !== config.userToken && token !== config.pageToken && token !== config.shortToken)) return fail(401, 190, "Error validating access token: Session has expired");
     if (p.get("appsecret_proof") !== createHmac("sha256", config.secret).update(token).digest("hex")) return fail(400, 100, "Invalid appsecret_proof provided in the API argument");
     if (node === "app") return Response.json({ id: config.appId, name: "App simulado" });
     if (node === "me" && edge === "accounts") return Response.json({ data: [{ id: config.pageId, name: "Arcanu (simulada)", access_token: config.pageToken }] });
@@ -142,8 +160,16 @@ export function createLeadSimulator() {
     return fail(400, 100, `Unsupported get request. Object with ID '${node}' does not exist`, 33);
   }
 
+  /** A pessoa aprova na "janela da Meta": devolve o código que volta no endereço de retorno. */
+  function authorize(redirectUri: string): string {
+    const code = `SIMCODE${String(++seq).padStart(6, "0")}`;
+    codes.set(code, redirectUri);
+    return code;
+  }
+
   return {
     config,
+    authorize,
     forms,
     leads,
     calls,
