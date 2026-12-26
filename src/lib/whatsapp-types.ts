@@ -74,7 +74,7 @@ export type ConversationDetail = {
     blocked: boolean;
     createdAt: string;
     /** De onde o lead veio (link de captação, anúncio da Meta ou cadastro da equipe). */
-    origin: { kind: "LINK" | "AD" | "FORM" | "TEAM"; name: string } | null;
+    origin: { kind: "LINK" | "AD" | "FORM" | "COMMENT" | "TEAM"; name: string } | null;
     otherConversations: { id: string; accountId: string; status: string; lastMessageAt: string | null }[];
     runs: { id: string; automationName: string; status: string; nextRunAt: string }[];
     orders: { id: string; number: number; status: string; total: string; createdAt: string }[];

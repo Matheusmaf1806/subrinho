@@ -2,16 +2,23 @@
  * Direct do Instagram: recebe as mensagens que chegam pelo aviso da página (objeto "instagram") e as põe na
  * caixa de entrada pela mesma porta do WhatsApp (ingestInbound). Ligar e desligar fica em leads.ts, junto da página.
  */
-import { and, eq, inArray, lte, sql } from "drizzle-orm";
+import { and, count, eq, inArray, lte, sql } from "drizzle-orm";
 import { db } from "@/server/db";
 import { waAccounts, waContacts, waLeadPages, waMessages, waWebhookLog, type WaAccount, type WaContact, type WaLeadPage } from "@/server/db/whatsapp-schema";
 import { applyStatus, ingestInbound, type InboundResult } from "./inbox";
-import { igRawId, parseInstagram } from "./instagram-rules";
+import { recordComments } from "./instagram-comments";
+import { igRawId, parseInstagram, parseInstagramComments } from "./instagram-rules";
 import { igClientFor, publish } from "./store";
 
 /** Nome e @ de quem escreveu pela primeira vez (a Meta não manda no aviso). */
 async function fillProfile(acc: WaAccount, contact: WaContact, conversationId: string | null): Promise<void> {
-  if (contact.igUsername || contact.profileName) return;
+  // quem veio de um comentário só tem o @: na primeira resposta pelo Direct, busca o nome do perfil
+  const fromComment = contact.originKind === "COMMENT" && !contact.name && contact.profileName === contact.igUsername;
+  if (!fromComment && (contact.igUsername || contact.profileName)) return;
+  if (fromComment) {
+    const [{ n }] = await db.select({ n: count() }).from(waMessages).where(and(eq(waMessages.contactId, contact.id), eq(waMessages.direction, "IN")));
+    if (n > 1) return;
+  }
   try {
     const p = await igClientFor(acc).profile(igRawId(contact.waId));
     if (!p.name && !p.username) return;
@@ -38,25 +45,41 @@ async function markReadUpTo(waMessageId: string, at: Date): Promise<void> {
  * Trata um aviso do Instagram que chegou pelo endereço da página `p` (assinatura já conferida com a chave do app).
  * O mesmo app pode servir Instagrams de várias páginas: cada evento vai para a conta do Instagram dele.
  */
-export async function receiveInstagram(p: WaLeadPage, body: unknown): Promise<InboundResult[]> {
+export async function receiveInstagram(p: WaLeadPage, body: unknown): Promise<{ effects: InboundResult[]; comments: string[] }> {
   const effects: InboundResult[] = [];
+  const comments: string[] = [];
   const accounts = new Map<string, WaAccount | null>();
+  const accountOf = async (phoneNumberId: string) => {
+    let acc = accounts.get(phoneNumberId);
+    if (acc === undefined) {
+      const [row] = await db
+        .select({ a: waAccounts })
+        .from(waAccounts)
+        .innerJoin(waLeadPages, eq(waLeadPages.id, waAccounts.leadPageId))
+        .where(and(eq(waAccounts.phoneNumberId, phoneNumberId), eq(waAccounts.channel, "INSTAGRAM"), eq(waLeadPages.appId, p.appId)));
+      acc = row?.a ?? null;
+      accounts.set(phoneNumberId, acc);
+      if (acc) {
+        await db.update(waAccounts).set({ lastWebhookAt: new Date() }).where(eq(waAccounts.id, acc.id));
+        await db.insert(waWebhookLog).values({ accountId: acc.id, signatureOk: true, payload: body as Record<string, unknown> });
+      }
+    }
+    return acc;
+  };
+  // comentários: só registra aqui (rápido); a resposta no Direct sai depois do 200
+  const byAccount = new Map<string, ReturnType<typeof parseInstagramComments>>();
+  for (const c of parseInstagramComments(body)) byAccount.set(c.phoneNumberId, [...(byAccount.get(c.phoneNumberId) ?? []), c]);
+  for (const [phoneNumberId, list] of byAccount) {
+    try {
+      const acc = await accountOf(phoneNumberId);
+      if (acc && acc.status !== "DISABLED") comments.push(...(await recordComments(acc, list)));
+    } catch (e) {
+      console.error("[whatsapp] comentário do instagram:", e instanceof Error ? e.message : e);
+    }
+  }
   for (const ev of parseInstagram(body)) {
     try {
-      let acc = accounts.get(ev.phoneNumberId);
-      if (acc === undefined) {
-        const [row] = await db
-          .select({ a: waAccounts })
-          .from(waAccounts)
-          .innerJoin(waLeadPages, eq(waLeadPages.id, waAccounts.leadPageId))
-          .where(and(eq(waAccounts.phoneNumberId, ev.phoneNumberId), eq(waAccounts.channel, "INSTAGRAM"), eq(waLeadPages.appId, p.appId)));
-        acc = row?.a ?? null;
-        accounts.set(ev.phoneNumberId, acc);
-        if (acc) {
-          await db.update(waAccounts).set({ lastWebhookAt: new Date() }).where(eq(waAccounts.id, acc.id));
-          await db.insert(waWebhookLog).values({ accountId: acc.id, signatureOk: true, payload: body as Record<string, unknown> });
-        }
-      }
+      const acc = await accountOf(ev.phoneNumberId);
       if (!acc || acc.status === "DISABLED") continue;
       if (ev.kind === "status") {
         await applyStatus(ev, acc.affiliateId);
@@ -70,7 +93,7 @@ export async function receiveInstagram(p: WaLeadPage, body: unknown): Promise<In
       console.error("[whatsapp] instagram:", e instanceof Error ? e.message : e);
     }
   }
-  return effects;
+  return { effects, comments };
 }
 
 /** Conta do Direct criada a partir desta página (ligada ou desligada). */

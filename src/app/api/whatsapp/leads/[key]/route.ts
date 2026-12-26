@@ -1,10 +1,11 @@
 import { after } from "next/server";
 import { runEffects } from "@/server/whatsapp/accounts";
+import { processComment } from "@/server/whatsapp/instagram-comments";
 import { processLead, receiveLeadWebhook, verifyLeadWebhook } from "@/server/whatsapp/leads";
 import { runTick, tickThrottled } from "@/server/whatsapp/scheduler";
 
 /**
- * Aviso de lead dos formulários da Meta (campo "leadgen" da página) e mensagens do Direct do Instagram
+ * Aviso de lead dos formulários da Meta (campo "leadgen" da página), mensagens e comentários do Instagram
  * (objeto "instagram" do mesmo app, no mesmo endereço).
  * GET: verificação (hub.challenge). POST: grava o id do lead antes de responder 200 (se falhar, a Meta
  * reenvia) e busca as respostas logo depois.
@@ -26,6 +27,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ key: st
     if (r.status === 200)
       after(async () => {
         await runEffects(r.effects);
+        for (const id of r.comments ?? []) await processComment(id).catch((e) => console.error("[whatsapp] comentário:", e instanceof Error ? e.message : e));
         for (const id of r.ids) await processLead(id).catch((e) => console.error("[whatsapp] lead:", e instanceof Error ? e.message : e));
         if (!tickThrottled(20_000)) await runTick(25_000).catch((e) => console.error("[whatsapp] agendador:", e));
       });

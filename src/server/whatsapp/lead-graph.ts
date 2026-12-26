@@ -13,6 +13,8 @@ type Json = Record<string, unknown>;
 export const LEAD_PERMISSIONS = ["leads_retrieval", "pages_show_list", "pages_read_engagement", "pages_manage_metadata", "pages_manage_ads"];
 /** Direct do Instagram (ler e responder mensagens pela página). */
 export const IG_PERMISSIONS = ["instagram_basic", "instagram_manage_messages", "pages_messaging"];
+/** Automação por comentário: receber o aviso de comentário e responder em público. */
+export const IG_COMMENT_PERMISSIONS = ["instagram_manage_comments"];
 
 export function leadGraphMessage(code: number | null, subcode: number | null, raw: string | null): string {
   const m = raw ?? "";
@@ -94,7 +96,7 @@ export async function withAdFields<T>(run: (fields: string) => Promise<T>): Prom
 }
 
 export type FoundPage = { id: string; name: string; token: string };
-export type TokenInfo = { app: { id: string; name: string | null }; pages: FoundPage[]; missing: string[]; igMissing: string[]; tokenExpiresAt: string | null };
+export type TokenInfo = { app: { id: string; name: string | null }; pages: FoundPage[]; missing: string[]; igMissing: string[]; igCommentsMissing: string[]; tokenExpiresAt: string | null };
 
 /** Confere token e chave secreta e devolve as páginas que eles alcançam. */
 export async function inspectToken(token: string, secret: string): Promise<TokenInfo> {
@@ -126,17 +128,19 @@ export async function inspectToken(token: string, secret: string): Promise<Token
     pages,
     missing: LEAD_PERMISSIONS.filter((p) => !scopes.has(p)),
     igMissing: info.scopes ? IG_PERMISSIONS.filter((p) => !scopes.has(p)) : [],
+    igCommentsMissing: info.scopes ? IG_COMMENT_PERMISSIONS.filter((p) => !scopes.has(p)) : [],
     tokenExpiresAt: info.expires_at ? new Date(info.expires_at * 1000).toISOString() : null,
   };
 }
 
 /** Validade e permissões do token da página já conectada. */
-export async function inspectPageToken(appId: string, token: string, secret: string): Promise<{ missing: string[]; igMissing: string[]; tokenExpiresAt: string | null }> {
+export async function inspectPageToken(appId: string, token: string, secret: string): Promise<{ missing: string[]; igMissing: string[]; igCommentsMissing: string[]; tokenExpiresAt: string | null }> {
   const r = await new LeadGraph(`${appId}|${secret}`, null).call<{ data?: { expires_at?: number; scopes?: string[] } }>("GET", "debug_token", { input_token: token });
   const scopes = new Set(r.data?.scopes ?? LEAD_PERMISSIONS);
   return {
     missing: LEAD_PERMISSIONS.filter((p) => !scopes.has(p)),
     igMissing: r.data?.scopes ? IG_PERMISSIONS.filter((p) => !scopes.has(p)) : [],
+    igCommentsMissing: r.data?.scopes ? IG_COMMENT_PERMISSIONS.filter((p) => !scopes.has(p)) : [],
     tokenExpiresAt: r.data?.expires_at ? new Date(r.data.expires_at * 1000).toISOString() : null,
   };
 }
@@ -154,9 +158,9 @@ export async function instagramOfPage(g: LeadGraph, pageId: string): Promise<{ i
 }
 
 /** Liga o aviso de mensagens do Instagram (objeto "instagram" do app) no mesmo endereço da página. */
-export async function setupInstagramWebhook(appId: string, secret: string, o: { url: string; verifyToken: string; ours: (url: string) => boolean; force?: boolean }): Promise<WebhookSetup> {
+export async function setupInstagramWebhook(appId: string, secret: string, o: { url: string; verifyToken: string; ours: (url: string) => boolean; force?: boolean; comments?: boolean }): Promise<WebhookSetup> {
   const g = new LeadGraph(`${appId}|${secret}`, null);
-  const want = ["messages", "messaging_seen", "message_reactions"];
+  const want = ["messages", "messaging_seen", "message_reactions", ...(o.comments ? ["comments"] : [])];
   try {
     const subs = await g.call<{ data?: { object: string; callback_url?: string; active?: boolean; fields?: ({ name: string } | string)[] }[] }>("GET", `${appId}/subscriptions`);
     const ig = subs.data?.find((s) => s.object === "instagram" && s.callback_url);

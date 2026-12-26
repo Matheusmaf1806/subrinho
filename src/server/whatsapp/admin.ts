@@ -29,6 +29,8 @@ import {
   type WaTrigger,
 } from "@/server/db/whatsapp-schema";
 import { assertSteps, stopRuns } from "./automations";
+import { commentStats } from "./instagram-comments";
+import { IG_COMMENT_SEND_STEPS, normalizeCommentTrigger } from "./instagram-rules";
 import { scheduleBroadcast, startBroadcast } from "./broadcasts";
 import { formatPhone, keywordList } from "./rules";
 import { clientFor, publish, WaError } from "./store";
@@ -512,13 +514,23 @@ async function assertRefs(affiliateId: string, a: AutomationInput) {
 
 export async function saveAutomation(affiliateId: string, userId: string, a: AutomationInput): Promise<string> {
   const n = name(a.name, "a automação", 80);
-  const triggers = ["CONVERSATION_OPENED", "KEYWORD", "TAG_ADDED", "STAGE_CHANGED", "CONTACT_CREATED", "FORM_LEAD", "CONVERSATION_CLOSED", "MANUAL"];
+  const triggers = ["CONVERSATION_OPENED", "KEYWORD", "TAG_ADDED", "STAGE_CHANGED", "CONTACT_CREATED", "FORM_LEAD", "CONVERSATION_CLOSED", "MANUAL", "IG_COMMENT"];
   if (!a.trigger || !triggers.includes(a.trigger.type)) throw new WaError("Escolha o gatilho");
   assertSteps(a.steps);
-  if (!a.steps.length) throw new WaError("Adicione pelo menos uma etapa");
+  const comment = a.trigger.type === "IG_COMMENT";
+  if (a.trigger.type === "IG_COMMENT") {
+    // a resposta no Direct é a ação principal; as etapas (etiqueta, funil, atendente) são opcionais
+    const r = normalizeCommentTrigger(a.trigger);
+    if ("error" in r) throw new WaError(r.error);
+    a.trigger = r.trigger;
+    if (!a.accountId) throw new WaError("Escolha a conta do Instagram");
+    if (a.steps.some((s) => IG_COMMENT_SEND_STEPS.includes(s.type)))
+      throw new WaError("Depois da mensagem no Direct, o Instagram só deixa mandar outra quando a pessoa responder. Tire as etapas de envio: para continuar a conversa, use a IA ou uma automação de Palavra-chave.");
+  } else if (!a.steps.length) throw new WaError("Adicione pelo menos uma etapa");
   if (a.accountId) {
-    const [acc] = await db.select({ id: waAccounts.id }).from(waAccounts).where(and(eq(waAccounts.id, a.accountId), eq(waAccounts.affiliateId, affiliateId)));
+    const [acc] = await db.select({ id: waAccounts.id, channel: waAccounts.channel }).from(waAccounts).where(and(eq(waAccounts.id, a.accountId), eq(waAccounts.affiliateId, affiliateId)));
     if (!acc) throw new WaError("Número não encontrado");
+    if (comment && acc.channel !== "INSTAGRAM") throw new WaError("Comentário no Instagram precisa de uma conta do Instagram (ligue o Direct em Captação)");
   }
   await assertRefs(affiliateId, a);
   const values = {
@@ -590,10 +602,11 @@ export async function listAutomations(affiliateId: string) {
     .from(waAutomationRuns)
     .where(eq(waAutomationRuns.affiliateId, affiliateId))
     .groupBy(waAutomationRuns.automationId, waAutomationRuns.status);
+  const comments = await commentStats(rows.filter((a) => a.trigger?.type === "IG_COMMENT").map((a) => a.id));
   return rows.map((a) => {
     const s = stats.filter((x) => x.automationId === a.id);
     const by = (st: string[]) => s.filter((x) => st.includes(x.status)).reduce((acc, x) => acc + Number(x.n), 0);
-    return { ...a, running: by(["RUNNING", "WAITING"]), done: by(["DONE"]), stopped: by(["STOPPED"]), failed: by(["FAILED"]) };
+    return { ...a, running: by(["RUNNING", "WAITING"]), done: by(["DONE"]), stopped: by(["STOPPED"]), failed: by(["FAILED"]), comments: comments.get(a.id) ?? null };
   });
 }
 

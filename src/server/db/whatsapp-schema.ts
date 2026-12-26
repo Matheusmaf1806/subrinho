@@ -77,7 +77,27 @@ export type WaTrigger =
   | { type: "CONTACT_CREATED" }
   | { type: "FORM_LEAD" }
   | { type: "CONVERSATION_CLOSED" }
-  | { type: "MANUAL" };
+  | { type: "MANUAL" }
+  | WaCommentTrigger;
+
+/**
+ * Comentário num post do Instagram vira mensagem no Direct (resposta privada da Meta: uma por comentário,
+ * até 7 dias depois). A conta do Instagram é a da automação (accountId).
+ */
+export type WaCommentTrigger = {
+  type: "IG_COMMENT";
+  /** Posts que valem; vazio = qualquer post ou reel (inclusive os próximos). */
+  mediaIds: string[];
+  /** Como mostrar os posts escolhidos sem perguntar à Meta. */
+  media?: { id: string; caption: string | null; thumb: string | null; permalink: string | null }[];
+  /** "any" responde qualquer comentário. */
+  match: "any" | "contains" | "exact";
+  keywords: string[];
+  /** Mensagem do Direct (aceita {{nome}} e links). */
+  dm: string;
+  /** Respostas públicas no comentário; uma sorteada a cada vez. Vazio = não responde em público. */
+  publicReplies: string[];
+};
 
 export type WaCondition =
   | { field: "tag"; op: "has" | "not_has"; tagId: string }
@@ -310,7 +330,7 @@ export const waContacts = pgTable(
     optedOutAt: ts("opted_out_at"),
     blocked: boolean("blocked").notNull().default(false),
     source: text("source").notNull().default("INBOUND"), // INBOUND | MANUAL | IMPORT | FORM
-    /** De onde o lead veio na primeira vez que deu para saber: LINK (link/QR de captação), AD (anúncio de clique para WhatsApp) ou FORM (formulário da Meta). */
+    /** De onde o lead veio na primeira vez que deu para saber: LINK (link/QR de captação), AD (anúncio de clique para WhatsApp), FORM (formulário da Meta) ou COMMENT (comentou num post do Instagram). */
     originKind: text("origin_kind"),
     /** Nome do link ou título do anúncio. */
     originName: text("origin_name"),
@@ -806,6 +826,10 @@ export type WaLeadChecks = {
   /** Aviso das mensagens do Instagram (objeto "instagram" do app). */
   igWebhook?: "OK" | "OTHER" | "FAILED";
   igWebhookDetail?: string | null;
+  /** Permissão de comentários do Instagram que falta no token (automação por comentário). */
+  igCommentsMissing?: string[];
+  /** Aviso de comentários do Instagram ligado (campo "comments"). */
+  igComments?: "OK" | "FAILED";
 };
 
 export type WaLeadQuestion = { key: string; label: string; type: string; options?: { key: string; value: string }[] };
@@ -914,3 +938,34 @@ export const waLeads = pgTable(
   ],
 );
 export type WaLead = typeof waLeads.$inferSelect;
+
+// ───────────── Comentários do Instagram (automação por comentário) ─────────────
+
+export const waIgComments = pgTable(
+  "wa_ig_comments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    affiliateId: uuid("affiliate_id")
+      .notNull()
+      .references(() => affiliates.id, { onDelete: "cascade" }),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => waAccounts.id, { onDelete: "cascade" }),
+    automationId: uuid("automation_id").references(() => waAutomations.id, { onDelete: "set null" }),
+    contactId: uuid("contact_id").references(() => waContacts.id, { onDelete: "set null" }),
+    commentId: text("comment_id").notNull(),
+    mediaId: text("media_id"),
+    fromIgId: text("from_ig_id"),
+    username: text("username"),
+    text: text("text"),
+    /** PENDING (tratando) | SENT (Direct enviado) | SKIPPED (nenhuma automação ou já recebeu) | FAILED */
+    status: text("status").notNull().default("PENDING"),
+    detail: text("detail"),
+    dmMessageId: text("dm_message_id"),
+    replyId: text("reply_id"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    handledAt: ts("handled_at"),
+  },
+  (t) => [uniqueIndex("wa_ig_comments_uq").on(t.accountId, t.commentId), index("wa_ig_comments_automation_idx").on(t.automationId, t.createdAt), index("wa_ig_comments_person_idx").on(t.accountId, t.fromIgId)],
+);
+export type WaIgComment = typeof waIgComments.$inferSelect;

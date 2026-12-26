@@ -33,7 +33,7 @@ const norm = (s: string) =>
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 
-export type Origin = { kind: "LINK" | "AD" | "FORM"; name: string; ref: string; tagId?: string | null; stageId?: string | null };
+export type Origin = { kind: "LINK" | "AD" | "FORM" | "COMMENT"; name: string; ref: string; tagId?: string | null; stageId?: string | null };
 
 /** Anúncio (ou publicação impulsionada) que levou o cliente a mandar mensagem. */
 export function originFromReferral(r: Record<string, unknown> | null | undefined): Origin | null {
@@ -138,7 +138,7 @@ export async function listLinks(affiliateId: string): Promise<LinkRow[]> {
   return links.map((l) => ({ ...l, leads: by.get(l.id)?.leads ?? 0, leads30: by.get(l.id)?.leads30 ?? 0, text: linkText(l) }));
 }
 
-export type OriginRow = { key: string; kind: "LINK" | "AD" | "FORM" | "DIRECT" | "TEAM"; name: string; n: number };
+export type OriginRow = { key: string; kind: "LINK" | "AD" | "FORM" | "COMMENT" | "DIRECT" | "TEAM"; name: string; n: number };
 
 /** Leads (contatos novos ou com origem marcada) no período, por origem. */
 export async function originReport(affiliateId: string, from: Date, to: Date): Promise<{ rows: OriginRow[]; total: number }> {
@@ -154,7 +154,7 @@ export async function originReport(affiliateId: string, from: Date, to: Date): P
     else out.set(r.key, { ...r });
   };
   for (const r of rows) {
-    if (r.kind === "LINK" || r.kind === "AD" || r.kind === "FORM") add({ key: `${r.kind}:${r.ref}`, kind: r.kind, name: r.name || (r.kind === "AD" ? "Anúncio da Meta" : r.kind === "FORM" ? "Formulário da Meta" : "Link"), n: r.n });
+    if (r.kind === "LINK" || r.kind === "AD" || r.kind === "FORM" || r.kind === "COMMENT") add({ key: `${r.kind}:${r.ref}`, kind: r.kind, name: r.name || (r.kind === "AD" ? "Anúncio da Meta" : r.kind === "FORM" ? "Formulário da Meta" : r.kind === "COMMENT" ? "Post do Instagram" : "Link"), n: r.n });
     else if (r.source === "MANUAL") add({ key: "TEAM", kind: "TEAM", name: "Cadastrados pela equipe (manual ou planilha)", n: r.n });
     else add({ key: "DIRECT", kind: "DIRECT", name: "Chamaram direto (sem link nem anúncio)", n: r.n });
   }

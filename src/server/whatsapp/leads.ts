@@ -40,7 +40,7 @@ import { DEFAULT_GRAPH_VERSION, GraphError } from "./graph";
 import { assign, defaultStageId, ensureConversation, openConversation, upsertContact, type InboundResult } from "./inbox";
 import { instagramAccountOf, receiveInstagram } from "./instagram";
 import { igHandle, igKey } from "./instagram-rules";
-import { fetchForm, inspectPageToken, inspectToken, instagramOfPage, isPermissionError, LeadGraph, setupInstagramWebhook, setupWebhook, withAdFields, type MetaLead } from "./lead-graph";
+import { fetchForm, IG_COMMENT_PERMISSIONS, inspectPageToken, inspectToken, instagramOfPage, isPermissionError, LeadGraph, setupInstagramWebhook, setupWebhook, withAdFields, type MetaLead } from "./lead-graph";
 import { fieldLabel, leadNote, leadTime, MAX_LEAD_ATTEMPTS, parseLeadgen, parseMetaJson, readLead, retryDelayMs, standardField } from "./lead-rules";
 import { pushLead } from "./push-notify";
 import { verifySignature } from "./signature";
@@ -129,7 +129,7 @@ export async function connectLeadPage(affiliateId: string, input: { token: strin
   const [cur] = await db.select().from(waLeadPages).where(eq(waLeadPages.pageId, page.id));
   if (cur && cur.affiliateId !== affiliateId) throw new WaError("Esta página já está conectada em outra agência");
   await ensureDefaults(affiliateId);
-  const creds = { pageName: page.name, appId: info.app.id, appName: info.app.name, graphVersion: DEFAULT_GRAPH_VERSION, accessToken: sealSecret(page.token), appSecret: sealSecret(c.secret), checks: { missing: info.missing, igMissing: info.igMissing, tokenExpiresAt: info.tokenExpiresAt } satisfies WaLeadChecks, status: "CONNECTED", statusDetail: null, nextSyncAt: new Date(), updatedAt: new Date() };
+  const creds = { pageName: page.name, appId: info.app.id, appName: info.app.name, graphVersion: DEFAULT_GRAPH_VERSION, accessToken: sealSecret(page.token), appSecret: sealSecret(c.secret), checks: { missing: info.missing, igMissing: info.igMissing, igCommentsMissing: info.igCommentsMissing, tokenExpiresAt: info.tokenExpiresAt } satisfies WaLeadChecks, status: "CONNECTED", statusDetail: null, nextSyncAt: new Date(), updatedAt: new Date() };
   let row: WaLeadPage | undefined;
   if (cur) {
     [row] = await db.update(waLeadPages).set(creds).where(eq(waLeadPages.id, cur.id)).returning();
@@ -201,7 +201,14 @@ export async function checkLeadPage(p: WaLeadPage, base: string, force = false):
       checks.subscribed = false;
     }
     if (igOn) {
-      const w2 = await setupInstagramWebhook(p.appId, secret, { url: webhookUrl(base, p.webhookKey), verifyToken: p.verifyToken, ours: (u) => u.startsWith(prefix), force });
+      const opts = { url: webhookUrl(base, p.webhookKey), verifyToken: p.verifyToken, ours: (u: string) => u.startsWith(prefix), force };
+      // comentários só com a permissão; se a Meta recusar o campo, as mensagens continuam ligadas
+      const comments = !(checks.igCommentsMissing ?? IG_COMMENT_PERMISSIONS).length;
+      let w2 = await setupInstagramWebhook(p.appId, secret, { ...opts, comments });
+      if (comments && w2.state === "FAILED") {
+        checks.igComments = "FAILED";
+        w2 = await setupInstagramWebhook(p.appId, secret, opts);
+      } else checks.igComments = comments && w2.state === "OK" ? "OK" : undefined;
       checks.igWebhook = w2.state;
       checks.igWebhookDetail = w2.detail;
     }
@@ -251,6 +258,28 @@ async function syncInstagramAccount(acc: WaAccount, p: WaLeadPage, r: { status: 
     })
     .where(eq(waAccounts.id, acc.id));
   await db.transaction((tx) => publish(tx, acc.affiliateId, null, "account"));
+}
+
+export type CommentsReady = { ok: boolean; problem: string | null; igUserId: string | null; username: string | null };
+
+/**
+ * Automação por comentário: liga o aviso de comentários na página da conta do Instagram (se ainda não estiver)
+ * e diz o que falta para funcionar.
+ */
+export async function instagramCommentsSetup(affiliateId: string, accountId: string, base: string): Promise<CommentsReady> {
+  const [acc] = await db.select().from(waAccounts).where(and(eq(waAccounts.id, accountId), eq(waAccounts.affiliateId, affiliateId), eq(waAccounts.channel, "INSTAGRAM")));
+  if (!acc) throw new WaError("Conta do Instagram não encontrada", "NOT_FOUND");
+  const igUserId = acc.phoneNumberId.replace(/^ig:/, "");
+  const username = acc.displayPhone?.replace(/^@/, "") || null;
+  if (acc.status === "DISABLED" || !acc.leadPageId) return { ok: false, problem: "O Direct desta conta está desligado. Ligue em Captação.", igUserId, username };
+  let [p] = await db.select().from(waLeadPages).where(eq(waLeadPages.id, acc.leadPageId));
+  if (!p) return { ok: false, problem: "A página desta conta foi desconectada. Conecte de novo em Captação.", igUserId, username };
+  if (p.checks.igComments !== "OK") p = await checkLeadPage(p, base);
+  const missing = p.checks.igCommentsMissing ?? [];
+  if (missing.length) return { ok: false, problem: "Falta a permissão de comentários do Instagram. Em Captação, clique em Entrar com o Facebook e aprove de novo.", igUserId, username };
+  if (p.checks.igComments === "FAILED") return { ok: false, problem: "A Meta recusou o aviso de comentários para este app. Enquanto o app não for aprovado na análise da Meta, isso pode acontecer.", igUserId, username };
+  if (p.checks.igComments !== "OK") return { ok: false, problem: p.statusDetail ?? "Não foi possível ligar o aviso de comentários agora. Tente de novo em instantes.", igUserId, username };
+  return { ok: true, problem: null, igUserId, username };
 }
 
 /** Liga ou desliga o Direct do Instagram ligado à página. Ligado, ele vira mais uma conta na caixa de entrada. */
@@ -336,7 +365,7 @@ export async function verifyLeadWebhook(key: string, params: URLSearchParams): P
 }
 
 /** Confere a assinatura e guarda os leads avisados. Devolve os ids para processar depois da resposta. */
-export async function receiveLeadWebhook(key: string, raw: string, signature: string | null): Promise<{ status: number; body: string; ids: string[]; effects?: InboundResult[] }> {
+export async function receiveLeadWebhook(key: string, raw: string, signature: string | null): Promise<{ status: number; body: string; ids: string[]; effects?: InboundResult[]; comments?: string[] }> {
   const [p] = await db.select().from(waLeadPages).where(eq(waLeadPages.webhookKey, key));
   if (!p) return { status: 404, body: "Não encontrado", ids: [] };
   const secret = openSecret(p.appSecret);
@@ -348,7 +377,7 @@ export async function receiveLeadWebhook(key: string, raw: string, signature: st
     return { status: 400, body: "JSON inválido", ids: [] };
   }
   // mensagens do Direct do Instagram chegam pelo mesmo endereço da página
-  if ((body as { object?: unknown } | null)?.object === "instagram") return { status: 200, body: "EVENT_RECEIVED", ids: [], effects: await receiveInstagram(p, body) };
+  if ((body as { object?: unknown } | null)?.object === "instagram") return { status: 200, body: "EVENT_RECEIVED", ids: [], ...(await receiveInstagram(p, body)) };
   const ids: string[] = [];
   const pages = new Map<string, WaLeadPage | null>([[p.pageId, p]]);
   for (const ev of parseLeadgen(body)) {

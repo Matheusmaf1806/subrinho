@@ -268,7 +268,7 @@ export async function conversationDetail(ctx: WaCtx, conversationId: string): Pr
       optedOut: row.k.optedOut,
       blocked: row.k.blocked,
       createdAt: row.k.createdAt.toISOString(),
-      origin: row.k.originKind ? { kind: row.k.originKind as "LINK" | "AD" | "FORM", name: row.k.originName ?? "" } : row.k.source === "MANUAL" ? { kind: "TEAM" as const, name: "Cadastrado pela equipe" } : null,
+      origin: row.k.originKind ? { kind: row.k.originKind as "LINK" | "AD" | "FORM" | "COMMENT", name: row.k.originName ?? "" } : row.k.source === "MANUAL" ? { kind: "TEAM" as const, name: "Cadastrado pela equipe" } : null,
       otherConversations: others.map((o) => ({ ...o, lastMessageAt: iso(o.lastMessageAt) })),
       runs: runs.map((r) => ({ ...r, nextRunAt: r.nextRunAt.toISOString() })),
       orders: orders.rows.map((o) => ({ id: o.id, number: Number(o.number), status: o.status, total: String(o.total), createdAt: new Date(o.created_at).toISOString() })),

@@ -11,7 +11,7 @@ import { timingSafeEqual } from "node:crypto";
 import { randomToken } from "@/lib/random";
 import { openSecret, sealSecret } from "@/server/auth/totp";
 import { DEFAULT_GRAPH_VERSION, GraphError } from "./graph";
-import { IG_PERMISSIONS, LEAD_PERMISSIONS, LeadGraph } from "./lead-graph";
+import { IG_COMMENT_PERMISSIONS, IG_PERMISSIONS, LEAD_PERMISSIONS, LeadGraph } from "./lead-graph";
 import { WaError } from "./store";
 
 export const FB_STATE_COOKIE = "wa_fb_state";
@@ -25,7 +25,7 @@ export const FB_STATE_TTL_S = 10 * 60;
 export const FB_LOGIN_TTL_S = 15 * 60;
 
 /** Pedidas no login clássico. No Login para Empresas, as permissões vêm da configuração (config_id). */
-export const FB_SCOPES = [...LEAD_PERMISSIONS, ...IG_PERMISSIONS, "ads_management", "business_management"];
+export const FB_SCOPES = [...LEAD_PERMISSIONS, ...IG_PERMISSIONS, ...IG_COMMENT_PERMISSIONS, "ads_management", "business_management"];
 
 export type FacebookLoginConfig = {
   appId: string;

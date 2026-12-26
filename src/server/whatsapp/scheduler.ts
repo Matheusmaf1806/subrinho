@@ -13,10 +13,11 @@ import { processPendingAi } from "./ai";
 import { afterClose, processDueRuns } from "./automations";
 import { processBroadcast, startBroadcast } from "./broadcasts";
 import { addEvent, closeConversation, storeInboundMedia } from "./inbox";
+import { processPendingComments } from "./instagram-comments";
 import { tickLeads } from "./leads";
 import { publish } from "./store";
 
-export type TickSummary = { woke: number; closed: number; started: number; sent: number; runs: number; media: number; leads: number };
+export type TickSummary = { woke: number; closed: number; started: number; sent: number; runs: number; media: number; leads: number; comments: number };
 
 const g = globalThis as unknown as { __waLastTick?: number; __waLastCleanup?: number };
 
@@ -30,7 +31,7 @@ export function tickThrottled(minGapMs = 15_000): boolean {
 
 export async function runTick(budgetMs = 25_000): Promise<TickSummary> {
   const deadline = Date.now() + budgetMs;
-  const s: TickSummary = { woke: 0, closed: 0, started: 0, sent: 0, runs: 0, media: 0, leads: 0 };
+  const s: TickSummary = { woke: 0, closed: 0, started: 0, sent: 0, runs: 0, media: 0, leads: 0, comments: 0 };
 
   // 1) fim do adiamento
   const snoozed = await db.execute<{ id: string }>(sql`select id from wa_conversations where status = 'SNOOZED' and snoozed_until <= now() limit 200`);
@@ -47,6 +48,12 @@ export async function runTick(budgetMs = 25_000): Promise<TickSummary> {
   // leads dos formulários da Meta: fila e conferência (antes dos disparos, que podem gastar o tempo todo)
   s.leads = await tickLeads(Math.min(deadline, Date.now() + budgetMs / 3)).catch((e) => {
     console.error("[whatsapp] leads:", e instanceof Error ? e.message : e);
+    return 0;
+  });
+
+  // comentários do Instagram que ficaram pela metade (resposta no Direct)
+  s.comments = await processPendingComments(Math.min(deadline, Date.now() + budgetMs / 6)).catch((e) => {
+    console.error("[whatsapp] comentários:", e instanceof Error ? e.message : e);
     return 0;
   });
 

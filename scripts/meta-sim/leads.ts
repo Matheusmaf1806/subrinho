@@ -1,6 +1,7 @@
 /**
  * Formulários da Meta (Lead Ads) simulados: token, página, formulários, leads, inscrição e aviso assinado.
- * Também o Direct do Instagram ligado à página: perfil, envio, anexos e mensagens do cliente (objeto "instagram").
+ * Também o Direct do Instagram ligado à página: perfil, envio, anexos e mensagens do cliente (objeto "instagram"),
+ * e os comentários nos posts: aviso de comentário, resposta privada (uma por comentário) e resposta pública.
  * Usado pelo servidor local (server.ts) e por tests/whatsapp-leads.test.ts. Nunca fala com a Meta.
  */
 import { createHmac } from "node:crypto";
@@ -28,7 +29,7 @@ export function createLeadSimulator() {
     shortToken: "SIMUSERSHORT0123456789abcdefghijklmnopqrstu",
     pageToken: "SIMPAGE0123456789abcdefghijklmnopqrstuvwxyz",
     pageId: "847000000000001",
-    scopes: ["leads_retrieval", "pages_show_list", "pages_read_engagement", "pages_manage_metadata", "pages_manage_ads", "instagram_basic", "instagram_manage_messages", "pages_messaging"],
+    scopes: ["leads_retrieval", "pages_show_list", "pages_read_engagement", "pages_manage_metadata", "pages_manage_ads", "instagram_basic", "instagram_manage_messages", "pages_messaging", "instagram_manage_comments"],
     /** Instagram profissional ligado à página (null = página sem Instagram). */
     ig: { id: "17841400000000001", username: "arcanu.sim" } as { id: string; username: string } | null,
     /** Falhas para testar. */
@@ -49,6 +50,17 @@ export function createLeadSimulator() {
   const igSent: { to: string; mid: string; message: Record<string, unknown> }[] = [];
   /** Perfis de quem escreve no Direct (IGSID → nome e @). */
   const igProfiles = new Map<string, { name: string; username: string }>();
+  /** Posts e reels da conta. */
+  const igPosts = [
+    { id: "18000000000000101", caption: "Paris em março: roteiro de 7 dias com tudo incluso ✈️\nComente EU QUERO que eu te mando no Direct", media_type: "IMAGE", media_product_type: "FEED", color: "#e85d75", label: "Paris" },
+    { id: "18000000000000102", caption: "Dubai com 30% off só esta semana", media_type: "VIDEO", media_product_type: "REELS", color: "#f2a541", label: "Dubai" },
+    { id: "18000000000000103", caption: "Cancún para a família toda 🏝️", media_type: "CAROUSEL_ALBUM", media_product_type: "FEED", color: "#2bb3a3", label: "Cancún" },
+    { id: "18000000000000104", caption: "Lisboa e Porto em 10 dias", media_type: "IMAGE", media_product_type: "FEED", color: "#5b7cfa", label: "Lisboa" },
+  ];
+  /** Comentários recebidos: quem comentou, onde, e se já ganhou a resposta privada. */
+  const igComments = new Map<string, { from: string; username: string; text: string; mediaId: string; at: number; privateReply: string | null }>();
+  /** Respostas públicas que a conta deixou nos comentários. */
+  const igReplies: { commentId: string; id: string; message: string }[] = [];
   let pageFields: string[] = [];
   let verify: (url: string) => Promise<{ status: number; body: string }> = async (url) => {
     const r = await fetch(url);
@@ -155,6 +167,19 @@ export function createLeadSimulator() {
     if (node === config.pageId && edge === "messages" && req.method === "POST") {
       if (!config.scopes.includes("instagram_manage_messages")) return fail(403, 10, "(#10) Requires instagram_manage_messages permission", 2018278);
       const b = json ?? {};
+      const commentId = (b.recipient as { comment_id?: string } | undefined)?.comment_id;
+      if (commentId) {
+        // resposta privada: uma por comentário, até 7 dias
+        const c = igComments.get(String(commentId));
+        if (!c) return fail(400, 100, "(#100) Invalid comment id");
+        if (c.privateReply) return fail(400, 100, "(#100) This comment already has a private reply");
+        if (Date.now() - c.at > 7 * 86400_000) return fail(400, 100, "(#100) The comment is too old to reply privately");
+        const mid = `aWdfZAG1faXRlbTpQUlY${String(++seq).padStart(6, "0")}`;
+        c.privateReply = mid;
+        igProfiles.set(c.from, igProfiles.get(c.from) ?? { name: c.username, username: c.username });
+        igSent.push({ to: c.from, mid, message: { ...((b.message ?? {}) as Record<string, unknown>), comment_id: commentId } });
+        return Response.json({ recipient_id: c.from, message_id: mid });
+      }
       const to = String((b.recipient as { id?: string } | undefined)?.id ?? "");
       if (b.sender_action) return Response.json({ recipient_id: to });
       if (!igProfiles.has(to)) return fail(400, 100, "No matching user found", 2534014);
@@ -162,6 +187,29 @@ export function createLeadSimulator() {
       igSent.push({ to, mid, message: (b.message ?? {}) as Record<string, unknown> });
       return Response.json({ recipient_id: to, message_id: mid });
     }
+    if (igComments.has(node ?? "") && edge === "replies" && req.method === "POST") {
+      if (!config.scopes.includes("instagram_manage_comments")) return fail(403, 10, "(#10) Requires instagram_manage_comments permission");
+      const id = `1790000000${String(++seq).padStart(7, "0")}`;
+      igReplies.push({ commentId: node!, id, message: String((json ?? {}).message ?? p.get("message") ?? "") });
+      return Response.json({ id });
+    }
+    if (config.ig && node === config.ig.id && edge === "media" && req.method === "GET") {
+      if (!config.scopes.includes("instagram_basic")) return fail(403, 10, "(#10) Requires instagram_basic permission");
+      const thumb = (color: string, label: string) => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="${color}"/><text x="60" y="68" font-family="sans-serif" font-size="20" font-weight="700" fill="white" text-anchor="middle">${label}</text></svg>`)}`;
+      return Response.json({
+        data: igPosts.map((m, i) => ({
+          id: m.id,
+          caption: m.caption,
+          media_type: m.media_type,
+          media_product_type: m.media_product_type,
+          ...(m.media_type === "VIDEO" ? { thumbnail_url: thumb(m.color, m.label) } : { media_url: thumb(m.color, m.label) }),
+          permalink: `https://www.instagram.com/p/SIM${i + 1}/`,
+          timestamp: new Date(Date.now() - (i + 1) * 86400_000).toISOString().replace(/\.\d+Z$/, "+0000"),
+        })),
+      });
+    }
+    const post = igPosts.find((m) => m.id === node);
+    if (post && !edge && req.method === "GET") return Response.json({ id: post.id, caption: post.caption, permalink: `https://www.instagram.com/p/SIM${igPosts.indexOf(post) + 1}/` });
     if (igProfiles.has(node ?? "") && !edge) {
       const pr = igProfiles.get(node!)!;
       return Response.json({ id: node, name: pr.name, username: pr.username });
@@ -217,6 +265,22 @@ export function createLeadSimulator() {
     return { mid, delivered: ok };
   }
 
+  /** Alguém comenta num post. Só chega se o app estiver inscrito no campo "comments" do Instagram. */
+  async function igComment(o: { from?: string; username?: string; text?: string; mediaId?: string; parentId?: string; at?: Date; fromAccount?: boolean } = {}): Promise<{ commentId: string; delivered: boolean }> {
+    if (!config.ig) throw new Error("A página simulada não tem Instagram");
+    const from = o.fromAccount ? config.ig.id : (o.from ?? "17841499000000001");
+    const username = o.fromAccount ? config.ig.username : (o.username ?? "joana.viaja");
+    const commentId = `1789000000${String(++seq).padStart(7, "0")}`;
+    const mediaId = o.mediaId ?? igPosts[0].id;
+    const at = (o.at ?? new Date()).getTime();
+    igComments.set(commentId, { from, username, text: o.text ?? "Eu quero!", mediaId, at, privateReply: null });
+    const value = { from: { id: from, username }, media: { id: mediaId, media_product_type: igPosts.find((m) => m.id === mediaId)?.media_product_type ?? "FEED" }, id: commentId, text: o.text ?? "Eu quero!", ...(o.parentId ? { parent_id: o.parentId } : {}) };
+    const body = JSON.stringify({ object: "instagram", entry: [{ id: config.ig.id, time: Math.floor(at / 1000), changes: [{ field: "comments", value }] }] });
+    const ok = !!igSubscription && igSubscription.fields.includes("comments") && pageFields.length > 0;
+    if (ok) await deliver(igSubscription!.callback_url, body, sign(body));
+    return { commentId, delivered: ok };
+  }
+
   /** A pessoa aprova na "janela da Meta": devolve o código que volta no endereço de retorno. */
   function authorize(redirectUri: string): string {
     const code = `SIMCODE${String(++seq).padStart(6, "0")}`;
@@ -233,6 +297,10 @@ export function createLeadSimulator() {
     handle,
     submit,
     igMessage,
+    igComment,
+    igComments,
+    igReplies,
+    igPosts,
     igSent,
     igProfiles,
     get igSubscription() {

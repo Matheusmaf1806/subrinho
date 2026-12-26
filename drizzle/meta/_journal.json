@@ -127,6 +127,13 @@
       "when": 1794090000000,
       "tag": "0017_whatsapp_instagram",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1794180000000,
+      "tag": "0018_instagram_comments",
+      "breakpoints": true
     }
   ]
 }
