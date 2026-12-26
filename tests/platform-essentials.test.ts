@@ -115,6 +115,10 @@ describe("textos legais", () => {
     const t = JSON.stringify(doc);
     expect(t).toContain("Subrinho Tecnologia Ltda., CNPJ 00.000.000/0001-00");
     expect(t).toContain("Entrar com o Facebook");
+    // tudo o que vem da Meta precisa estar na política (a análise da Meta confere)
+    expect(t).toContain("Direct do Instagram");
+    expect(t).toContain("comentários feitos neles");
+    expect(t).toContain("nome do anúncio e da campanha");
     expect(t).toContain("privacidade@subrinho.com.br");
     expect(t).not.toContain("—");
     expect(doc.sections.find((s) => s.id === "exclusao")?.paragraphs.join(" ")).toContain("Excluir contato");

@@ -98,9 +98,12 @@ export async function processComment(id: string): Promise<WaIgComment["status"] 
       detail: taken === "PENDING" ? WAITING_OTHER : automation.oncePerContact ? "Esta pessoa já recebeu a mensagem desta automação" : "Esta pessoa já recebeu a mensagem por este post",
     });
 
+  let unknown = false;
   const fail = async (detail: string) => {
     await done("FAILED", { automationId: automation.id, detail: detail.slice(0, 300) });
-    await requeueWaiting(acc, c, automation.id);
+    // depois de uma tentativa sem resposta da Meta (tempo esgotado), a mensagem pode ter sido entregue: aí a vez
+    // não passa para o comentário seguinte, para a pessoa não receber duas
+    if (!c.deliveryUnknown && !unknown) await requeueWaiting(acc, c, automation.id);
     return "FAILED" as const;
   };
   const [known] = c.fromIgId ? await db.select().from(waContacts).where(and(eq(waContacts.affiliateId, acc.affiliateId), eq(waContacts.waId, igKey(c.fromIgId)))) : [];
@@ -119,9 +122,10 @@ export async function processComment(id: string): Promise<WaIgComment["status"] 
     sent = await igClientFor(acc).privateReply(c.commentId, dm);
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
+    unknown = e instanceof GraphError && e.status === 0;
     // instabilidade: o agendador tenta de novo (a trava de handled_at vence em 2 minutos), até um limite
     if (e instanceof GraphError && e.retryable && c.attempts + 1 < MAX_ATTEMPTS) {
-      await db.update(waIgComments).set({ attempts: c.attempts + 1, detail: msg.slice(0, 300) }).where(eq(waIgComments.id, id));
+      await db.update(waIgComments).set({ attempts: c.attempts + 1, detail: msg.slice(0, 300), ...(unknown ? { deliveryUnknown: true } : {}) }).where(eq(waIgComments.id, id));
       return "PENDING";
     }
     return fail(msg);
@@ -328,6 +332,7 @@ export async function recentComments(affiliateId: string, automationId: string, 
 export async function instagramPosts(affiliateId: string, accountId: string): Promise<{ media: IgMedia[]; error: string | null }> {
   const [acc] = await db.select().from(waAccounts).where(and(eq(waAccounts.id, accountId), eq(waAccounts.affiliateId, affiliateId), eq(waAccounts.channel, "INSTAGRAM")));
   if (!acc) return { media: [], error: "Conta do Instagram não encontrada" };
+  if (acc.status === "DISABLED") return { media: [], error: "O Direct desta conta está desligado. Ligue em Captação." };
   try {
     return { media: await igClientFor(acc).media(acc.phoneNumberId.replace(/^ig:/, ""), 30), error: null };
   } catch (e) {

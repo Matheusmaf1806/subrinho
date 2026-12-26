@@ -180,7 +180,7 @@ export function platformPrivacyPolicy(c: LegalCompany): LegalDoc {
   const contact = c.privacyEmail ? `o e-mail ${c.privacyEmail}` : "a agência que atende você ou o suporte da Subrinho pelo painel";
   return {
     title: "Política de privacidade da Subrinho",
-    updatedAt: "25/12/2026",
+    updatedAt: "26/12/2026",
     intro:
       "Como a plataforma Subrinho trata os dados pessoais de agências, de quem usa os painéis e das pessoas atendidas pelas agências, de acordo com a Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018). Cada loja tem a sua própria política, com os dados de quem compra nela.",
     sections: [
@@ -197,25 +197,29 @@ export function platformPrivacyPolicy(c: LegalCompany): LegalDoc {
         list: [
           "cadastro de quem usa os painéis: nome, e-mail, telefone, senha (guardada só como código irreversível) e registros de acesso;",
           "dados da agência: razão social, CNPJ, endereço e dados bancários para os repasses;",
-          "contatos e conversas do WhatsApp da agência: nome, telefone, mensagens, etiquetas e histórico de atendimento;",
-          "dados que vêm da Meta quando a agência conecta o Facebook (veja o item 3).",
+          "contatos e conversas do WhatsApp e do Direct do Instagram da agência: nome, telefone ou nome de usuário, mensagens, etiquetas e histórico de atendimento;",
+          "dados que vêm da Meta quando a agência conecta o Facebook e o Instagram (veja o item 3).",
         ],
       },
       {
-        title: "3. Login do Facebook e formulários de cadastro (Meta)",
+        title: "3. Login do Facebook, formulários de cadastro e Instagram (Meta)",
         paragraphs: [
           "Quando alguém da agência clica em “Entrar com o Facebook” no painel, a Meta pede autorização e, se a pessoa aceitar, a Subrinho recebe:",
         ],
         list: [
           "a lista das páginas do Facebook que a pessoa administra, com o nome e o identificador de cada uma;",
           "um código de acesso da página escolhida, guardado cifrado no nosso servidor e nunca enviado ao navegador;",
-          "os formulários de cadastro (Lead Ads) dessa página e as respostas que as pessoas preenchem neles: nome, e-mail, telefone e as demais perguntas do formulário.",
+          "os formulários de cadastro (Lead Ads) dessa página e as respostas que as pessoas preenchem neles: nome, e-mail, telefone e as demais perguntas do formulário, com o nome do anúncio e da campanha que trouxe cada cadastro;",
+          "a conta profissional do Instagram ligada à página: nome de usuário e identificador;",
+          "se a agência ligar o Direct do Instagram: as mensagens que as pessoas mandam para a conta e as respostas da equipe, com o nome de usuário e o nome do perfil de quem escreveu;",
+          "se a agência criar uma automação por comentário: os posts e reels da conta (legenda, link e miniatura, para a agência escolher em quais vale) e os comentários feitos neles (texto, nome de usuário e identificador de quem comentou).",
         ],
       },
       {
         title: "4. Para que usamos os dados da Meta",
         paragraphs: [
           "Somente para mostrar as páginas para a agência escolher, ligar a página escolhida, receber as respostas dos formulários, criar o contato no painel da agência e enviar as mensagens de WhatsApp que a própria agência configurou.",
+          "No Instagram, para a equipe da agência ler e responder o Direct pelo painel e, quando a agência configurar, mandar uma mensagem no Direct para quem comentou num post (uma por comentário, como a Meta permite) e publicar no comentário a resposta escrita pela agência. A conversa só continua se a pessoa responder.",
           "O acesso do login fica guardado só durante a conexão (no máximo 15 minutos) e depois é descartado. Não vendemos esses dados, não usamos para anúncios e não os compartilhamos com outras agências.",
         ],
       },
@@ -223,7 +227,7 @@ export function platformPrivacyPolicy(c: LegalCompany): LegalDoc {
         title: "5. Com quem compartilhamos",
         paragraphs: ["Apenas o necessário para o serviço funcionar:"],
         list: [
-          "Meta, para enviar e receber mensagens pela API do WhatsApp e ler os formulários da página conectada;",
+          "Meta, para enviar e receber mensagens pelas APIs do WhatsApp e do Instagram, ler os formulários e responder os comentários da conta conectada;",
           "provedores de hospedagem, banco de dados e envio de e-mails que operam a plataforma;",
           "meios de pagamento e instituições financeiras, nas compras e nos repasses;",
           "autoridades públicas, quando a lei exigir.",
@@ -239,9 +243,9 @@ export function platformPrivacyPolicy(c: LegalCompany): LegalDoc {
         id: "exclusao",
         title: "7. Como pedir a exclusão dos dados",
         paragraphs: [
-          "Agências: em WhatsApp > Captação, “Desconectar” desliga a página e apaga o código de acesso. Em Contatos, “Excluir contato” apaga o contato, as mensagens e as respostas de formulário dele, sem volta.",
+          "Agências: em WhatsApp > Captação, “Desconectar” desliga a página e apaga o código de acesso, e desligar o Direct do Instagram para de receber mensagens e comentários. Em Contatos, “Excluir contato” apaga o contato, as mensagens e as respostas de formulário dele, sem volta.",
           "No Facebook, você também pode tirar o acesso do app a qualquer momento em Configurações e privacidade > Configurações > Integrações comerciais.",
-          `Quem preencheu um formulário de uma agência pode pedir a exclusão para a própria agência${c.privacyEmail ? ` ou escrever para ${c.privacyEmail}` : " ou para o suporte da Subrinho"}. Respondemos em até 15 dias.`,
+          `Quem preencheu um formulário, mandou mensagem ou comentou no Instagram de uma agência pode pedir a exclusão para a própria agência${c.privacyEmail ? ` ou escrever para ${c.privacyEmail}` : " ou para o suporte da Subrinho"}. Respondemos em até 15 dias.`,
         ],
       },
       {

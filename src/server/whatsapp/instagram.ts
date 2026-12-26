@@ -45,9 +45,10 @@ async function markReadUpTo(waMessageId: string, at: Date): Promise<void> {
  * Trata um aviso do Instagram que chegou pelo endereço da página `p` (assinatura já conferida com a chave do app).
  * O mesmo app pode servir Instagrams de várias páginas: cada evento vai para a conta do Instagram dele.
  */
-export async function receiveInstagram(p: WaLeadPage, body: unknown): Promise<{ effects: InboundResult[]; comments: string[] }> {
+export async function receiveInstagram(p: WaLeadPage, body: unknown): Promise<{ effects: InboundResult[]; comments: string[]; followUps: (() => Promise<void>)[] }> {
   const effects: InboundResult[] = [];
   const comments: string[] = [];
+  const followUps: (() => Promise<void>)[] = [];
   const accounts = new Map<string, WaAccount | null>();
   const accountOf = async (phoneNumberId: string) => {
     let acc = accounts.get(phoneNumberId);
@@ -87,13 +88,15 @@ export async function receiveInstagram(p: WaLeadPage, body: unknown): Promise<{ 
         continue;
       }
       const r = await ingestInbound(ev, acc);
-      if (r.contact) await fillProfile(acc, r.contact, r.conversation?.id ?? null);
+      // o perfil é buscado na Meta depois da resposta ao aviso (uma busca lenta não pode atrasar o 200)
+      const contact = r.contact;
+      if (contact) followUps.push(() => fillProfile(acc, contact, r.conversation?.id ?? null));
       effects.push(r);
     } catch (e) {
       console.error("[whatsapp] instagram:", e instanceof Error ? e.message : e);
     }
   }
-  return { effects, comments };
+  return { effects, comments, followUps };
 }
 
 /** Conta do Direct criada a partir desta página (ligada ou desligada). */

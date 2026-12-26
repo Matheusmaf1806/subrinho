@@ -133,6 +133,7 @@ describe.skipIf(!url)("comentou no post, recebeu no Direct (Meta simulada)", () 
     // o mesmo caminho da rota: grava, responde 200 e trata depois
     sim.setDelivery(async (u, raw, sig) => {
       const r = await L.receiveLeadWebhook(keyOf(u), raw, sig);
+      for (const f of r.followUps ?? []) await f();
       await A.runEffects(r.effects);
       for (const id of r.comments ?? []) await C.processComment(id);
     });
@@ -333,6 +334,7 @@ describe.skipIf(!url)("comentou no post, recebeu no Direct (Meta simulada)", () 
     await comment({ from: "17841499000000010", username: "duda", text: "EU QUERO!!", mediaId: P1 });
     sim.setDelivery(async (u, raw, sig) => {
       const r = await L.receiveLeadWebhook(keyOf(u), raw, sig);
+      for (const f of r.followUps ?? []) await f();
       await A.runEffects(r.effects);
       for (const id of r.comments ?? []) await C.processComment(id);
     });
@@ -415,5 +417,17 @@ describe.skipIf(!url)("comentou no post, recebeu no Direct (Meta simulada)", () 
     await D.db.execute(orm.sql`update wa_ig_comments set created_at = now() - interval '2 minutes' where comment_id = ${r2.commentId}`);
     expect(await C.processPendingComments(Date.now() + 10_000)).toBe(1);
     expect(await row(r2.commentId)).toMatchObject({ status: "SENT" });
+  });
+
+  it("tempo esgotado e depois recusa: a vez não passa, para a pessoa não receber duas", async () => {
+    const r = await comment({ from: "17841499000000040", username: "rafa", text: "eu quero", mediaId: P1 });
+    const r2 = await comment({ from: "17841499000000040", username: "rafa", text: "EU QUERO", mediaId: P1 });
+    const first = await row(r.commentId);
+    expect(first.status).toBe("SENT");
+    // como se a primeira tentativa tivesse ficado sem resposta da Meta, mas a mensagem tivesse sido entregue
+    await D.db.update(s.waIgComments).set({ status: "PENDING", handledAt: null, dmMessageId: null, replyId: null, attempts: 1, deliveryUnknown: true }).where(orm.eq(s.waIgComments.id, first.id));
+    await D.db.update(s.waIgComments).set({ status: "SKIPPED", detail: "Esta pessoa já está recebendo a mensagem por outro comentário" }).where(orm.eq(s.waIgComments.commentId, r2.commentId));
+    expect(await C.processComment(first.id)).toBe("FAILED");
+    expect(await row(r2.commentId)).toMatchObject({ status: "SKIPPED" });
   });
 });

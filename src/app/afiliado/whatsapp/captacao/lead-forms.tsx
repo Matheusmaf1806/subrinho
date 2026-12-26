@@ -284,8 +284,10 @@ function InstagramLine({ page: p, busy, onToggle }: { page: LeadPageRow; busy: b
           ) : (
             <Line tone="wait">Ligado. Mande uma mensagem para {igName(p)} pelo Instagram para confirmar.</Line>
           )}
+          {/* sem igCommentsMissing a página ainda não foi conferida com a permissão de comentários: não promete nada */}
           {d.status !== "ERROR" &&
-            ((p.checks.igCommentsMissing ?? []).length ? (
+            p.checks.igCommentsMissing &&
+            (p.checks.igCommentsMissing.length ? (
               <Line tone="wait">Quer responder comentários no Direct? Entre com o Facebook de novo e aceite o acesso aos comentários do Instagram.</Line>
             ) : p.checks.igComments === "FAILED" ? (
               <Line tone="danger">A Meta recusou o aviso de comentários. Enquanto o app não passar pela análise da Meta, isso pode acontecer.</Line>

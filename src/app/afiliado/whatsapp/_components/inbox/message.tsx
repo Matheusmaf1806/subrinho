@@ -639,6 +639,13 @@ export const MessageBubble = memo(function MessageBubble({ m, contactName, meId,
           </div>
         )}
 
+        {m.status !== "FAILED" && out && m.errorTitle?.startsWith("O anexo foi") && (
+          <div className="mt-1 flex max-w-full items-center justify-end gap-1 text-[12px] text-wa-danger">
+            <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+            <span>{m.errorTitle}</span>
+          </div>
+        )}
+
         {m.status === "FAILED" && out && (
           <div className="mt-1 flex max-w-full flex-wrap items-center justify-end gap-x-2 gap-y-1 text-[12px] text-wa-danger">
             <span className="flex items-center gap-1">

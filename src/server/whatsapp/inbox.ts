@@ -593,7 +593,12 @@ export async function sendMessage(opts: SendOptions): Promise<SendResult> {
         const id = await client.uploadAttachment(f.data, f.mimeType.split(";")[0], media.filename || f.filename, type);
         media = { ...media, waMediaId: id };
         wamid = await client.sendAttachment(to, type, id);
-        if (body && type !== "audio") await client.sendText(to, body);
+        // o anexo já foi: se só a legenda falhar, a mensagem fica enviada (reenviar mandaria o anexo de novo)
+        if (body && type !== "audio")
+          await client.sendText(to, body).catch(async (e) => {
+            const why = e instanceof Error ? e.message : String(e);
+            await db.update(waMessages).set({ errorTitle: `O anexo foi, mas o texto não: ${why}`.slice(0, 300) }).where(eq(waMessages.id, pending.id));
+          });
       } else wamid = await client.sendText(to, body ?? "");
     } else {
       const client = clientFor(account);
