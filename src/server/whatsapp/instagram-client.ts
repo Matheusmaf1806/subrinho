@@ -55,7 +55,13 @@ export class InstagramClient {
     } catch (e) {
       throw new GraphError(`Sem resposta da Meta: ${e instanceof Error ? e.message : String(e)}`, 0, null);
     }
-    const text = await res.text();
+    let text: string;
+    try {
+      text = await res.text();
+    } catch (e) {
+      // o tempo acabou no meio da resposta: a Meta pode ter feito o pedido
+      throw new GraphError(`Sem resposta da Meta: ${e instanceof Error ? e.message : String(e)}`, 0, null);
+    }
     let data: Json = {};
     try {
       // ids grandes sem aspas perderiam os últimos dígitos

@@ -180,7 +180,7 @@ export function platformPrivacyPolicy(c: LegalCompany): LegalDoc {
   const contact = c.privacyEmail ? `o e-mail ${c.privacyEmail}` : "a agência que atende você ou o suporte da Subrinho pelo painel";
   return {
     title: "Política de privacidade da Subrinho",
-    updatedAt: "25/12/2026",
+    updatedAt: "26/12/2026",
     intro:
       "Como a plataforma Subrinho trata os dados pessoais de agências, de quem usa os painéis e das pessoas atendidas pelas agências, de acordo com a Lei Geral de Proteção de Dados (LGPD, Lei 13.709/2018). Cada loja tem a sua própria política, com os dados de quem compra nela.",
     sections: [
@@ -197,25 +197,29 @@ export function platformPrivacyPolicy(c: LegalCompany): LegalDoc {
         list: [
           "cadastro de quem usa os painéis: nome, e-mail, telefone, senha (guardada só como código irreversível) e registros de acesso;",
           "dados da agência: razão social, CNPJ, endereço e dados bancários para os repasses;",
-          "contatos e conversas do WhatsApp da agência: nome, telefone, mensagens, etiquetas e histórico de atendimento;",
-          "dados que vêm da Meta quando a agência conecta o Facebook (veja o item 3).",
+          "contatos e conversas do WhatsApp e do Direct do Instagram da agência: nome, telefone ou nome de usuário, mensagens, etiquetas e histórico de atendimento;",
+          "dados que vêm da Meta quando a agência conecta o Facebook e o Instagram (veja o item 3).",
         ],
       },
       {
-        title: "3. Login do Facebook e formulários de cadastro (Meta)",
+        title: "3. Login do Facebook, formulários de cadastro e Instagram (Meta)",
         paragraphs: [
           "Quando alguém da agência clica em “Entrar com o Facebook” no painel, a Meta pede autorização e, se a pessoa aceitar, a Subrinho recebe:",
         ],
         list: [
           "a lista das páginas do Facebook que a pessoa administra, com o nome e o identificador de cada uma;",
           "um código de acesso da página escolhida, guardado cifrado no nosso servidor e nunca enviado ao navegador;",
-          "os formulários de cadastro (Lead Ads) dessa página e as respostas que as pessoas preenchem neles: nome, e-mail, telefone e as demais perguntas do formulário.",
+          "os formulários de cadastro (Lead Ads) dessa página e as respostas que as pessoas preenchem neles: nome, e-mail, telefone e as demais perguntas do formulário, com o nome do anúncio e da campanha que trouxe cada cadastro;",
+          "a conta profissional do Instagram ligada à página: nome de usuário e identificador;",
+          "se a agência ligar o Direct do Instagram: as mensagens que as pessoas mandam para a conta e as respostas da equipe, com o nome de usuário e o nome do perfil de quem escreveu;",
+          "se a agência criar uma automação por comentário: os posts e reels da conta (legenda, link e miniatura, para a agência escolher em quais vale) e os comentários feitos neles (texto, nome de usuário e identificador de quem comentou).",
         ],
       },
       {
         title: "4. Para que usamos os dados da Meta",
         paragraphs: [
           "Somente para mostrar as páginas para a agência escolher, ligar a página escolhida, receber as respostas dos formulários, criar o contato no painel da agência e enviar as mensagens de WhatsApp que a própria agência configurou.",
+          "No Instagram, para a equipe da agência ler e responder o Direct pelo painel e, quando a agência configurar, mandar uma mensagem no Direct para quem comentou num post (uma por comentário, como a Meta permite) e publicar no comentário a resposta escrita pela agência. A conversa só continua se a pessoa responder.",
           "O acesso do login fica guardado só durante a conexão (no máximo 15 minutos) e depois é descartado. Não vendemos esses dados, não usamos para anúncios e não os compartilhamos com outras agências.",
         ],
       },
@@ -223,7 +227,7 @@ export function platformPrivacyPolicy(c: LegalCompany): LegalDoc {
         title: "5. Com quem compartilhamos",
         paragraphs: ["Apenas o necessário para o serviço funcionar:"],
         list: [
-          "Meta, para enviar e receber mensagens pela API do WhatsApp e ler os formulários da página conectada;",
+          "Meta, para enviar e receber mensagens pelas APIs do WhatsApp e do Instagram, ler os formulários e responder os comentários da conta conectada;",
           "provedores de hospedagem, banco de dados e envio de e-mails que operam a plataforma;",
           "meios de pagamento e instituições financeiras, nas compras e nos repasses;",
           "autoridades públicas, quando a lei exigir.",
@@ -232,16 +236,16 @@ export function platformPrivacyPolicy(c: LegalCompany): LegalDoc {
       {
         title: "6. Por quanto tempo guardamos",
         paragraphs: [
-          "Os dados ficam guardados enquanto a conta da agência existir. Ao desconectar uma página, o código de acesso é apagado na hora. Os contatos ficam no painel da agência até ela excluí-los. Dados de pedidos e repasses ficam guardados por pelo menos 5 anos, por obrigação fiscal.",
+          "Os dados ficam guardados enquanto a conta da agência existir. Ao desconectar uma página, o código de acesso é apagado na hora. Os contatos ficam no painel da agência até ela excluí-los. Comentários do Instagram que não viraram mensagem são apagados em 30 dias. Dados de pedidos e repasses ficam guardados por pelo menos 5 anos, por obrigação fiscal.",
         ],
       },
       {
         id: "exclusao",
         title: "7. Como pedir a exclusão dos dados",
         paragraphs: [
-          "Agências: em WhatsApp > Captação, “Desconectar” desliga a página e apaga o código de acesso. Em Contatos, “Excluir contato” apaga o contato, as mensagens e as respostas de formulário dele, sem volta.",
+          "Agências: em WhatsApp > Captação, “Desconectar” desliga a página e apaga o código de acesso, e desligar o Direct do Instagram para de receber mensagens e comentários. Em Contatos, “Excluir contato” apaga o contato, as mensagens, as respostas de formulário e o texto dos comentários dele, sem volta.",
           "No Facebook, você também pode tirar o acesso do app a qualquer momento em Configurações e privacidade > Configurações > Integrações comerciais.",
-          `Quem preencheu um formulário de uma agência pode pedir a exclusão para a própria agência${c.privacyEmail ? ` ou escrever para ${c.privacyEmail}` : " ou para o suporte da Subrinho"}. Respondemos em até 15 dias.`,
+          `Quem preencheu um formulário, mandou mensagem ou comentou no Instagram de uma agência pode pedir a exclusão para a própria agência${c.privacyEmail ? ` ou escrever para ${c.privacyEmail}` : " ou para o suporte da Subrinho"}. Respondemos em até 15 dias.`,
         ],
       },
       {
@@ -255,6 +259,89 @@ export function platformPrivacyPolicy(c: LegalCompany): LegalDoc {
         ],
       },
       { title: "10. Contato", paragraphs: [`Dúvidas sobre privacidade: ${contact}.`] },
+    ],
+  };
+}
+
+/**
+ * Termos de uso da plataforma (para as agências e quem usa os painéis). É o endereço de termos informado no app
+ * da Meta. Ponto de partida em linguagem simples: revisar com o jurídico antes de usar em produção.
+ */
+export function platformTerms(c: LegalCompany): LegalDoc {
+  const who = c.legalName ? `${c.legalName}${c.document ? `, CNPJ ${c.document}` : ""}${c.address ? `, com endereço em ${c.address}` : ""}` : null;
+  const contact = c.privacyEmail ? `o e-mail ${c.privacyEmail}` : "o suporte da Subrinho pelo painel";
+  return {
+    title: "Termos de uso da Subrinho",
+    updatedAt: "26/12/2026",
+    intro:
+      "Regras para usar a plataforma Subrinho: painel da agência, lojas on-line e atendimento por WhatsApp e Instagram. Ao criar a conta ou usar o painel, a agência e cada pessoa da equipe concordam com estes termos e com a Política de privacidade (subrinho.vercel.app/privacidade).",
+    sections: [
+      {
+        title: "1. Quem somos e o que oferecemos",
+        paragraphs: [
+          `A Subrinho${who ? ` (${who})` : ""} oferece tecnologia para agências de viagens venderem e atenderem: loja on-line com pagamento, painel de pedidos e repasses, caixa de entrada de WhatsApp e Direct do Instagram, captação de cadastros dos formulários da Meta e automações de mensagens.`,
+          "A Subrinho é a ferramenta. Quem vende, atende e responde pelos serviços de viagem é a agência.",
+        ],
+      },
+      {
+        title: "2. Conta e acesso",
+        paragraphs: [
+          "A agência informa dados verdadeiros no cadastro e mantém atualizados. Cada pessoa da equipe tem o próprio acesso, com senha pessoal, e a agência responde pelo que é feito com os acessos que ela criou.",
+          "Se perceber uso indevido de uma conta, a agência deve avisar o suporte e trocar a senha na hora.",
+        ],
+      },
+      {
+        title: "3. Responsabilidades da agência",
+        paragraphs: ["Ao usar a plataforma, a agência se compromete a:"],
+        list: [
+          "tratar os dados dos clientes e contatos de acordo com a LGPD, como controladora desses dados, com base legal para cada uso;",
+          "mandar mensagens só para quem pediu ou aceitou ser contatado, respeitar quem pedir para não receber e não enviar spam, golpes ou conteúdo ilegal, enganoso ou ofensivo;",
+          "cumprir as regras da Meta para Facebook, Instagram e WhatsApp, incluindo os Termos da Plataforma, as Políticas para Desenvolvedores, a Política Comercial do WhatsApp e as Diretrizes da Comunidade do Instagram;",
+          "conectar só páginas, contas do Instagram e números de WhatsApp que ela administra ou tem autorização para usar;",
+          "informar corretamente preços, condições, regras de cancelamento e reembolso dos serviços que vende.",
+        ],
+      },
+      {
+        title: "4. Conexão com a Meta (Facebook, Instagram e WhatsApp)",
+        paragraphs: [
+          "Quando a agência entra com o Facebook e escolhe uma página, autoriza a Subrinho a usar, em nome dela, só o que for preciso para cada recurso ligado: ler os cadastros dos formulários, receber e responder mensagens do Direct, mandar a resposta privada e a resposta pública configuradas para quem comentou num post e enviar mensagens de WhatsApp.",
+          "As mensagens automáticas seguem exatamente o que a agência configurou. A agência pode desconectar a página, desligar o Direct ou desligar uma automação quando quiser, e também pode tirar o acesso do app nas configurações do Facebook.",
+          "A Meta pode mudar, limitar ou suspender os seus recursos sem aviso. Nesses casos a Subrinho não garante o funcionamento do que depende da Meta.",
+        ],
+      },
+      {
+        title: "5. Pagamentos e repasses",
+        paragraphs: [
+          "Nas vendas pelas lojas, o pagamento é processado por um parceiro de pagamentos e os repasses à agência seguem as condições e os prazos mostrados no painel. Taxas e planos são os informados na contratação.",
+        ],
+      },
+      {
+        title: "6. Uso proibido",
+        paragraphs: [
+          "Não é permitido usar a plataforma para fraude, para coletar dados sem autorização, para tentar acessar dados de outra agência, para sobrecarregar ou atacar o sistema ou para revender o acesso sem acordo com a Subrinho.",
+        ],
+      },
+      {
+        title: "7. Disponibilidade e limites de responsabilidade",
+        paragraphs: [
+          "A Subrinho trabalha para manter a plataforma no ar e segura, mas pode haver paradas para manutenção ou falhas de serviços de terceiros (Meta, provedores de pagamento, hospedagem). A Subrinho não responde pelo conteúdo das mensagens que a agência manda, pelos serviços de viagem vendidos nem por decisões da Meta sobre as contas da agência.",
+        ],
+      },
+      {
+        title: "8. Suspensão e encerramento",
+        paragraphs: [
+          "A Subrinho pode suspender o acesso de quem descumprir estes termos ou as regras da Meta, ou quando houver risco para clientes, para outras agências ou para a plataforma. A agência pode encerrar a conta quando quiser.",
+          "Ao encerrar, as conexões com a Meta são desligadas e os códigos de acesso apagados. Os demais dados seguem os prazos da Política de privacidade.",
+        ],
+      },
+      {
+        title: "9. Mudanças nestes termos",
+        paragraphs: ["Quando estes termos mudarem, a data no topo da página muda e as mudanças importantes são avisadas no painel."],
+      },
+      {
+        title: "10. Lei aplicável e contato",
+        paragraphs: [`Valem as leis do Brasil. Dúvidas sobre estes termos: ${contact}.`],
+      },
     ],
   };
 }

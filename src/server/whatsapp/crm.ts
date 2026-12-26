@@ -160,8 +160,11 @@ export async function setBlocked(affiliateId: string, contactId: string, blocked
 /** Exclui o contato e todo o histórico (sem volta). */
 export async function deleteContact(affiliateId: string, contactId: string): Promise<void> {
   await db.transaction(async (tx) => {
-    await contactOf(tx, affiliateId, contactId);
+    const contact = await contactOf(tx, affiliateId, contactId);
     await tx.execute(sql`delete from wa_messages where contact_id = ${contactId}`);
+    // comentários no Instagram: apaga o texto e o nome e guarda só os ids, para a automação não mandar de novo
+    const igId = contact.waId.startsWith("ig:") ? contact.waId.slice(3) : null;
+    await tx.execute(sql`update wa_ig_comments set text = '', username = null, dm_text = null, contact_id = null where affiliate_id = ${affiliateId} and (contact_id = ${contactId} or from_ig_id = ${igId})`);
     // respostas de formulário: apaga os dados e guarda só o id, para a conferência com a Meta não trazer a pessoa de volta
     await tx.execute(sql`update wa_leads set status = 'DELETED', raw = null, answers = '[]'::jsonb, name = null, email = null, phone = null, effects = null, contact_id = null where contact_id = ${contactId}`);
     await tx.delete(waContacts).where(eq(waContacts.id, contactId));

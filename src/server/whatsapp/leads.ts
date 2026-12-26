@@ -40,7 +40,7 @@ import { DEFAULT_GRAPH_VERSION, GraphError } from "./graph";
 import { assign, defaultStageId, ensureConversation, openConversation, upsertContact, type InboundResult } from "./inbox";
 import { instagramAccountOf, receiveInstagram } from "./instagram";
 import { igHandle, igKey } from "./instagram-rules";
-import { fetchForm, IG_COMMENT_PERMISSIONS, inspectPageToken, inspectToken, instagramOfPage, isPermissionError, LeadGraph, setupInstagramWebhook, setupWebhook, withAdFields, type MetaLead } from "./lead-graph";
+import { fetchForm, IG_COMMENT_PERMISSIONS, inspectPageToken, inspectToken, instagramOfPage, isPermissionError, LeadGraph, setupInstagramWebhook, setupWebhook, withAdFields, type MetaLead, type WebhookTarget } from "./lead-graph";
 import { fieldLabel, leadNote, leadTime, MAX_LEAD_ATTEMPTS, parseLeadgen, parseMetaJson, readLead, retryDelayMs, standardField } from "./lead-rules";
 import { pushLead } from "./push-notify";
 import { verifySignature } from "./signature";
@@ -56,6 +56,25 @@ const MAX_FIELDS = 50;
 
 const WEBHOOK_PATH = "/api/whatsapp/leads/";
 const webhookUrl = (base: string, key: string) => `${base.replace(/\/+$/, "")}${WEBHOOK_PATH}${key}`;
+
+/** Endereço do aviso de uma página: é do Subrinho se começa pelo caminho dele, e vale se a chave ainda existe. */
+function webhookTarget(p: WaLeadPage, base: string, force = false): WebhookTarget {
+  const prefix = `${base.replace(/\/+$/, "")}${WEBHOOK_PATH}`;
+  const ours = (u: string) => u.startsWith(prefix);
+  return {
+    url: webhookUrl(base, p.webhookKey),
+    verifyToken: p.verifyToken,
+    ours,
+    live: async (u) => {
+      if (!ours(u)) return false;
+      const key = u.slice(prefix.length).split(/[/?#]/)[0];
+      if (!key) return false;
+      const [r] = await db.select({ id: waLeadPages.id }).from(waLeadPages).where(and(eq(waLeadPages.webhookKey, key), eq(waLeadPages.appId, p.appId)));
+      return !!r;
+    },
+    force,
+  };
+}
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 500);
 
 function graphFor(p: Pick<WaLeadPage, "accessToken" | "appSecret" | "graphVersion">): LeadGraph {
@@ -173,8 +192,8 @@ export async function checkLeadPage(p: WaLeadPage, base: string, force = false):
     const g = graphFor(p);
     const secret = openSecret(p.appSecret)!;
     Object.assign(checks, await inspectPageToken(p.appId, openSecret(p.accessToken)!, secret));
-    const prefix = `${base.replace(/\/+$/, "")}${WEBHOOK_PATH}`;
-    const w = await setupWebhook(p.appId, secret, { url: webhookUrl(base, p.webhookKey), verifyToken: p.verifyToken, ours: (u) => u.startsWith(prefix), force });
+    const target = webhookTarget(p, base, force);
+    const w = await setupWebhook(p.appId, secret, target);
     checks.webhook = w.state;
     checks.webhookDetail = w.detail;
     // Instagram profissional ligado à página (para o Direct)
@@ -201,13 +220,12 @@ export async function checkLeadPage(p: WaLeadPage, base: string, force = false):
       checks.subscribed = false;
     }
     if (igOn) {
-      const opts = { url: webhookUrl(base, p.webhookKey), verifyToken: p.verifyToken, ours: (u: string) => u.startsWith(prefix), force };
       // comentários só com a permissão; se a Meta recusar o campo, as mensagens continuam ligadas
       const comments = !(checks.igCommentsMissing ?? IG_COMMENT_PERMISSIONS).length;
-      let w2 = await setupInstagramWebhook(p.appId, secret, { ...opts, comments });
+      let w2 = await setupInstagramWebhook(p.appId, secret, { ...target, comments });
       if (comments && w2.state === "FAILED") {
         checks.igComments = "FAILED";
-        w2 = await setupInstagramWebhook(p.appId, secret, opts);
+        w2 = await setupInstagramWebhook(p.appId, secret, target);
       } else checks.igComments = comments && w2.state === "OK" ? "OK" : undefined;
       checks.igWebhook = w2.state;
       checks.igWebhookDetail = w2.detail;
@@ -289,7 +307,8 @@ export async function setInstagramDirect(affiliateId: string, id: string, on: bo
   const acc = await instagramAccountOf(p.id);
   if (!on) {
     if (acc) {
-      await db.update(waAccounts).set({ status: "DISABLED", statusDetail: "Desligado em Captação", updatedAt: new Date() }).where(eq(waAccounts.id, acc.id));
+      // o código de acesso sai da conta do Direct: ao ligar de novo, ele é copiado da página
+      await db.update(waAccounts).set({ status: "DISABLED", statusDetail: "Desligado em Captação", accessToken: "", appSecret: "", updatedAt: new Date() }).where(eq(waAccounts.id, acc.id));
       await stopInstagramMessages(p);
       await db.transaction((tx) => publish(tx, affiliateId, null, "account"));
     }
@@ -338,7 +357,7 @@ async function stopInstagramMessages(p: WaLeadPage): Promise<void> {
 }
 
 /** Desliga a página. Os contatos e as respostas que já entraram continuam. */
-export async function disconnectLeadPage(affiliateId: string, id: string): Promise<void> {
+export async function disconnectLeadPage(affiliateId: string, id: string, base = process.env.APP_URL ?? ""): Promise<void> {
   const p = await leadPageOf(affiliateId, id);
   try {
     // só tira o "leadgen": o app pode usar outros avisos da mesma página
@@ -350,9 +369,30 @@ export async function disconnectLeadPage(affiliateId: string, id: string): Promi
   } catch {
     // token vencido: a Meta para de avisar sozinha quando o endereço deixa de responder
   }
-  // o Direct sai junto: as conversas ficam, mas sem o acesso da página não dá para responder
-  await db.update(waAccounts).set({ status: "DISABLED", statusDetail: "A página foi desconectada em Captação", updatedAt: new Date() }).where(and(eq(waAccounts.leadPageId, p.id), eq(waAccounts.channel, "INSTAGRAM")));
+  // o Direct sai junto: as conversas ficam, mas sem o acesso da página não dá para responder. O código de acesso é
+  // apagado na hora (como diz a política de privacidade)
+  await db.update(waAccounts).set({ status: "DISABLED", statusDetail: "A página foi desconectada em Captação", accessToken: "", appSecret: "", updatedAt: new Date() }).where(and(eq(waAccounts.leadPageId, p.id), eq(waAccounts.channel, "INSTAGRAM")));
   await db.delete(waLeadPages).where(eq(waLeadPages.id, p.id));
+  if (base) await repointAppWebhooks(p.appId, base).catch((e) => console.error("[whatsapp] aviso do app:", errorText(e)));
+}
+
+/**
+ * O app tem um endereço de aviso só, com a chave de uma das páginas. Quando essa página sai, o aviso passa para
+ * outra página do mesmo app; sem isso, as outras páginas (de qualquer agência) deixariam de receber avisos.
+ */
+export async function repointAppWebhooks(appId: string, base: string): Promise<void> {
+  // da mais nova para a mais antiga: a chave secreta de uma página antiga pode estar vencida ou ilegível
+  const pages = await db.select().from(waLeadPages).where(eq(waLeadPages.appId, appId)).orderBy(desc(waLeadPages.createdAt));
+  for (const p of pages) {
+    const secret = openSecret(p.appSecret);
+    if (secret && (await setupWebhook(appId, secret, webhookTarget(p, base))).state === "OK") break;
+  }
+  // Instagram: só para uma página com o Direct ligado (os campos já assinados, como comentários, continuam)
+  for (const q of pages) {
+    const acc = await instagramAccountOf(q.id);
+    const secret = openSecret(q.appSecret);
+    if (acc && acc.status !== "DISABLED" && secret && (await setupInstagramWebhook(appId, secret, webhookTarget(q, base))).state === "OK") break;
+  }
 }
 
 // ───────────── Webhook ─────────────
@@ -366,7 +406,7 @@ export async function verifyLeadWebhook(key: string, params: URLSearchParams): P
 }
 
 /** Confere a assinatura e guarda os leads avisados. Devolve os ids para processar depois da resposta. */
-export async function receiveLeadWebhook(key: string, raw: string, signature: string | null): Promise<{ status: number; body: string; ids: string[]; effects?: InboundResult[]; comments?: string[] }> {
+export async function receiveLeadWebhook(key: string, raw: string, signature: string | null): Promise<{ status: number; body: string; ids: string[]; effects?: InboundResult[]; comments?: string[]; followUps?: (() => Promise<void>)[] }> {
   const [p] = await db.select().from(waLeadPages).where(eq(waLeadPages.webhookKey, key));
   if (!p) return { status: 404, body: "Não encontrado", ids: [] };
   const secret = openSecret(p.appSecret);

@@ -24,8 +24,12 @@ export const FB_COOKIE_PATH = "/api/afiliado/whatsapp";
 export const FB_STATE_TTL_S = 10 * 60;
 export const FB_LOGIN_TTL_S = 15 * 60;
 
-/** Pedidas no login clássico. No Login para Empresas, as permissões vêm da configuração (config_id). */
-export const FB_SCOPES = [...LEAD_PERMISSIONS, ...IG_PERMISSIONS, ...IG_COMMENT_PERMISSIONS, "ads_management", "business_management"];
+/**
+ * Pedidas no login clássico. No Login para Empresas, as permissões vêm da configuração (config_id).
+ * business_management: sem ela, me/accounts pode não trazer as páginas que pertencem a um portfólio de empresa.
+ * ads_management fica de fora: só servia para o nome do anúncio no lead, que cai no nome do formulário sem ela.
+ */
+export const FB_SCOPES = [...LEAD_PERMISSIONS, ...IG_PERMISSIONS, ...IG_COMMENT_PERMISSIONS, "business_management"];
 
 export type FacebookLoginConfig = {
   appId: string;

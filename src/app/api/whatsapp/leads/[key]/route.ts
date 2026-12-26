@@ -26,6 +26,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ key: st
     const r = await receiveLeadWebhook(key, raw, req.headers.get("x-hub-signature-256"));
     if (r.status === 200)
       after(async () => {
+        // nome do perfil de quem escreveu pela primeira vez, antes das automações (que podem usar o nome)
+        for (const f of r.followUps ?? []) await f().catch((e) => console.error("[whatsapp] perfil:", e instanceof Error ? e.message : e));
         await runEffects(r.effects);
         for (const id of r.comments ?? []) await processComment(id).catch((e) => console.error("[whatsapp] comentário:", e instanceof Error ? e.message : e));
         for (const id of r.ids) await processLead(id).catch((e) => console.error("[whatsapp] lead:", e instanceof Error ? e.message : e));

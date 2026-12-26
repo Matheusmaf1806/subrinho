@@ -154,6 +154,7 @@ describe.skipIf(!url)("Direct do Instagram de ponta a ponta (Meta simulada)", ()
     sim.setVerifier((u) => L.verifyLeadWebhook(keyOf(u), new URL(u).searchParams));
     sim.setDelivery(async (u, raw, sig) => {
       const r = await L.receiveLeadWebhook(keyOf(u), raw, sig);
+      for (const f of r.followUps ?? []) await f();
       await A.runEffects(r.effects);
       for (const id of r.ids) await L.processLead(id);
     });
@@ -278,8 +279,27 @@ describe.skipIf(!url)("Direct do Instagram de ponta a ponta (Meta simulada)", ()
     expect(await D.db.select().from(s.waAccounts).where(orm.eq(s.waAccounts.channel, "INSTAGRAM"))).toHaveLength(1);
     const checked = await A.checkAccount(acc, BASE);
     expect(checked.status).toBe("CONNECTED");
-    await L.disconnectLeadPage(a1, page.id);
-    expect(await igAccount()).toMatchObject({ status: "DISABLED", leadPageId: null });
+    await L.disconnectLeadPage(a1, page.id, BASE);
+    // o código de acesso sai junto (a política de privacidade promete isso)
+    expect(await igAccount()).toMatchObject({ status: "DISABLED", leadPageId: null, accessToken: "", appSecret: "" });
     expect(sim.pageFields).toEqual([]);
+  });
+
+  it("conectar de novo depois de desconectar: o aviso do app passa para a chave nova", async () => {
+    // a chave antiga sumiu com a página; o app da Meta continua apontando para ela até alguém trocar
+    const stale = sim.subscription!.callback_url;
+    page = await L.connectLeadPage(a1, { token: sim.config.userToken, secret: sim.config.secret, pageId: sim.config.pageId }, BASE);
+    expect(stale.endsWith(page.webhookKey)).toBe(false);
+    expect(sim.subscription!.callback_url).toBe(`${BASE}/api/whatsapp/leads/${page.webhookKey}`);
+    page = await L.setInstagramDirect(a1, page.id, true, BASE);
+    expect(sim.igSubscription!.callback_url).toBe(`${BASE}/api/whatsapp/leads/${page.webhookKey}`);
+    // e o que chega pelo Direct entra de novo
+    expect((await sim.igMessage({ from: "991000000000003", text: "Voltei" })).delivered).toBe(true);
+    expect(await contactOf("ig:991000000000003")).toMatchObject({ waId: "ig:991000000000003" });
+    // desligar o Direct também tira o código de acesso da conta; religar copia da página de novo
+    await L.setInstagramDirect(a1, page.id, false, BASE);
+    expect(await igAccount()).toMatchObject({ status: "DISABLED", accessToken: "" });
+    await L.setInstagramDirect(a1, page.id, true, BASE);
+    expect((await igAccount()).accessToken).not.toBe("");
   });
 });

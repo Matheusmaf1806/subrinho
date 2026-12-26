@@ -158,14 +158,14 @@ export async function instagramOfPage(g: LeadGraph, pageId: string): Promise<{ i
 }
 
 /** Liga o aviso de mensagens do Instagram (objeto "instagram" do app) no mesmo endereço da página. */
-export async function setupInstagramWebhook(appId: string, secret: string, o: { url: string; verifyToken: string; ours: (url: string) => boolean; force?: boolean; comments?: boolean }): Promise<WebhookSetup> {
+export async function setupInstagramWebhook(appId: string, secret: string, o: WebhookTarget & { comments?: boolean }): Promise<WebhookSetup> {
   const g = new LeadGraph(`${appId}|${secret}`, null);
   const want = ["messages", "messaging_seen", "message_reactions", ...(o.comments ? ["comments"] : [])];
   try {
     const subs = await g.call<{ data?: { object: string; callback_url?: string; active?: boolean; fields?: ({ name: string } | string)[] }[] }>("GET", `${appId}/subscriptions`);
     const ig = subs.data?.find((s) => s.object === "instagram" && s.callback_url);
     const fields = (ig?.fields ?? []).map((f) => (typeof f === "string" ? f : f.name));
-    if (ig && o.ours(ig.callback_url!) && ig.active !== false && want.every((f) => fields.includes(f))) return { state: "OK", detail: null };
+    if (ig && (await o.live(ig.callback_url!)) && ig.active !== false && want.every((f) => fields.includes(f))) return { state: "OK", detail: null };
     if (ig && !o.ours(ig.callback_url!) && !o.force) {
       let host = ig.callback_url!;
       try {
@@ -185,16 +185,22 @@ export async function setupInstagramWebhook(appId: string, secret: string, o: { 
 export type WebhookSetup = { state: "OK" | "OTHER" | "FAILED"; detail: string | null };
 
 /**
+ * Para onde apontar o aviso do app. ours: o endereço é do Subrinho (pode trocar sem perguntar). live: além disso,
+ * a chave dele ainda é de uma página conectada (o app tem um endereço só, compartilhado por todas as páginas dele).
+ */
+export type WebhookTarget = { url: string; verifyToken: string; ours: (url: string) => boolean; live: (url: string) => Promise<boolean>; force?: boolean };
+
+/**
  * Liga o aviso de lead do app ao Subrinho. Cada app tem um só endereço para o objeto Página: se já houver
  * outro sistema nele, não troca sem a agência confirmar (force).
  */
-export async function setupWebhook(appId: string, secret: string, o: { url: string; verifyToken: string; ours: (url: string) => boolean; force?: boolean }): Promise<WebhookSetup> {
+export async function setupWebhook(appId: string, secret: string, o: WebhookTarget): Promise<WebhookSetup> {
   const g = new LeadGraph(`${appId}|${secret}`, null);
   try {
     const subs = await g.call<{ data?: { object: string; callback_url?: string; active?: boolean; fields?: ({ name: string } | string)[] }[] }>("GET", `${appId}/subscriptions`);
     const page = subs.data?.find((s) => s.object === "page" && s.callback_url);
     const fields = (page?.fields ?? []).map((f) => (typeof f === "string" ? f : f.name));
-    if (page && o.ours(page.callback_url!) && page.active !== false && fields.includes("leadgen")) return { state: "OK", detail: null };
+    if (page && (await o.live(page.callback_url!)) && page.active !== false && fields.includes("leadgen")) return { state: "OK", detail: null };
     if (page && !o.ours(page.callback_url!) && !o.force) {
       let host = page.callback_url!;
       try {

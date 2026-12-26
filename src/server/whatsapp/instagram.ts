@@ -10,15 +10,17 @@ import { recordComments } from "./instagram-comments";
 import { igRawId, parseInstagram, parseInstagramComments } from "./instagram-rules";
 import { igClientFor, publish } from "./store";
 
-/** Nome e @ de quem escreveu pela primeira vez (a Meta não manda no aviso). */
-async function fillProfile(acc: WaAccount, contact: WaContact, conversationId: string | null): Promise<void> {
+/** Falta buscar o nome e o @ (a Meta não manda no aviso)? Decidido logo ao receber, antes das mensagens seguintes. */
+async function needsProfile(contact: WaContact): Promise<boolean> {
   // quem veio de um comentário só tem o @: na primeira resposta pelo Direct, busca o nome do perfil
   const fromComment = contact.originKind === "COMMENT" && !contact.name && contact.profileName === contact.igUsername;
-  if (!fromComment && (contact.igUsername || contact.profileName)) return;
-  if (fromComment) {
-    const [{ n }] = await db.select({ n: count() }).from(waMessages).where(and(eq(waMessages.contactId, contact.id), eq(waMessages.direction, "IN")));
-    if (n > 1) return;
-  }
+  if (!fromComment) return !(contact.igUsername || contact.profileName);
+  const [{ n }] = await db.select({ n: count() }).from(waMessages).where(and(eq(waMessages.contactId, contact.id), eq(waMessages.direction, "IN")));
+  return n <= 1;
+}
+
+/** Busca na Meta o nome e o @ de quem escreveu. */
+async function fillProfile(acc: WaAccount, contact: WaContact, conversationId: string | null): Promise<void> {
   try {
     const p = await igClientFor(acc).profile(igRawId(contact.waId));
     if (!p.name && !p.username) return;
@@ -45,9 +47,11 @@ async function markReadUpTo(waMessageId: string, at: Date): Promise<void> {
  * Trata um aviso do Instagram que chegou pelo endereço da página `p` (assinatura já conferida com a chave do app).
  * O mesmo app pode servir Instagrams de várias páginas: cada evento vai para a conta do Instagram dele.
  */
-export async function receiveInstagram(p: WaLeadPage, body: unknown): Promise<{ effects: InboundResult[]; comments: string[] }> {
+export async function receiveInstagram(p: WaLeadPage, body: unknown): Promise<{ effects: InboundResult[]; comments: string[]; followUps: (() => Promise<void>)[] }> {
   const effects: InboundResult[] = [];
   const comments: string[] = [];
+  const followUps: (() => Promise<void>)[] = [];
+  const profiled = new Set<string>();
   const accounts = new Map<string, WaAccount | null>();
   const accountOf = async (phoneNumberId: string) => {
     let acc = accounts.get(phoneNumberId);
@@ -87,13 +91,18 @@ export async function receiveInstagram(p: WaLeadPage, body: unknown): Promise<{ 
         continue;
       }
       const r = await ingestInbound(ev, acc);
-      if (r.contact) await fillProfile(acc, r.contact, r.conversation?.id ?? null);
+      // o perfil é buscado na Meta depois da resposta ao aviso (uma busca lenta não pode atrasar o 200)
+      const contact = r.contact;
+      if (contact && !profiled.has(contact.id) && (await needsProfile(contact))) {
+        profiled.add(contact.id);
+        followUps.push(() => fillProfile(acc, contact, r.conversation?.id ?? null));
+      }
       effects.push(r);
     } catch (e) {
       console.error("[whatsapp] instagram:", e instanceof Error ? e.message : e);
     }
   }
-  return { effects, comments };
+  return { effects, comments, followUps };
 }
 
 /** Conta do Direct criada a partir desta página (ligada ou desligada). */

@@ -90,6 +90,12 @@ export function igClientFor(account: Pick<WaAccount, "accessToken" | "appSecret"
   return new InstagramClient(token, openSecret(account.appSecret), account.wabaId, account.graphVersion);
 }
 
+/** Só para baixar anexo recebido: o endereço da Meta já vem assinado, então serve mesmo sem o código de acesso
+ * (que sai da conta quando o Direct é desligado ou a página é desconectada). */
+export function igMediaClient(account: Pick<WaAccount, "accessToken" | "appSecret" | "graphVersion" | "wabaId">): InstagramClient {
+  return new InstagramClient(openSecret(account.accessToken) ?? "", null, account.wabaId, account.graphVersion);
+}
+
 export async function accountById(id: string) {
   const [a] = await db.select().from(waAccounts).where(eq(waAccounts.id, id));
   return a ?? null;

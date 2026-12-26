@@ -969,6 +969,8 @@ export const waIgComments = pgTable(
     attempts: integer("attempts").notNull().default(0),
     /** As etapas da automação já começaram (a retomada não roda de novo). */
     stepsStarted: boolean("steps_started").notNull().default(false),
+    /** Alguma tentativa ficou sem resposta da Meta (tempo esgotado): a mensagem pode ter sido entregue. */
+    deliveryUnknown: boolean("delivery_unknown").notNull().default(false),
     createdAt: ts("created_at").notNull().defaultNow(),
     handledAt: ts("handled_at"),
   },

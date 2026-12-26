@@ -185,7 +185,7 @@ export async function POST(req: Request) {
         out = { status: await retryLead(a, id(b.id)) };
         break;
       case "leads.disconnect":
-        await disconnectLeadPage(a, id(b.id));
+        await disconnectLeadPage(a, id(b.id), baseUrl(req));
         break;
       case "leads.instagram": {
         const p = await setInstagramDirect(a, id(b.id), !!b.on, baseUrl(req));
