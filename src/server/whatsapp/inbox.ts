@@ -28,7 +28,7 @@ import type { InboundMessage, StatusUpdate } from "./parse";
 import { STATUS_RANK } from "./parse";
 import { ALBUM_PREVIEW, ALBUM_WINDOW_MS, brVariants, formatPhone, isAlbumMarker, isAlbumMedia, previewOf, readCsatReply, windowOpen, type ContactVars } from "./rules";
 import { igAttachmentProblem, igRawId, IG_SENDABLE, igTextTooLong, isInstagramId } from "./instagram-rules";
-import { clientFor, fileMeta, igClientFor, isInstagram, publish, saveFile, WaError } from "./store";
+import { clientFor, fileMeta, igClientFor, igMediaClient, isInstagram, publish, saveFile, WaError } from "./store";
 import { buildTemplate, TemplateParamError } from "./template-build";
 
 export type Actor = { id: string | null; name: string | null };
@@ -881,7 +881,7 @@ export async function storeInboundMedia(messageId: string): Promise<"READY" | "F
       state = "TOO_LARGE";
       patch = { ...patch, size: info.file_size, mime: info.mime_type ?? patch.mime, state, error: "Arquivo grande demais para guardar" };
     } else {
-      const got = client && info ? { data: await client.download(info.url, maxStoredBytes()), mime: info.mime_type } : await igClientFor(acc).download(m.media.waMediaId, maxStoredBytes());
+      const got = client && info ? { data: await client.download(info.url, maxStoredBytes()), mime: info.mime_type } : await igMediaClient(acc).download(m.media.waMediaId, maxStoredBytes());
       const data = got.data;
       const mime = (got.mime || m.media.mime || "application/octet-stream").split(";")[0];
       const ext = mime.split("/")[1]?.replace("jpeg", "jpg").replace("mpeg", "mp3").replace(/[^a-z0-9]/g, "") || "bin";

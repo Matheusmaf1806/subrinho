@@ -381,19 +381,17 @@ export async function disconnectLeadPage(affiliateId: string, id: string, base =
  * outra página do mesmo app; sem isso, as outras páginas (de qualquer agência) deixariam de receber avisos.
  */
 export async function repointAppWebhooks(appId: string, base: string): Promise<void> {
-  const pages = await db.select().from(waLeadPages).where(eq(waLeadPages.appId, appId)).orderBy(waLeadPages.createdAt);
-  const p = pages[0];
-  if (!p) return;
-  const secret = openSecret(p.appSecret);
-  if (!secret) return;
-  await setupWebhook(appId, secret, webhookTarget(p, base));
-  // Instagram: só se alguma página do app tem o Direct ligado (os campos já assinados, como comentários, continuam)
+  // da mais nova para a mais antiga: a chave secreta de uma página antiga pode estar vencida ou ilegível
+  const pages = await db.select().from(waLeadPages).where(eq(waLeadPages.appId, appId)).orderBy(desc(waLeadPages.createdAt));
+  for (const p of pages) {
+    const secret = openSecret(p.appSecret);
+    if (secret && (await setupWebhook(appId, secret, webhookTarget(p, base))).state === "OK") break;
+  }
+  // Instagram: só para uma página com o Direct ligado (os campos já assinados, como comentários, continuam)
   for (const q of pages) {
     const acc = await instagramAccountOf(q.id);
-    if (acc && acc.status !== "DISABLED") {
-      await setupInstagramWebhook(appId, openSecret(q.appSecret) ?? secret, webhookTarget(q, base));
-      break;
-    }
+    const secret = openSecret(q.appSecret);
+    if (acc && acc.status !== "DISABLED" && secret && (await setupInstagramWebhook(appId, secret, webhookTarget(q, base))).state === "OK") break;
   }
 }
 

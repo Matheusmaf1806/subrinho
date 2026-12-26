@@ -430,4 +430,33 @@ describe.skipIf(!url)("comentou no post, recebeu no Direct (Meta simulada)", () 
     expect(await C.processComment(first.id)).toBe("FAILED");
     expect(await row(r2.commentId)).toMatchObject({ status: "SKIPPED" });
   });
+
+  it("depois da falha sem resposta, o comentário seguinte da pessoa também não recebe", async () => {
+    const r3 = await comment({ from: "17841499000000040", username: "rafa", text: "eu quero!", mediaId: P1 });
+    expect(await row(r3.commentId)).toMatchObject({ status: "SKIPPED", detail: expect.stringMatching(/pode ter chegado/) });
+  });
+
+  it("excluir o contato apaga o texto e o nome dos comentários, e a automação não manda de novo", async () => {
+    const [ct] = await D.db.select().from(s.waContacts).where(orm.eq(s.waContacts.waId, "ig:17841499000000040"));
+    await crm.deleteContact(a1, ct.id);
+    const left = await D.db.select().from(s.waIgComments).where(orm.eq(s.waIgComments.fromIgId, "17841499000000040"));
+    expect(left.length).toBeGreaterThan(0);
+    expect(left.every((x) => x.text === "" && x.username === null && x.dmText === null && x.contactId === null)).toBe(true);
+    const before = sim.igSent.length;
+    await comment({ from: "17841499000000040", username: "rafa", text: "eu quero", mediaId: P1 });
+    expect(sim.igSent.length).toBe(before);
+  });
+
+  it("sem automação de comentário ligada, o comentário nem é guardado; o que não virou nada sai em 30 dias", async () => {
+    const on = await D.db.select({ id: s.waAutomations.id }).from(s.waAutomations).where(orm.and(orm.eq(s.waAutomations.accountId, acc.id), orm.eq(s.waAutomations.active, true)));
+    await D.db.update(s.waAutomations).set({ active: false }).where(orm.eq(s.waAutomations.accountId, acc.id));
+    const r = await comment({ from: "17841499000000041", username: "bia", text: "eu quero", mediaId: P1 });
+    expect(await row(r.commentId)).toBeUndefined();
+    await D.db.update(s.waAutomations).set({ active: true }).where(orm.inArray(s.waAutomations.id, on.map((x) => x.id)));
+    const r2 = await comment({ from: "17841499000000041", username: "bia", text: "só olhando", mediaId: P1 });
+    expect(await row(r2.commentId)).toMatchObject({ status: "SKIPPED", contactId: null });
+    await D.db.update(s.waIgComments).set({ createdAt: new Date(Date.now() - 31 * 86400_000) }).where(orm.eq(s.waIgComments.commentId, r2.commentId));
+    await C.processPendingComments(Date.now() + 5_000);
+    expect(await row(r2.commentId)).toBeUndefined();
+  });
 });

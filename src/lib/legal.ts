@@ -236,7 +236,7 @@ export function platformPrivacyPolicy(c: LegalCompany): LegalDoc {
       {
         title: "6. Por quanto tempo guardamos",
         paragraphs: [
-          "Os dados ficam guardados enquanto a conta da agência existir. Ao desconectar uma página, o código de acesso é apagado na hora. Os contatos ficam no painel da agência até ela excluí-los. Dados de pedidos e repasses ficam guardados por pelo menos 5 anos, por obrigação fiscal.",
+          "Os dados ficam guardados enquanto a conta da agência existir. Ao desconectar uma página, o código de acesso é apagado na hora. Os contatos ficam no painel da agência até ela excluí-los. Comentários do Instagram que não viraram mensagem são apagados em 30 dias. Dados de pedidos e repasses ficam guardados por pelo menos 5 anos, por obrigação fiscal.",
         ],
       },
       {

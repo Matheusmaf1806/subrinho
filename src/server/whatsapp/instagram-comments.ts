@@ -7,7 +7,7 @@
  * Se o servidor cair no meio, o agendador retoma os comentários pendentes. Mandar de novo não duplica: a Meta
  * só aceita uma resposta privada por comentário.
  */
-import { and, asc, eq, inArray, lt, ne, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, lt, ne, or, sql } from "drizzle-orm";
 import { db } from "@/server/db";
 import { affiliates } from "@/server/db/schema";
 import { waAccounts, waAutomations, waContacts, waConversations, waIgComments, waMessages, type WaAccount, type WaAutomation, type WaCommentTrigger, type WaContact, type WaIgComment } from "@/server/db/whatsapp-schema";
@@ -24,6 +24,13 @@ const ACTOR = "Comentário no Instagram";
 
 /** Grava os comentários do aviso (rápido, antes do 200). Devolve os ids novos para tratar logo depois. */
 export async function recordComments(acc: WaAccount, list: IgComment[]): Promise<string[]> {
+  // sem automação de comentário ligada, o comentário nem é guardado (a política de privacidade promete isso)
+  const [on] = await db
+    .select({ id: waAutomations.id })
+    .from(waAutomations)
+    .where(and(eq(waAutomations.affiliateId, acc.affiliateId), eq(waAutomations.accountId, acc.id), eq(waAutomations.active, true), sql`${waAutomations.trigger}->>'type' = 'IG_COMMENT'`))
+    .limit(1);
+  if (!on) return [];
   const ids: string[] = [];
   for (const c of list) {
     const [row] = await db
@@ -74,7 +81,7 @@ export async function processComment(id: string): Promise<WaIgComment["status"] 
     if (c.fromIgId) {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`igc:${automation.id}:${c.fromIgId}`}))`);
       const [other] = await tx
-        .select({ status: waIgComments.status })
+        .select({ status: waIgComments.status, unknown: waIgComments.deliveryUnknown })
         .from(waIgComments)
         .where(
           and(
@@ -82,12 +89,13 @@ export async function processComment(id: string): Promise<WaIgComment["status"] 
             eq(waIgComments.accountId, acc.id),
             eq(waIgComments.fromIgId, c.fromIgId),
             ne(waIgComments.id, c.id),
-            inArray(waIgComments.status, ["SENT", "PENDING"]),
+            // a que falhou sem resposta da Meta pode ter sido entregue: também segura a vez
+            or(inArray(waIgComments.status, ["SENT", "PENDING"]), and(eq(waIgComments.status, "FAILED"), eq(waIgComments.deliveryUnknown, true))),
             automation.oncePerContact ? sql`true` : c.mediaId ? eq(waIgComments.mediaId, c.mediaId) : sql`${waIgComments.mediaId} is null`,
           ),
         )
         .limit(1);
-      if (other) return other.status;
+      if (other) return other.status === "FAILED" ? "UNKNOWN" : other.status;
     }
     await tx.update(waIgComments).set({ automationId: automation.id }).where(eq(waIgComments.id, id));
     return null;
@@ -95,7 +103,7 @@ export async function processComment(id: string): Promise<WaIgComment["status"] 
   if (taken)
     return done("SKIPPED", {
       automationId: automation.id,
-      detail: taken === "PENDING" ? WAITING_OTHER : automation.oncePerContact ? "Esta pessoa já recebeu a mensagem desta automação" : "Esta pessoa já recebeu a mensagem por este post",
+      detail: taken === "PENDING" ? WAITING_OTHER : taken === "UNKNOWN" ? "A mensagem pode ter chegado por outro comentário desta pessoa (a Meta não respondeu a tempo)" : automation.oncePerContact ? "Esta pessoa já recebeu a mensagem desta automação" : "Esta pessoa já recebeu a mensagem por este post",
     });
 
   let unknown = false;
@@ -284,6 +292,8 @@ function postName(caption: string | null): string {
 
 /** Agendador: comentários que ficaram pela metade (queda do servidor ou instabilidade da Meta). */
 export async function processPendingComments(deadline: number, limit = 30): Promise<number> {
+  // comentário que não virou mensagem nem contato não fica guardado além de 30 dias
+  await db.execute(sql`delete from wa_ig_comments where status = 'SKIPPED' and contact_id is null and created_at < now() - interval '30 days'`);
   const rows = await db
     .select({ id: waIgComments.id })
     .from(waIgComments)
