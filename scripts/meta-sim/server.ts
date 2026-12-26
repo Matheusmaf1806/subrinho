@@ -341,6 +341,20 @@ const server = createServer(async (req, res) => {
       res.end(JSON.stringify(r));
       return;
     }
+    // alguém comenta num post (corpo opcional: text, username, from, mediaId)
+    if (url.pathname === "/sim/ig/comment" && req.method === "POST") {
+      const b = (await readBody(req)).toString("utf8");
+      const r = await leadSim.igComment(b ? JSON.parse(b) : {});
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify(r));
+      return;
+    }
+    // respostas públicas que a conta deixou nos comentários
+    if (url.pathname === "/sim/ig/replies" && req.method === "GET") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify(leadSim.igReplies));
+      return;
+    }
     // o que a conta mandou pelo Direct
     if (url.pathname === "/sim/ig/sent" && req.method === "GET") {
       res.writeHead(200, { "Content-Type": "application/json" });

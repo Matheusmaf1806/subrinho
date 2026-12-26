@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ClipboardList, Copy, Download, ExternalLink, Link2, Megaphone, MessageCircle, MoreHorizontal, MousePointerClick, Pause, Pencil, Play, Plus, QrCode, Trash2, UserPlus, Users } from "lucide-react";
+import { ClipboardList, Copy, Download, ExternalLink, Link2, Megaphone, MessageCircle, MessageSquareText, MoreHorizontal, MousePointerClick, Pause, Pencil, Play, Plus, QrCode, Trash2, UserPlus, Users } from "lucide-react";
 import type { OriginRow } from "@/server/whatsapp/entry-links";
 import type { leadsOverview } from "@/server/whatsapp/leads";
 import { LeadForms } from "./lead-forms";
@@ -368,10 +368,11 @@ const KIND_ICON: Record<OriginRow["kind"], ReactNode> = {
   LINK: <Link2 className="h-3.5 w-3.5" />,
   AD: <Megaphone className="h-3.5 w-3.5" />,
   FORM: <ClipboardList className="h-3.5 w-3.5" />,
+  COMMENT: <MessageSquareText className="h-3.5 w-3.5" />,
   DIRECT: <MessageCircle className="h-3.5 w-3.5" />,
   TEAM: <Users className="h-3.5 w-3.5" />,
 };
-const KIND_LABEL: Record<OriginRow["kind"], string> = { LINK: "Link", AD: "Anúncio", FORM: "Formulário", DIRECT: "Direto", TEAM: "Equipe" };
+const KIND_LABEL: Record<OriginRow["kind"], string> = { LINK: "Link", AD: "Anúncio", FORM: "Formulário", COMMENT: "Comentário", DIRECT: "Direto", TEAM: "Equipe" };
 
 function Origins({ rows, total }: { rows: OriginRow[]; total: number }) {
   const max = Math.max(0, ...rows.map((r) => r.n));
@@ -381,7 +382,7 @@ function Origins({ rows, total }: { rows: OriginRow[]; total: number }) {
       {rows.map((r) => (
         <li key={r.key} title={`${r.name}: ${n(r.n)} (${pct(r.n, total)})`}>
           <div className="mb-1 flex items-center gap-2 text-[13px]">
-            <span className={cx(badge(r.kind === "AD" || r.kind === "FORM" ? "info" : r.kind === "LINK" ? "accent" : "neutral"), "gap-1")}>
+            <span className={cx(badge(r.kind === "AD" || r.kind === "FORM" || r.kind === "COMMENT" ? "info" : r.kind === "LINK" ? "accent" : "neutral"), "gap-1")}>
               {KIND_ICON[r.kind]}
               {KIND_LABEL[r.kind]}
             </span>
@@ -390,7 +391,7 @@ function Origins({ rows, total }: { rows: OriginRow[]; total: number }) {
             <span className="w-10 text-right text-[12px] text-wa-faint tabular-nums">{pct(r.n, total)}</span>
           </div>
           <div className="h-2 rounded-full bg-wa-sunken">
-            <div className="h-full rounded-full" style={{ width: max ? `${(r.n / max) * 100}%` : 0, background: r.kind === "AD" || r.kind === "FORM" ? "var(--wa-s2)" : r.kind === "LINK" ? "var(--wa-s1)" : "var(--wa-faint)", minWidth: r.n ? 4 : 0 }} />
+            <div className="h-full rounded-full" style={{ width: max ? `${(r.n / max) * 100}%` : 0, background: r.kind === "AD" || r.kind === "FORM" || r.kind === "COMMENT" ? "var(--wa-s2)" : r.kind === "LINK" ? "var(--wa-s1)" : "var(--wa-faint)", minWidth: r.n ? 4 : 0 }} />
           </div>
         </li>
       ))}

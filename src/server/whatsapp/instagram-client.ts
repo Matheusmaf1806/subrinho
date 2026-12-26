@@ -8,6 +8,8 @@ import { igAttachmentType } from "./instagram-rules";
 
 type Json = Record<string, unknown>;
 
+export type IgMedia = { id: string; caption: string | null; type: "IMAGE" | "VIDEO" | "REEL" | "CAROUSEL"; thumb: string | null; permalink: string | null; at: string | null };
+
 /** Mensagem curta em português para os erros do Direct. */
 export function instagramErrorMessage(code: number | null, subcode: number | null, fallback: string | null): string {
   if (code === 10 && (subcode === 2534022 || subcode === 2018278)) return "Fora da janela de 24 horas: no Instagram só dá para responder até 24 h depois da última mensagem do cliente.";
@@ -107,6 +109,45 @@ export class InstagramClient {
   async profile(igsid: string): Promise<{ name: string | null; username: string | null }> {
     const r = await this.request<{ name?: string; username?: string }>("GET", `${igsid}?fields=name,username`);
     return { name: r.name?.trim() || null, username: r.username?.trim() || null };
+  }
+
+  /**
+   * Resposta privada a um comentário: chega no Direct de quem comentou. A Meta aceita uma por comentário, até
+   * 7 dias depois dele. Devolve o id da mensagem e o id da pessoa no Direct (para abrir a conversa).
+   */
+  async privateReply(commentId: string, text: string): Promise<{ mid: string; igsid: string | null }> {
+    const r = await this.request<{ message_id?: string; recipient_id?: string }>("POST", `${this.pageId}/messages`, { recipient: { comment_id: commentId }, message: { text } });
+    if (!r.message_id) throw new GraphError("A Meta não devolveu o identificador da mensagem", 200, null);
+    return { mid: r.message_id, igsid: r.recipient_id ? String(r.recipient_id) : null };
+  }
+
+  /** Resposta pública embaixo do comentário. Devolve o id da resposta. */
+  async replyComment(commentId: string, text: string): Promise<string> {
+    const r = await this.request<{ id?: string }>("POST", `${commentId}/replies`, { message: text });
+    return r.id ?? "";
+  }
+
+  /** Legenda e endereço de um post (para nomear de onde veio o lead). */
+  async mediaInfo(mediaId: string): Promise<{ caption: string | null; permalink: string | null }> {
+    const r = await this.request<{ caption?: string; permalink?: string }>("GET", `${mediaId}?fields=caption,permalink`);
+    return { caption: r.caption?.trim() || null, permalink: r.permalink ?? null };
+  }
+
+  /** Últimos posts e reels da conta (para escolher em quais a automação vale). */
+  async media(igUserId: string, limit = 24): Promise<IgMedia[]> {
+    const r = await this.request<{ data?: { id: string; caption?: string; media_type?: string; media_product_type?: string; thumbnail_url?: string; media_url?: string; permalink?: string; timestamp?: string }[] }>(
+      "GET",
+      `${igUserId}/media?fields=id,caption,media_type,media_product_type,thumbnail_url,media_url,permalink,timestamp&limit=${Math.min(Math.max(limit, 1), 50)}`,
+    );
+    return (r.data ?? []).map((m) => ({
+      id: String(m.id),
+      caption: m.caption?.trim() || null,
+      type: m.media_product_type === "REELS" ? "REEL" : m.media_type === "CAROUSEL_ALBUM" ? "CAROUSEL" : m.media_type === "VIDEO" ? "VIDEO" : "IMAGE",
+      // vídeo e reel têm miniatura própria; foto e carrossel usam a própria imagem
+      thumb: m.thumbnail_url ?? (m.media_type === "VIDEO" ? null : (m.media_url ?? null)),
+      permalink: m.permalink ?? null,
+      at: m.timestamp ?? null,
+    }));
   }
 
   /** Baixa o anexo recebido (o endereço da Meta já vem assinado e vence em alguns dias). */

@@ -2,9 +2,13 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
+  AlertTriangle,
   ArrowDown,
   ArrowUp,
   Bot,
+  Check,
+  ExternalLink,
+  RefreshCw,
   Clock,
   Copy,
   FileUp,
@@ -22,11 +26,11 @@ import {
   Zap,
 } from "lucide-react";
 import type { Bootstrap } from "@/lib/whatsapp-types";
-import type { WaCondition, WaStep, WaTemplateParams, WaTrigger } from "@/server/db/whatsapp-schema";
+import type { WaCommentTrigger, WaCondition, WaStep, WaTemplateParams, WaTrigger } from "@/server/db/whatsapp-schema";
 import { Confirm, Field, PageBody, PageHeader, useAdmin, useLiveRefresh } from "../_components/page";
 import { emptyTemplateValue, TemplateForm, templateProblem, type TemplateValue } from "../_components/template-form";
 import { badge, btn, cx, input, select, textarea } from "../_components/styles";
-import { Dialog, Empty, MenuItem, Popover, Spinner, Switch } from "../_components/ui";
+import { Dialog, Empty, MenuItem, Popover, Spinner, Switch, useToast } from "../_components/ui";
 import { api, uploadFile } from "../_components/inbox/api";
 import { ago, fullDate } from "../_components/inbox/util";
 
@@ -45,10 +49,18 @@ export type AutomationRow = {
   done: number;
   stopped: number;
   failed: number;
+  /** Automação por comentário: comentários tratados e quantos receberam o Direct. */
+  comments: { comments: number; sent: number; failed: number } | null;
   updatedAt: string;
 };
 
-type Draft = Omit<AutomationRow, "running" | "done" | "stopped" | "failed" | "updatedAt" | "id"> & { id?: string };
+type Draft = Omit<AutomationRow, "running" | "done" | "stopped" | "failed" | "updatedAt" | "id" | "comments"> & { id?: string };
+
+const igAccounts = (boot: Bootstrap) => boot.accounts.filter((a) => a.channel === "INSTAGRAM" && a.status !== "DISABLED");
+const MESSAGE_STEPS: WaStep["type"][] = ["SEND_TEXT", "SEND_TEMPLATE", "SEND_MEDIA"];
+const IG_DM_LIMIT = 1000;
+const bytes = (t: string) => new TextEncoder().encode(t).length;
+const newCommentTrigger = (): WaCommentTrigger => ({ type: "IG_COMMENT", mediaIds: [], media: [], match: "contains", keywords: [], dm: "", publicReplies: [] });
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 
@@ -63,6 +75,7 @@ const TRIGGERS: { type: WaTrigger["type"]; label: string; hint: string }[] = [
   { type: "FORM_LEAD", label: "Lead de formulário", hint: "Alguém preenche um formulário da Meta (Instagram ou Facebook). Comece com Enviar modelo: o cliente ainda não mandou mensagem, e o WhatsApp só aceita modelo aprovado." },
   { type: "CONVERSATION_CLOSED", label: "Conversa encerrada", hint: "Útil para pesquisa de satisfação ou pós-venda" },
   { type: "MANUAL", label: "Manual", hint: "A equipe inicia pelo painel do contato" },
+  { type: "IG_COMMENT", label: "Comentou no Instagram", hint: "Alguém comenta num post ou reel e recebe a sua mensagem no Direct na hora. A Meta deixa mandar uma mensagem por comentário; a conversa continua quando a pessoa responder." },
 ];
 
 const STEP_TYPES: { type: WaStep["type"]; label: string; icon: ReactNode; group: string }[] = [
@@ -92,6 +105,11 @@ function triggerText(t: WaTrigger, boot: Bootstrap): string {
       return `Quando entra em ${boot.stages.find((x) => x.id === t.stageId)?.name ?? "?"}`;
     case "CONVERSATION_OPENED":
       return t.onlyNewContacts ? "Quando um contato novo começa a conversar" : "Quando uma conversa começa";
+    case "IG_COMMENT": {
+      const what = t.match === "any" || !t.keywords.length ? "comentam" : `comentam ${t.keywords.map((k) => `"${k}"`).join(" ou ")}`;
+      const where = t.mediaIds.length ? `em ${t.mediaIds.length} post${t.mediaIds.length === 1 ? "" : "s"}` : "em qualquer post";
+      return `Quando ${what} ${where} do Instagram`;
+    }
     default:
       return TRIGGERS.find((x) => x.type === t.type)?.label ?? t.type;
   }
@@ -136,7 +154,30 @@ function recipes(boot: Bootstrap): { title: string; text: string; make: () => Dr
   const stage = (re: RegExp) => boot.stages.find((s) => re.test(s.name))?.id;
   const quote = stage(/or[çc]amento/i);
   const base = { accountId: null, active: false, stopOnReply: false, oncePerContact: true, onlyBusinessHours: false } as const;
+  const ig = igAccounts(boot)[0];
   return [
+    ...(ig
+      ? [
+          {
+            title: "Comentou EU QUERO, recebeu no Direct",
+            text: "Quem comenta EU QUERO num post recebe o roteiro no Direct na hora, o comentário ganha uma resposta pública e o contato vai para o funil.",
+            make: (): Draft => ({
+              ...base,
+              accountId: ig.id,
+              oncePerContact: false,
+              name: "Comentou EU QUERO no Instagram",
+              kind: "FLOW",
+              trigger: {
+                ...newCommentTrigger(),
+                keywords: ["eu quero", "quero"],
+                dm: "Oi, {{primeiro_nome}}! Que bom que você curtiu 😍 Aqui está o roteiro completo: [cole o link aqui]\n\nMe conta: para quando você está pensando em viajar?",
+                publicReplies: ["Te mandei no Direct! 📩", "Acabei de te chamar no Direct 😉", "Corre lá no Direct! 💌"],
+              },
+              steps: [...(stage(/interess/i) ? [{ id: uid(), type: "SET_STAGE", stageId: stage(/interess/i)! } as WaStep] : []), ...(boot.tags[0] ? [{ id: uid(), type: "ADD_TAG", tagId: boot.tags[0].id } as WaStep] : [])],
+            }),
+          },
+        ]
+      : []),
     {
       title: "Acompanhar orçamento",
       text: "Quando o contato vai para Orçamento enviado, espera 1 dia. Se não respondeu, lembra com um modelo; espera mais 2 dias e avisa a equipe.",
@@ -232,10 +273,28 @@ export function Automations({ rows, boot }: { rows: AutomationRow[]; boot: Boots
                     {!a.active && <span className={badge("neutral")}>Desligada</span>}
                   </p>
                   <p className="mt-0.5 truncate text-[12.5px] text-wa-muted">
-                    {triggerText(a.trigger, boot)} · {a.steps.length} etapa{a.steps.length === 1 ? "" : "s"}
+                    {triggerText(a.trigger, boot)}
+                    {a.trigger.type === "IG_COMMENT" ? (a.steps.length ? ` · ${a.steps.length} etapa${a.steps.length === 1 ? "" : "s"} depois do Direct` : "") : ` · ${a.steps.length} etapa${a.steps.length === 1 ? "" : "s"}`}
                     {a.stopOnReply && " · para se o cliente responder"}
                   </p>
                 </button>
+                {a.comments ? (
+                  <div className="flex items-center gap-4 text-[12.5px] text-wa-muted tabular-nums">
+                    <span title="Comentários que casaram com a automação">
+                      <b className="text-wa-text">{a.comments.comments}</b> comentário{a.comments.comments === 1 ? "" : "s"}
+                    </span>
+                    <span title="Receberam a mensagem no Direct">
+                      <b className="text-wa-text">{a.comments.sent}</b> no Direct
+                    </span>
+                    {a.comments.failed > 0 && (
+                      <span className="text-wa-danger" title="A Meta recusou">
+                        <b>{a.comments.failed}</b> com erro
+                      </span>
+                    )}
+                  </div>
+                ) : a.trigger.type === "IG_COMMENT" ? (
+                  <span className="text-[12.5px] text-wa-muted">Nenhum comentário ainda</span>
+                ) : (
                 <div className="flex items-center gap-4 text-[12.5px] text-wa-muted tabular-nums">
                   <span title="Rodando agora">
                     <b className="text-wa-text">{a.running}</b> rodando
@@ -249,6 +308,7 @@ export function Automations({ rows, boot }: { rows: AutomationRow[]; boot: Boots
                     </span>
                   )}
                 </div>
+                )}
                 <RowMenu
                   items={[
                     { label: "Editar", icon: <Pencil className="h-4 w-4" />, run: () => setEdit({ ...a }) },
@@ -322,15 +382,58 @@ const RUN_STATUS: Record<string, { label: string; tone: "ok" | "warn" | "danger"
   FAILED: { label: "Erro", tone: "danger" },
 };
 
+type CommentRow = { id: string; username: string | null; text: string | null; status: string; detail: string | null; createdAt: string };
+const COMMENT_STATUS: Record<string, { label: string; tone: "ok" | "warn" | "danger" | "neutral" | "info" }> = {
+  SENT: { label: "Recebeu no Direct", tone: "ok" },
+  PENDING: { label: "Na fila", tone: "info" },
+  SKIPPED: { label: "Não enviado", tone: "neutral" },
+  FAILED: { label: "Erro", tone: "danger" },
+};
+
 function Runs({ row, onClose }: { row: AutomationRow | null; onClose: () => void }) {
   const [rows, setRows] = useState<RunRow[] | null>(null);
+  const [comments, setComments] = useState<CommentRow[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
   useEffect(() => {
+    setComments([]);
     if (!row) return setRows(null);
-    api<{ runs: RunRow[] }>("/api/afiliado/whatsapp/admin", { method: "POST", json: { op: "automation.runs", id: row.id } })
-      .then((r) => setRows(r.runs))
+    setRows(null);
+    api<{ runs: RunRow[]; comments?: CommentRow[] }>("/api/afiliado/whatsapp/admin", { method: "POST", json: { op: "automation.runs", id: row.id } })
+      .then((r) => {
+        setRows(r.runs);
+        setComments(r.comments ?? []);
+      })
       .catch(() => setRows([]));
   }, [row]);
+  if (row?.trigger.type === "IG_COMMENT")
+    return (
+      <Dialog open onClose={onClose} title={`Comentários: ${row.name}`} size="lg">
+        {!rows ? (
+          <div className="grid place-items-center py-10">
+            <Spinner className="h-6 w-6" />
+          </div>
+        ) : !comments.length ? (
+          <Empty title="Nenhum comentário ainda">Quando alguém comentar num post que vale para esta automação, aparece aqui.</Empty>
+        ) : (
+          <ul className="divide-y divide-wa-line">
+            {comments.map((c) => {
+              const st = COMMENT_STATUS[c.status] ?? { label: c.status, tone: "neutral" as const };
+              return (
+                <li key={c.id} className="py-2.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium">{c.username ? `@${c.username}` : "Instagram"}</span>
+                    <span className={badge(st.tone)}>{st.label}</span>
+                    <span className="ml-auto text-[12px] text-wa-muted">{ago(c.createdAt)}</span>
+                  </div>
+                  {c.text && <p className="mt-0.5 text-[13px] text-wa-muted">&ldquo;{c.text}&rdquo;</p>}
+                  {c.detail && <p className={cx("mt-0.5 text-[12.5px]", c.status === "FAILED" ? "text-wa-danger" : "text-wa-faint")}>{c.detail}</p>}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Dialog>
+    );
   return (
     <Dialog open={!!row} onClose={onClose} title={`Histórico: ${row?.name ?? ""}`} size="lg">
       {!rows ? (
@@ -376,8 +479,14 @@ function Runs({ row, onClose }: { row: AutomationRow | null; onClose: () => void
 
 function Editor({ value, onClose, boot }: { value: Draft | null; onClose: () => void; boot: Bootstrap }) {
   const [run, busy] = useAdmin();
+  const toast = useToast();
   const [d, setD] = useState<Draft | null>(value);
-  useEffect(() => setD(value ? structuredClone(value) : null), [value]);
+  // comentário: "posts escolhidos" sem nenhum post não pode virar "qualquer post" ao salvar
+  const [postMode, setPostMode] = useState<"any" | "some">("any");
+  useEffect(() => {
+    setD(value ? structuredClone(value) : null);
+    setPostMode(value?.trigger.type === "IG_COMMENT" && value.trigger.mediaIds.length ? "some" : "any");
+  }, [value]);
   if (!d) return null;
   const up = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => (x ? { ...x, [k]: v } : x));
   const setStep = (i: number, s: WaStep) => up("steps", d.steps.map((x, j) => (j === i ? s : x)));
@@ -395,11 +504,21 @@ function Editor({ value, onClose, boot }: { value: Draft | null; onClose: () => 
     );
   };
   const add = (type: WaStep["type"], at = d.steps.length) => up("steps", [...d.steps.slice(0, at), newStep(type, boot), ...d.steps.slice(at)]);
-  const problem = !d.name.trim() ? "Dê um nome" : !d.steps.length ? "Adicione pelo menos uma etapa" : d.trigger.type === "KEYWORD" && !d.trigger.keywords.filter((k) => k.trim()).length ? "Informe a palavra-chave" : null;
+  const comment = d.trigger.type === "IG_COMMENT" ? d.trigger : null;
+  const problem = !d.name.trim()
+    ? "Dê um nome"
+    : comment
+      ? commentProblem(comment, d, postMode)
+      : !d.steps.length
+        ? "Adicione pelo menos uma etapa"
+        : d.trigger.type === "KEYWORD" && !d.trigger.keywords.filter((k) => k.trim()).length
+          ? "Informe a palavra-chave"
+          : null;
 
   async function save(active?: boolean) {
     if (!d) return;
-    const r = await run<{ id: string }>("automation.save", { automation: { ...d, active: active ?? d.active } }, { ok: active ? "Automação salva e ligada" : "Automação salva", key: "save" });
+    const r = await run<{ id: string; ready?: { ok: boolean; problem: string | null } | null }>("automation.save", { automation: { ...d, active: active ?? d.active } }, { ok: active ? "Automação salva e ligada" : "Automação salva", key: "save" });
+    if (r?.ready && !r.ready.ok && r.ready.problem) toast({ tone: "info", text: `Salva, mas ainda não responde: ${r.ready.problem}` });
     if (r) onClose();
   }
 
@@ -431,7 +550,7 @@ function Editor({ value, onClose, boot }: { value: Draft | null; onClose: () => 
           <Field label="Nome">
             <input className={input} value={d.name} onChange={(e) => up("name", e.target.value)} maxLength={80} placeholder="Acompanhar orçamento" />
           </Field>
-          {boot.accounts.length > 1 && (
+          {!comment && boot.accounts.length > 1 && (
             <Field label="Vale para">
               <select className={select} value={d.accountId ?? ""} onChange={(e) => up("accountId", e.target.value || null)}>
                 <option value="">Todos os números</option>
@@ -456,9 +575,17 @@ function Editor({ value, onClose, boot }: { value: Draft | null; onClose: () => 
               value={d.trigger.type}
               onChange={(e) => {
                 const t = e.target.value as WaTrigger["type"];
-                up(
-                  "trigger",
-                  t === "KEYWORD" ? { type: t, keywords: [], match: "contains" } : t === "TAG_ADDED" ? { type: t, tagId: boot.tags[0]?.id ?? "" } : t === "STAGE_CHANGED" ? { type: t, stageId: boot.stages[0]?.id ?? "" } : ({ type: t } as WaTrigger),
+                const trigger: WaTrigger =
+                  t === "KEYWORD" ? { type: t, keywords: [], match: "contains" } : t === "TAG_ADDED" ? { type: t, tagId: boot.tags[0]?.id ?? "" } : t === "STAGE_CHANGED" ? { type: t, stageId: boot.stages[0]?.id ?? "" } : t === "IG_COMMENT" ? newCommentTrigger() : ({ type: t } as WaTrigger);
+                const ig = igAccounts(boot);
+                setPostMode("any");
+                setD((x) =>
+                  x
+                    ? t === "IG_COMMENT"
+                      ? // a conta é a do Instagram, e depois da resposta privada não dá para mandar outra mensagem
+                        { ...x, trigger, accountId: ig.some((a) => a.id === x.accountId) ? x.accountId : (ig[0]?.id ?? null), steps: x.steps.filter((s) => !MESSAGE_STEPS.includes(s.type)), oncePerContact: false, onlyBusinessHours: false }
+                      : { ...x, trigger, accountId: x.trigger.type === "IG_COMMENT" ? null : x.accountId }
+                    : x,
                 );
               }}
               aria-label="Gatilho"
@@ -469,10 +596,17 @@ function Editor({ value, onClose, boot }: { value: Draft | null; onClose: () => 
                 </option>
               ))}
             </select>
-            <TriggerConfig trigger={d.trigger} boot={boot} onChange={(t) => up("trigger", t)} />
+            {comment ? <CommentAccount accountId={d.accountId} boot={boot} onChange={(id) => up("accountId", id)} /> : <TriggerConfig trigger={d.trigger} boot={boot} onChange={(t) => up("trigger", t)} />}
           </div>
           <p className="mt-2 text-[12px] text-wa-muted">{TRIGGERS.find((t) => t.type === d.trigger.type)?.hint}</p>
+          {comment && <CommentConfig trigger={comment} accountId={d.accountId} mode={postMode} onMode={setPostMode} onChange={(t) => up("trigger", t)} />}
         </div>
+
+        {comment && (
+          <p className="text-[13px] font-semibold text-wa-muted">
+            Depois do Direct (opcional) <span className="font-normal">etiqueta, etapa do funil, atendente</span>
+          </p>
+        )}
 
         {/* Etapas */}
         <ol className="space-y-2">
@@ -493,17 +627,26 @@ function Editor({ value, onClose, boot }: { value: Draft | null; onClose: () => 
             </li>
           ))}
         </ol>
-        <AddStep onPick={(t) => add(t)} />
+        <AddStep onPick={(t) => add(t)} exclude={comment ? MESSAGE_STEPS : undefined} />
 
         {/* Opções */}
-        <div className="grid gap-3 rounded-2xl p-4 ring-1 ring-wa-line sm:grid-cols-2">
-          <Switch inline checked={d.stopOnReply} label="Parar se o cliente responder" onChange={(v) => up("stopOnReply", v)} />
-          <Switch inline checked={d.oncePerContact} label="Rodar só uma vez por contato" onChange={(v) => up("oncePerContact", v)} />
-          <Switch inline checked={d.onlyBusinessHours} label="Mandar mensagens só no horário de atendimento" onChange={(v) => up("onlyBusinessHours", v)} />
-          <Switch inline checked={d.kind === "SEQUENCE"} label="É uma sequência (cadência com esperas)" onChange={(v) => up("kind", v ? "SEQUENCE" : "FLOW")} />
-        </div>
+        {comment ? (
+          <div className="grid gap-3 rounded-2xl p-4 ring-1 ring-wa-line sm:grid-cols-2">
+            <Switch inline checked={d.oncePerContact} label="Uma mensagem por pessoa, mesmo comentando em outros posts" onChange={(v) => up("oncePerContact", v)} />
+            <Switch inline checked={d.stopOnReply} label="Parar as etapas se a pessoa responder" onChange={(v) => up("stopOnReply", v)} />
+          </div>
+        ) : (
+          <div className="grid gap-3 rounded-2xl p-4 ring-1 ring-wa-line sm:grid-cols-2">
+            <Switch inline checked={d.stopOnReply} label="Parar se o cliente responder" onChange={(v) => up("stopOnReply", v)} />
+            <Switch inline checked={d.oncePerContact} label="Rodar só uma vez por contato" onChange={(v) => up("oncePerContact", v)} />
+            <Switch inline checked={d.onlyBusinessHours} label="Mandar mensagens só no horário de atendimento" onChange={(v) => up("onlyBusinessHours", v)} />
+            <Switch inline checked={d.kind === "SEQUENCE"} label="É uma sequência (cadência com esperas)" onChange={(v) => up("kind", v ? "SEQUENCE" : "FLOW")} />
+          </div>
+        )}
         <p className="text-[12px] text-wa-muted">
-          Mensagem de texto e arquivo só saem com a janela de 24 horas aberta (o cliente falou nas últimas 24 h). Fora dela, use Enviar modelo. Contatos descadastrados não recebem modelos de marketing.
+          {comment
+            ? "A mesma pessoa comentando de novo no mesmo post não recebe outra mensagem. Comentários com mais de 7 dias não recebem resposta (regra do Instagram). Quando a pessoa responder no Direct, a conversa abre na caixa de entrada e a IA ou a equipe continua."
+            : "Mensagem de texto e arquivo só saem com a janela de 24 horas aberta (o cliente falou nas últimas 24 h). Fora dela, use Enviar modelo. Contatos descadastrados não recebem modelos de marketing."}
         </p>
       </div>
     </Dialog>
@@ -551,10 +694,240 @@ function TriggerConfig({ trigger: t, boot, onChange }: { trigger: WaTrigger; boo
   return null;
 }
 
-function AddStep({ onPick, compact }: { onPick: (t: WaStep["type"]) => void; compact?: boolean }) {
+// ───────────── Comentou no Instagram ─────────────
+
+type Post = { id: string; caption: string | null; type: string; thumb: string | null; permalink: string | null; at: string | null };
+type Ready = { ok: boolean; problem: string | null; username: string | null };
+
+function commentProblem(t: WaCommentTrigger, d: Draft, postMode: "any" | "some"): string | null {
+  if (!d.accountId) return "Escolha a conta do Instagram";
+  if (postMode === "some" && !t.mediaIds.length) return "Escolha pelo menos um post (ou Qualquer post)";
+  if (t.match !== "any" && !t.keywords.some((k) => k.trim())) return "Informe a palavra do comentário";
+  if (!t.dm.trim()) return "Escreva a mensagem do Direct";
+  if (bytes(t.dm) > IG_DM_LIMIT) return "A mensagem do Direct passou do limite";
+  if (d.steps.some((s) => MESSAGE_STEPS.includes(s.type))) return "Tire as etapas de envio";
+  return null;
+}
+
+function CommentAccount({ accountId, boot, onChange }: { accountId: string | null; boot: Bootstrap; onChange: (id: string) => void }) {
+  const ig = igAccounts(boot);
+  if (!ig.length) return <p className="self-center text-[13px] text-wa-warn">Ligue o Direct do Instagram em Captação primeiro.</p>;
+  return (
+    <select className={select} value={accountId ?? ""} onChange={(e) => onChange(e.target.value)} aria-label="Conta do Instagram">
+      {ig.map((a) => (
+        <option key={a.id} value={a.id}>
+          {a.displayPhone || a.label || a.verifiedName}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+function CommentConfig({ trigger: t, accountId, mode, onMode: setMode, onChange }: { trigger: WaCommentTrigger; accountId: string | null; mode: "any" | "some"; onMode: (m: "any" | "some") => void; onChange: (t: WaCommentTrigger) => void }) {
+  const [posts, setPosts] = useState<{ media: Post[]; error: string | null; ready: Ready | null } | null>(null);
+  const [tick, setTick] = useState(0);
+  const [broken, setBroken] = useState<Set<string>>(() => new Set());
+  useEffect(() => {
+    if (!accountId) return;
+    let live = true;
+    setPosts(null);
+    api<{ media: Post[]; error: string | null; ready: Ready }>("/api/afiliado/whatsapp/admin", { method: "POST", json: { op: "instagram.posts", accountId } })
+      .then((r) => live && setPosts(r))
+      .catch((e) => live && setPosts({ media: [], error: e instanceof Error ? e.message : "Não foi possível carregar os posts", ready: null }));
+    return () => {
+      live = false;
+    };
+  }, [accountId, tick]);
+
+  const picked = new Set(t.mediaIds);
+  // posts escolhidos antes que não aparecem mais entre os últimos continuam visíveis
+  const known = posts?.media ?? [];
+  const older: Post[] = (t.media ?? []).filter((m) => !known.some((k) => k.id === m.id)).map((m) => ({ ...m, type: "IMAGE", at: null }));
+  const toggle = (p: Post) => {
+    const on = !picked.has(p.id);
+    const ids = on ? [...t.mediaIds, p.id] : t.mediaIds.filter((x) => x !== p.id);
+    const cache = [...(t.media ?? []).filter((m) => m.id !== p.id), ...(on ? [{ id: p.id, caption: p.caption, thumb: p.thumb, permalink: p.permalink }] : [])];
+    onChange({ ...t, mediaIds: ids, media: cache });
+  };
+  const used = bytes(t.dm);
+  const replies = t.publicReplies.length ? t.publicReplies : [];
+
+  return (
+    <div className="mt-4 space-y-4 border-t border-wa-accent/20 pt-4">
+      {posts?.ready && !posts.ready.ok && posts.ready.problem && (
+        <p className="flex gap-2 rounded-xl bg-wa-warn/10 px-3 py-2.5 text-[13px] ring-1 ring-wa-warn/30">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-wa-warn" />
+          <span>{posts.ready.problem}</span>
+        </p>
+      )}
+
+      {/* Em qual post */}
+      <div>
+        <p className="mb-2 text-[13px] font-semibold">Em qual post</p>
+        <div role="radiogroup" aria-label="Em qual post" className="inline-flex rounded-xl bg-wa-panel p-1 ring-1 ring-wa-line">
+          {(
+            [
+              ["any", "Qualquer post ou reel"],
+              ["some", "Posts escolhidos"],
+            ] as const
+          ).map(([k, l]) => (
+            <button
+              key={k}
+              type="button"
+              role="radio"
+              aria-checked={mode === k}
+              onClick={() => {
+                setMode(k);
+                if (k === "any") onChange({ ...t, mediaIds: [], media: [] });
+              }}
+              className={cx("rounded-lg px-3 py-1.5 text-[13px] font-medium transition", mode === k ? "bg-wa-accent text-white" : "text-wa-muted hover:text-wa-text")}
+            >
+              {l}
+            </button>
+          ))}
+        </div>
+        {mode === "some" && (
+          <div className="mt-3">
+            {!accountId ? null : !posts ? (
+              <div className="grid h-24 place-items-center">
+                <Spinner className="h-5 w-5" />
+              </div>
+            ) : posts.error && !known.length ? (
+              <p className="flex items-center gap-2 text-[13px] text-wa-danger">
+                Não foi possível carregar os posts: {posts.error}
+                <button type="button" className={btn("ghost", "xs")} onClick={() => setTick((x) => x + 1)}>
+                  <RefreshCw className="h-3.5 w-3.5" /> Tentar de novo
+                </button>
+              </p>
+            ) : !known.length && !older.length ? (
+              <p className="text-[13px] text-wa-muted">Nenhum post nesta conta ainda.</p>
+            ) : (
+              <>
+                <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+                  {[...older, ...known].map((p) => {
+                    const on = picked.has(p.id);
+                    return (
+                      <li key={p.id}>
+                        <button
+                          type="button"
+                          aria-pressed={on}
+                          title={p.caption ?? "Post sem legenda"}
+                          onClick={() => toggle(p)}
+                          className={cx("relative block aspect-square w-full overflow-hidden rounded-xl bg-wa-sunken ring-2 transition", on ? "ring-wa-accent" : "ring-transparent hover:ring-wa-line-strong")}
+                        >
+                          {p.thumb && !broken.has(p.id) ? (
+                            // miniaturas vêm do CDN do Instagram e expiram: sem imagem, mostra a legenda
+                            <img src={p.thumb} alt={p.caption?.slice(0, 80) || "Post do Instagram"} loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken((x) => new Set(x).add(p.id))} className={cx("h-full w-full object-cover", !on && picked.size > 0 && "opacity-60")} />
+                          ) : (
+                            <span className="grid h-full place-items-center p-2 text-center text-[11px] text-wa-muted">{p.caption?.slice(0, 60) || "Post"}</span>
+                          )}
+                          {(p.type === "REEL" || p.type === "VIDEO") && <span className="absolute bottom-1 left-1 rounded bg-black/60 px-1 text-[10px] font-medium text-white">Reel</span>}
+                          {on && (
+                            <span className="absolute top-1 right-1 grid h-5 w-5 place-items-center rounded-full bg-wa-accent text-white">
+                              <Check className="h-3.5 w-3.5" />
+                            </span>
+                          )}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <p className="mt-2 text-[12px] text-wa-muted">{picked.size ? `${picked.size} escolhido${picked.size === 1 ? "" : "s"}. ` : "Toque nos posts que valem. "}Mostrando os últimos 30.</p>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Qual comentário */}
+      <div>
+        <p className="mb-2 text-[13px] font-semibold">Qual comentário</p>
+        <div className="grid gap-2 sm:grid-cols-[12rem_minmax(0,1fr)]">
+          <select className={select} value={t.match} onChange={(e) => onChange({ ...t, match: e.target.value as WaCommentTrigger["match"] })} aria-label="Qual comentário">
+            <option value="contains">Tem a palavra</option>
+            <option value="exact">É exatamente</option>
+            <option value="any">Qualquer comentário</option>
+          </select>
+          {t.match !== "any" && <input className={input} value={t.keywords.join(", ")} onChange={(e) => onChange({ ...t, keywords: e.target.value.split(",").map((x) => x.trimStart()) })} placeholder="eu quero, quero, roteiro" aria-label="Palavras separadas por vírgula" />}
+        </div>
+        <p className="mt-1 text-[12px] text-wa-muted">{t.match === "any" ? "Todo comentário recebe a mensagem." : "Separe por vírgula. Maiúsculas e acentos não importam."}</p>
+      </div>
+
+      {/* Direct */}
+      <div>
+        <div className="mb-2 flex items-baseline justify-between gap-2">
+          <p className="text-[13px] font-semibold">Mensagem no Direct</p>
+          <span className={cx("text-[12px] tabular-nums", used > IG_DM_LIMIT ? "font-semibold text-wa-danger" : "text-wa-faint")}>
+            {used}/{IG_DM_LIMIT}
+          </span>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_15rem]">
+          <textarea className={cx(textarea, "min-h-32")} value={t.dm} onChange={(e) => onChange({ ...t, dm: e.target.value })} placeholder="Oi, {{primeiro_nome}}! Aqui está o roteiro que você pediu: ..." aria-label="Mensagem no Direct" />
+          <div className="rounded-2xl bg-wa-sunken p-3" aria-label="Prévia">
+            <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-wa-faint uppercase">
+              <MessageSquare className="h-3.5 w-3.5" /> Prévia
+            </p>
+            <p className="ml-auto w-fit max-w-full rounded-2xl rounded-br-md bg-wa-accent px-3 py-2 text-[13px] break-words whitespace-pre-wrap text-white">{preview(t.dm) || "Sua mensagem aparece aqui"}</p>
+          </div>
+        </div>
+        <p className="mt-1 text-[12px] text-wa-muted">
+          Use {"{{primeiro_nome}}"} e {"{{agencia}}"}. No Instagram, o nome é o @ da pessoa até ela dizer o nome. Links aparecem clicáveis.
+        </p>
+      </div>
+
+      {/* Resposta pública */}
+      <div>
+        <p className="mb-1 text-[13px] font-semibold">Resposta no comentário (opcional)</p>
+        <p className="mb-2 text-[12px] text-wa-muted">Uma é sorteada para cada pessoa, para não parecer robô. Ajuda o post a crescer e mostra para os outros que vale comentar.</p>
+        <ul className="space-y-2">
+          {replies.map((r, i) => (
+            <li key={i} className="flex gap-2">
+              <input className={input} value={r} maxLength={300} onChange={(e) => onChange({ ...t, publicReplies: replies.map((x, j) => (j === i ? e.target.value : x)) })} placeholder="Te mandei no Direct! 📩" aria-label={`Resposta ${i + 1}`} />
+              <button type="button" className={btn("ghost", "xs", "text-wa-danger")} aria-label={`Tirar resposta ${i + 1}`} onClick={() => onChange({ ...t, publicReplies: replies.filter((_, j) => j !== i) })}>
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+            </li>
+          ))}
+        </ul>
+        {replies.length < 5 && (
+          <button type="button" className={cx(btn("ghost", "xs"), "mt-2")} onClick={() => onChange({ ...t, publicReplies: [...replies, ""] })}>
+            <Plus className="h-3.5 w-3.5" /> {replies.length ? "Outra variação" : "Responder no comentário"}
+          </button>
+        )}
+      </div>
+
+      {t.mediaIds.length > 0 && t.media?.some((m) => m.permalink) && (
+        <p className="flex flex-wrap gap-x-3 gap-y-1 text-[12px]">
+          {t.media
+            .filter((m) => m.permalink)
+            .slice(0, 6)
+            .map((m) => (
+              <a key={m.id} href={m.permalink!} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-wa-accent hover:underline">
+                <ExternalLink className="h-3 w-3 shrink-0" /> {shortCaption(m.caption)}
+              </a>
+            ))}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function shortCaption(caption: string | null): string {
+  const first = (caption ?? "").split("\n")[0].trim();
+  if (!first) return "Ver o post";
+  return first.length > 40 ? `${first.slice(0, 38).trimEnd()}...` : first;
+}
+
+/** Prévia do Direct com um nome de exemplo. */
+function preview(text: string): string {
+  return text.replace(/\{\{\s*(primeiro_nome|first_name)\s*\}\}/gi, "Ana").replace(/\{\{\s*(nome|name)\s*\}\}/gi, "Ana Souza").replace(/\{\{\s*(agencia|agency)\s*\}\}/gi, "sua agência");
+}
+
+function AddStep({ onPick, compact, exclude }: { onPick: (t: WaStep["type"]) => void; compact?: boolean; exclude?: WaStep["type"][] }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLButtonElement>(null);
-  const groups = useMemo(() => [...new Set(STEP_TYPES.map((s) => s.group))], []);
+  const types = useMemo(() => STEP_TYPES.filter((s) => !exclude?.includes(s.type)), [exclude]);
+  const groups = useMemo(() => [...new Set(types.map((s) => s.group))], [types]);
   return (
     <>
       <button ref={ref} type="button" className={btn(compact ? "ghost" : "soft", compact ? "xs" : "sm")} onClick={() => setOpen((v) => !v)} aria-expanded={open}>
@@ -564,7 +937,7 @@ function AddStep({ onPick, compact }: { onPick: (t: WaStep["type"]) => void; com
         {groups.map((g) => (
           <div key={g}>
             <p className="px-3 pt-2 pb-1 text-[11px] font-semibold tracking-wide text-wa-faint uppercase">{g}</p>
-            {STEP_TYPES.filter((s) => s.group === g).map((s) => (
+            {types.filter((s) => s.group === g).map((s) => (
               <MenuItem
                 key={s.type}
                 icon={s.icon}

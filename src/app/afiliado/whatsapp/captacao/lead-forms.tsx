@@ -284,6 +284,19 @@ function InstagramLine({ page: p, busy, onToggle }: { page: LeadPageRow; busy: b
           ) : (
             <Line tone="wait">Ligado. Mande uma mensagem para {igName(p)} pelo Instagram para confirmar.</Line>
           )}
+          {d.status !== "ERROR" &&
+            ((p.checks.igCommentsMissing ?? []).length ? (
+              <Line tone="wait">Quer responder comentários no Direct? Entre com o Facebook de novo e aceite o acesso aos comentários do Instagram.</Line>
+            ) : p.checks.igComments === "FAILED" ? (
+              <Line tone="danger">A Meta recusou o aviso de comentários. Enquanto o app não passar pela análise da Meta, isso pode acontecer.</Line>
+            ) : (
+              <li className="pl-6 text-[12.5px] text-wa-muted">
+                Quem comenta no post pode receber a sua mensagem no Direct na hora.{" "}
+                <Link href="/afiliado/whatsapp/automacoes" className="font-medium text-wa-accent hover:underline">
+                  Criar automação por comentário
+                </Link>
+              </li>
+            ))}
         </ul>
       )}
     </div>

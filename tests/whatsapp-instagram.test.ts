@@ -193,7 +193,7 @@ describe.skipIf(!url)("Direct do Instagram de ponta a ponta (Meta simulada)", ()
     expect(acc).toMatchObject({ affiliateId: a1, channel: "INSTAGRAM", phoneNumberId: `ig:${IG}`, wabaId: sim.config.pageId, displayPhone: "@arcanu.sim", label: "Instagram @arcanu.sim", status: "CONNECTED", leadPageId: page.id });
     expect(acc.accessToken).not.toContain("SIMPAGE");
     expect(sim.pageFields).toEqual(["leadgen", "messages"]);
-    expect(sim.igSubscription).toMatchObject({ callback_url: `${BASE}/api/whatsapp/leads/${page.webhookKey}`, fields: ["messages", "messaging_seen", "message_reactions"] });
+    expect(sim.igSubscription).toMatchObject({ callback_url: `${BASE}/api/whatsapp/leads/${page.webhookKey}`, fields: ["messages", "messaging_seen", "message_reactions", "comments"] });
     expect(page.checks).toMatchObject({ igWebhook: "OK", igSubscribed: true });
   });
 

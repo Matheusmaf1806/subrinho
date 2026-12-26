@@ -24,6 +24,7 @@ export default async function WhatsappAutomationsPage() {
     done: a.done,
     stopped: a.stopped,
     failed: a.failed,
+    comments: a.comments,
     updatedAt: a.updatedAt.toISOString(),
   }));
   return <Automations rows={rows} boot={boot} />;

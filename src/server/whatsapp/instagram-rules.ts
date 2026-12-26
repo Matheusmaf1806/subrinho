@@ -6,6 +6,8 @@
  * e boas-vindas reaproveitam o que já existe para o WhatsApp.
  */
 import type { InboundMedia, InboundMessage, StatusUpdate } from "./parse";
+import { keywordTrigger } from "./rules";
+import type { WaCommentTrigger } from "@/server/db/whatsapp-schema";
 
 export const IG_PREFIX = "ig:";
 export const igKey = (id: string) => `${IG_PREFIX}${id}`;
@@ -143,3 +145,88 @@ export function parseInstagram(body: unknown): IgEvent[] {
 export function igHandle(username: string | null | undefined): string {
   return username ? `@${username.replace(/^@/, "")}` : "Instagram";
 }
+
+// ───────────── Comentários (automação "comentou → Direct") ─────────────
+
+export type IgComment = {
+  /** Conta do Instagram que recebeu o comentário (como no phoneNumberId: "ig:<id>"). */
+  phoneNumberId: string;
+  commentId: string;
+  mediaId: string | null;
+  /** REELS, FEED, STORY, AD... (como a Meta manda) */
+  mediaType: string | null;
+  fromId: string | null;
+  username: string | null;
+  text: string;
+  /** Resposta a outro comentário. */
+  parentId: string | null;
+  at: Date;
+};
+
+/** Comentários do aviso do Instagram (entry[].changes com field "comments"). Ignora os da própria conta. */
+export function parseInstagramComments(body: unknown): IgComment[] {
+  const b = body as Any;
+  if (!b || b.object !== "instagram" || !Array.isArray(b.entry)) return [];
+  const out: IgComment[] = [];
+  for (const entry of b.entry) {
+    const igId = entry?.id != null ? String(entry.id) : "";
+    if (!igId || !Array.isArray(entry.changes)) continue;
+    for (const ch of entry.changes) {
+      if (ch?.field !== "comments") continue;
+      const v = ch.value ?? {};
+      const commentId = v.id != null ? String(v.id) : "";
+      const fromId = v.from?.id != null ? String(v.from.id) : null;
+      if (!commentId || fromId === igId) continue; // a resposta pública da própria conta também gera aviso
+      out.push({
+        phoneNumberId: igKey(igId),
+        commentId,
+        mediaId: v.media?.id != null ? String(v.media.id) : null,
+        mediaType: typeof v.media?.media_product_type === "string" ? v.media.media_product_type : null,
+        fromId,
+        username: typeof v.from?.username === "string" ? v.from.username : null,
+        text: typeof v.text === "string" ? v.text : "",
+        parentId: v.parent_id != null ? String(v.parent_id) : null,
+        at: entry.time ? new Date(Number(entry.time) * (Number(entry.time) > 1e12 ? 1 : 1000)) : new Date(),
+      });
+    }
+  }
+  return out;
+}
+
+/** O comentário vale para a automação? (post escolhido e palavra-chave) */
+export function commentMatches(t: { mediaIds?: string[]; match?: "any" | "contains" | "exact"; keywords?: string[] }, c: { mediaId: string | null; text: string }): boolean {
+  const media = (t.mediaIds ?? []).filter(Boolean);
+  if (media.length && (!c.mediaId || !media.includes(c.mediaId))) return false;
+  if (!t.match || t.match === "any") return true;
+  return keywordTrigger(c.text, t.keywords ?? [], t.match);
+}
+
+/** Uma das respostas públicas, sorteada (a Meta trata respostas sempre iguais como spam). */
+export function pickReply(list: string[], rand: () => number = Math.random): string | null {
+  const ok = list.map((x) => x.trim()).filter(Boolean);
+  return ok.length ? ok[Math.min(ok.length - 1, Math.floor(rand() * ok.length))] : null;
+}
+
+/** Uma resposta privada por comentário, até 7 dias depois dele (regra da Meta). */
+export const IG_PRIVATE_REPLY_DAYS = 7;
+
+const httpsUrl = (u: unknown) => (typeof u === "string" && /^https:\/\/\S+$/.test(u) && u.length <= 2000 ? u : null);
+
+/** Confere e limpa o gatilho "Comentou no Instagram" vindo da tela. Devolve o erro em português, se houver. */
+export function normalizeCommentTrigger(t: Partial<WaCommentTrigger>): { trigger: WaCommentTrigger } | { error: string } {
+  const match = t.match === "contains" || t.match === "exact" ? t.match : "any";
+  const keywords = (Array.isArray(t.keywords) ? t.keywords : []).map((k) => String(k).trim().slice(0, 60)).filter(Boolean).slice(0, 20);
+  if (match !== "any" && !keywords.length) return { error: "Informe a palavra do comentário (ou escolha Qualquer comentário)" };
+  const dm = typeof t.dm === "string" ? t.dm.trim() : "";
+  if (!dm) return { error: "Escreva a mensagem que vai no Direct" };
+  if (igTextTooLong(dm)) return { error: "A mensagem do Direct passa de 1.000 caracteres, o limite do Instagram" };
+  const mediaIds = [...new Set((Array.isArray(t.mediaIds) ? t.mediaIds : []).map((m) => String(m).trim()).filter((m) => /^[\w-]{1,40}$/.test(m)))].slice(0, 30);
+  const media = (Array.isArray(t.media) ? t.media : [])
+    .filter((m) => m && mediaIds.includes(String(m.id)))
+    .map((m) => ({ id: String(m.id), caption: typeof m.caption === "string" ? m.caption.slice(0, 300) : null, thumb: httpsUrl(m.thumb), permalink: httpsUrl(m.permalink) }));
+  const publicReplies = (Array.isArray(t.publicReplies) ? t.publicReplies : []).map((r) => String(r).trim().slice(0, 300)).filter(Boolean).slice(0, 5);
+  return { trigger: { type: "IG_COMMENT", mediaIds, media, match, keywords: match === "any" ? [] : keywords, dm, publicReplies } };
+}
+
+/** Etapas que mandam mensagem não servem depois da resposta privada: a pessoa precisa responder antes. */
+export const IG_COMMENT_SEND_STEPS = ["SEND_TEXT", "SEND_TEMPLATE", "SEND_MEDIA"];

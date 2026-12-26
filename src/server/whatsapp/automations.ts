@@ -76,24 +76,37 @@ export async function fireTrigger(ctx: { affiliateId: string; accountId: string 
   for (const a of list) {
     if (ev.type !== "MANUAL" && !triggerMatches(a.trigger, ev)) continue;
     if (a.accountId && ctx.accountId && a.accountId !== ctx.accountId) continue;
-    const id = await db.transaction(async (tx) => {
-      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`wa-run:${a.id}:${ctx.contactId}`}))`);
-      const existing = await tx
-        .select({ status: waAutomationRuns.status })
-        .from(waAutomationRuns)
-        .where(and(eq(waAutomationRuns.automationId, a.id), eq(waAutomationRuns.contactId, ctx.contactId)));
-      if (existing.some((r) => r.status === "RUNNING" || r.status === "WAITING")) return null;
-      if (a.oncePerContact && existing.length && ev.type !== "MANUAL") return null;
-      const [run] = await tx
-        .insert(waAutomationRuns)
-        .values({ affiliateId: ctx.affiliateId, automationId: a.id, contactId: ctx.contactId, conversationId: ctx.conversationId, log: [{ at: new Date().toISOString(), msg: `Iniciada por ${triggerLabel(a.trigger)}` }] })
-        .returning({ id: waAutomationRuns.id });
-      return run.id;
-    });
+    const id = await createRun(a, ctx, { once: a.oncePerContact && ev.type !== "MANUAL" });
     if (id) runs.push(id);
   }
   for (const id of runs) await processRun(id, { depth: (ctx.depth ?? 0) + 1 });
   return runs;
+}
+
+/** Cria a execução do contato (nenhuma se já houver uma em andamento, ou se "once" e ele já passou por ela). */
+async function createRun(a: WaAutomation, ctx: { affiliateId: string; contactId: string; conversationId: string | null }, o: { once: boolean; note?: string }): Promise<string | null> {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`wa-run:${a.id}:${ctx.contactId}`}))`);
+    const existing = await tx
+      .select({ status: waAutomationRuns.status })
+      .from(waAutomationRuns)
+      .where(and(eq(waAutomationRuns.automationId, a.id), eq(waAutomationRuns.contactId, ctx.contactId)));
+    if (existing.some((r) => r.status === "RUNNING" || r.status === "WAITING")) return null;
+    if (o.once && existing.length) return null;
+    const [run] = await tx
+      .insert(waAutomationRuns)
+      .values({ affiliateId: ctx.affiliateId, automationId: a.id, contactId: ctx.contactId, conversationId: ctx.conversationId, log: [{ at: new Date().toISOString(), msg: o.note ?? `Iniciada por ${triggerLabel(a.trigger)}` }] })
+      .returning({ id: waAutomationRuns.id });
+    return run.id;
+  });
+}
+
+/** Começa uma automação já escolhida para o contato (comentário no Instagram: o gatilho foi conferido antes). */
+export async function startAutomation(a: WaAutomation, ctx: { affiliateId: string; contactId: string; conversationId: string | null }, note: string): Promise<string | null> {
+  if (!a.steps?.length) return null;
+  const id = await createRun(a, ctx, { once: false, note });
+  if (id) await processRun(id, { depth: 1 });
+  return id;
 }
 
 export function triggerLabel(t: WaTrigger): string {
@@ -114,6 +127,8 @@ export function triggerLabel(t: WaTrigger): string {
       return "conversa fechada";
     case "MANUAL":
       return "início manual";
+    case "IG_COMMENT":
+      return t.match === "any" || !t.keywords?.length ? "comentário no Instagram" : `comentário no Instagram (${t.keywords.join(", ")})`;
   }
 }
 

@@ -12,7 +12,8 @@ import { requestAppSync } from "@/server/whatsapp/coexistence";
 import { findDuplicates, importContacts, mergeContacts, type ImportInput, type MergeInput } from "@/server/whatsapp/contact-tools";
 import { deleteLink, saveLink } from "@/server/whatsapp/entry-links";
 import { FB_COOKIE_PATH, FB_LOGIN_COOKIE, facebookLoginConfig, openLogin } from "@/server/whatsapp/facebook-login";
-import { checkLeadPage, connectLeadPage, disconnectLeadPage, findLeadPages, leadPageOf, retryLead, saveLeadSettings, sendTestLead, setInstagramDirect, syncLeadPage, tickLeads } from "@/server/whatsapp/leads";
+import { checkLeadPage, connectLeadPage, disconnectLeadPage, findLeadPages, instagramCommentsSetup, leadPageOf, retryLead, saveLeadSettings, sendTestLead, setInstagramDirect, syncLeadPage, tickLeads } from "@/server/whatsapp/leads";
+import { instagramPosts, recentComments } from "@/server/whatsapp/instagram-comments";
 import { GraphError } from "@/server/whatsapp/graph";
 import { cancelBroadcast, countAudience, pauseBroadcast } from "@/server/whatsapp/broadcasts";
 import { runTick } from "@/server/whatsapp/scheduler";
@@ -223,9 +224,20 @@ export async function POST(req: Request) {
         break;
 
       // ───── automações ─────
-      case "automation.save":
-        out = { id: await admin.saveAutomation(a, ctx.userId, b.automation as admin.AutomationInput) };
+      case "automation.save": {
+        const input = b.automation as admin.AutomationInput;
+        const saved = await admin.saveAutomation(a, ctx.userId, input);
+        // comentário no Instagram: liga o aviso de comentários na página e diz o que ainda falta
+        const ready = input.trigger?.type === "IG_COMMENT" && input.accountId ? await instagramCommentsSetup(a, id(input.accountId), baseUrl(req)).catch(() => null) : null;
+        out = { id: saved, ready };
         break;
+      }
+      case "instagram.posts": {
+        const accountId = id(b.accountId);
+        const [ready, posts] = await Promise.all([instagramCommentsSetup(a, accountId, baseUrl(req)), instagramPosts(a, accountId)]);
+        out = { ready, ...posts };
+        break;
+      }
       case "automation.active":
         await admin.setAutomationActive(a, id(b.id), !!b.active);
         break;
@@ -236,7 +248,7 @@ export async function POST(req: Request) {
         out = { id: await admin.duplicateAutomation(a, ctx.userId, id(b.id)) };
         break;
       case "automation.runs":
-        out = { runs: await admin.automationRuns(a, id(b.id)) };
+        out = { runs: await admin.automationRuns(a, id(b.id)), comments: await recentComments(a, id(b.id)) };
         break;
 
       // ───── base de contatos ─────

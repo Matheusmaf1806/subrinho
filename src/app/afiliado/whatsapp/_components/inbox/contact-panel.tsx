@@ -102,8 +102,8 @@ export function ContactPanel({ boot, detail, onChanged, onClose, onOpenConversat
             {c.origin && (
               <>
                 {" · "}
-                <span className="text-wa-muted" title={c.origin.kind === "AD" ? "Anúncio de clique para WhatsApp" : c.origin.kind === "LINK" ? "Link ou QR code de captação" : c.origin.kind === "FORM" ? "Formulário da Meta (Instagram ou Facebook)" : undefined}>
-                  {c.origin.kind === "AD" ? "veio do anúncio " : c.origin.kind === "LINK" ? "veio pelo link " : c.origin.kind === "FORM" ? "veio do formulário " : ""}
+                <span className="text-wa-muted" title={c.origin.kind === "AD" ? "Anúncio de clique para WhatsApp" : c.origin.kind === "LINK" ? "Link ou QR code de captação" : c.origin.kind === "FORM" ? "Formulário da Meta (Instagram ou Facebook)" : c.origin.kind === "COMMENT" ? "Comentou num post do Instagram" : undefined}>
+                  {c.origin.kind === "AD" ? "veio do anúncio " : c.origin.kind === "LINK" ? "veio pelo link " : c.origin.kind === "FORM" ? "veio do formulário " : c.origin.kind === "COMMENT" ? "comentou no post " : ""}
                   <b className="font-semibold">{c.origin.name}</b>
                 </span>
               </>
