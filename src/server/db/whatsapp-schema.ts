@@ -963,6 +963,12 @@ export const waIgComments = pgTable(
     detail: text("detail"),
     dmMessageId: text("dm_message_id"),
     replyId: text("reply_id"),
+    /** Texto que foi no Direct (para registrar na conversa se a retomada vier depois de mandar). */
+    dmText: text("dm_text"),
+    /** Tentativas de mandar quando a Meta falha de forma passageira. */
+    attempts: integer("attempts").notNull().default(0),
+    /** As etapas da automação já começaram (a retomada não roda de novo). */
+    stepsStarted: boolean("steps_started").notNull().default(false),
     createdAt: ts("created_at").notNull().defaultNow(),
     handledAt: ts("handled_at"),
   },

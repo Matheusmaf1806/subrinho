@@ -355,6 +355,8 @@ describe.skipIf(!url)("comentou no post, recebeu no Direct (Meta simulada)", () 
     expect([sim.igSent.length, sim.igReplies.length]).toEqual([sent, replies]);
     expect((await msgs(conv.id)).length).toBe(count);
     expect(await row(r.commentId)).toMatchObject({ status: "SENT", dmMessageId: first.dmMessageId, contactId: first.contactId });
+    // as etapas (etiqueta, funil) também não rodam de novo
+    expect(await D.db.select().from(s.waAutomationRuns).where(orm.eq(s.waAutomationRuns.contactId, first.contactId!))).toHaveLength(1);
   });
 
   it("caiu antes de registrar: a retomada registra contato e conversa sem mandar de novo", async () => {
@@ -370,5 +372,48 @@ describe.skipIf(!url)("comentou no post, recebeu no Direct (Meta simulada)", () 
     const again = await contactOf("ig:17841499000000012");
     expect(again).toMatchObject({ originKind: "COMMENT", igUsername: "theo" });
     expect((await msgs((await convOf(again.id)).id)).find((m) => m.direction === "OUT")).toMatchObject({ waMessageId: first.dmMessageId });
+  });
+
+  it("automação desligada antes da retomada: o que já saiu é registrado mesmo assim", async () => {
+    const r = await comment({ from: "17841499000000013", username: "nina", text: "eu quero", mediaId: P1 });
+    const first = await row(r.commentId);
+    await D.db.delete(s.waContacts).where(orm.eq(s.waContacts.id, first.contactId!));
+    await D.db.update(s.waIgComments).set({ status: "PENDING", handledAt: null }).where(orm.eq(s.waIgComments.id, first.id));
+    await admin.setAutomationActive(a1, main, false);
+    expect(await C.processComment(first.id)).toBe("SENT");
+    const c = await contactOf("ig:17841499000000013");
+    expect((await msgs((await convOf(c.id)).id)).find((m) => m.direction === "OUT")).toMatchObject({ waMessageId: first.dmMessageId, body: first.dmText });
+    await admin.setAutomationActive(a1, main, true);
+  });
+
+  it("quem já conversava pelo Direct mantém o nome do perfil e a origem ao comentar", async () => {
+    await sim.igMessage({ from: "17841499000000020", name: "Bruna Lima", username: "bruna", text: "Oi! Vocês fazem Paris?" });
+    const before = await contactOf("ig:17841499000000020");
+    expect(before).toMatchObject({ profileName: "Bruna Lima", originKind: null });
+    const r = await comment({ from: "17841499000000020", username: "bruna", text: "eu quero", mediaId: P1 });
+    expect(await row(r.commentId)).toMatchObject({ status: "SENT", contactId: before.id });
+    expect(await contactOf("ig:17841499000000020")).toMatchObject({ profileName: "Bruna Lima", originKind: null });
+  });
+
+  it("Meta instável por muito tempo: para depois de 6 tentativas e devolve a vez ao comentário seguinte", async () => {
+    sim.config.down = true;
+    const r = await comment({ from: "17841499000000030", username: "caio", text: "eu quero", mediaId: P1 });
+    const r2 = await comment({ from: "17841499000000030", username: "caio", text: "EU QUERO", mediaId: P1 });
+    expect(await row(r2.commentId)).toMatchObject({ status: "SKIPPED", detail: expect.stringMatching(/outro comentário/) });
+    const id = (await row(r.commentId)).id;
+    let tries = 1;
+    while ((await row(r.commentId)).status === "PENDING" && tries < 20) {
+      await D.db.update(s.waIgComments).set({ handledAt: null }).where(orm.eq(s.waIgComments.id, id));
+      await C.processComment(id);
+      tries++;
+    }
+    expect(await row(r.commentId)).toMatchObject({ status: "FAILED", attempts: 5 });
+    expect(tries).toBe(6);
+    // o segundo comentário volta para a fila e sai quando a Meta voltar
+    expect(await row(r2.commentId)).toMatchObject({ status: "PENDING", automationId: null });
+    sim.config.down = false;
+    await D.db.execute(orm.sql`update wa_ig_comments set created_at = now() - interval '2 minutes' where comment_id = ${r2.commentId}`);
+    expect(await C.processPendingComments(Date.now() + 10_000)).toBe(1);
+    expect(await row(r2.commentId)).toMatchObject({ status: "SENT" });
   });
 });

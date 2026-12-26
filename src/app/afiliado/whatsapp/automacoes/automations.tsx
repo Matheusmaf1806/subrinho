@@ -395,7 +395,9 @@ function Runs({ row, onClose }: { row: AutomationRow | null; onClose: () => void
   const [comments, setComments] = useState<CommentRow[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
   useEffect(() => {
+    setComments([]);
     if (!row) return setRows(null);
+    setRows(null);
     api<{ runs: RunRow[]; comments?: CommentRow[] }>("/api/afiliado/whatsapp/admin", { method: "POST", json: { op: "automation.runs", id: row.id } })
       .then((r) => {
         setRows(r.runs);
@@ -479,7 +481,12 @@ function Editor({ value, onClose, boot }: { value: Draft | null; onClose: () => 
   const [run, busy] = useAdmin();
   const toast = useToast();
   const [d, setD] = useState<Draft | null>(value);
-  useEffect(() => setD(value ? structuredClone(value) : null), [value]);
+  // comentário: "posts escolhidos" sem nenhum post não pode virar "qualquer post" ao salvar
+  const [postMode, setPostMode] = useState<"any" | "some">("any");
+  useEffect(() => {
+    setD(value ? structuredClone(value) : null);
+    setPostMode(value?.trigger.type === "IG_COMMENT" && value.trigger.mediaIds.length ? "some" : "any");
+  }, [value]);
   if (!d) return null;
   const up = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => (x ? { ...x, [k]: v } : x));
   const setStep = (i: number, s: WaStep) => up("steps", d.steps.map((x, j) => (j === i ? s : x)));
@@ -501,7 +508,7 @@ function Editor({ value, onClose, boot }: { value: Draft | null; onClose: () => 
   const problem = !d.name.trim()
     ? "Dê um nome"
     : comment
-      ? commentProblem(comment, d)
+      ? commentProblem(comment, d, postMode)
       : !d.steps.length
         ? "Adicione pelo menos uma etapa"
         : d.trigger.type === "KEYWORD" && !d.trigger.keywords.filter((k) => k.trim()).length
@@ -571,6 +578,7 @@ function Editor({ value, onClose, boot }: { value: Draft | null; onClose: () => 
                 const trigger: WaTrigger =
                   t === "KEYWORD" ? { type: t, keywords: [], match: "contains" } : t === "TAG_ADDED" ? { type: t, tagId: boot.tags[0]?.id ?? "" } : t === "STAGE_CHANGED" ? { type: t, stageId: boot.stages[0]?.id ?? "" } : t === "IG_COMMENT" ? newCommentTrigger() : ({ type: t } as WaTrigger);
                 const ig = igAccounts(boot);
+                setPostMode("any");
                 setD((x) =>
                   x
                     ? t === "IG_COMMENT"
@@ -591,7 +599,7 @@ function Editor({ value, onClose, boot }: { value: Draft | null; onClose: () => 
             {comment ? <CommentAccount accountId={d.accountId} boot={boot} onChange={(id) => up("accountId", id)} /> : <TriggerConfig trigger={d.trigger} boot={boot} onChange={(t) => up("trigger", t)} />}
           </div>
           <p className="mt-2 text-[12px] text-wa-muted">{TRIGGERS.find((t) => t.type === d.trigger.type)?.hint}</p>
-          {comment && <CommentConfig trigger={comment} accountId={d.accountId} onChange={(t) => up("trigger", t)} />}
+          {comment && <CommentConfig trigger={comment} accountId={d.accountId} mode={postMode} onMode={setPostMode} onChange={(t) => up("trigger", t)} />}
         </div>
 
         {comment && (
@@ -691,8 +699,9 @@ function TriggerConfig({ trigger: t, boot, onChange }: { trigger: WaTrigger; boo
 type Post = { id: string; caption: string | null; type: string; thumb: string | null; permalink: string | null; at: string | null };
 type Ready = { ok: boolean; problem: string | null; username: string | null };
 
-function commentProblem(t: WaCommentTrigger, d: Draft): string | null {
+function commentProblem(t: WaCommentTrigger, d: Draft, postMode: "any" | "some"): string | null {
   if (!d.accountId) return "Escolha a conta do Instagram";
+  if (postMode === "some" && !t.mediaIds.length) return "Escolha pelo menos um post (ou Qualquer post)";
   if (t.match !== "any" && !t.keywords.some((k) => k.trim())) return "Informe a palavra do comentário";
   if (!t.dm.trim()) return "Escreva a mensagem do Direct";
   if (bytes(t.dm) > IG_DM_LIMIT) return "A mensagem do Direct passou do limite";
@@ -714,10 +723,9 @@ function CommentAccount({ accountId, boot, onChange }: { accountId: string | nul
   );
 }
 
-function CommentConfig({ trigger: t, accountId, onChange }: { trigger: WaCommentTrigger; accountId: string | null; onChange: (t: WaCommentTrigger) => void }) {
+function CommentConfig({ trigger: t, accountId, mode, onMode: setMode, onChange }: { trigger: WaCommentTrigger; accountId: string | null; mode: "any" | "some"; onMode: (m: "any" | "some") => void; onChange: (t: WaCommentTrigger) => void }) {
   const [posts, setPosts] = useState<{ media: Post[]; error: string | null; ready: Ready | null } | null>(null);
   const [tick, setTick] = useState(0);
-  const [mode, setMode] = useState<"any" | "some">(t.mediaIds.length ? "some" : "any");
   const [broken, setBroken] = useState<Set<string>>(() => new Set());
   useEffect(() => {
     if (!accountId) return;
