@@ -38,12 +38,10 @@ Pedir só o que o código usa. Permissão pedida sem uso é motivo comum de recu
 | `instagram_manage_messages` | Receber e responder o Direct na caixa de entrada |
 | `pages_messaging` | Exigida pela Meta para mandar mensagens do Instagram pela página |
 | `instagram_manage_comments` | Receber o aviso de comentário, mandar a resposta privada no Direct e publicar a resposta pública |
+| `business_management` | Listar em `me/accounts` as páginas que pertencem a um portfólio de empresa (sem ela, a lista pode vir vazia para essas páginas) |
 
-**Recomendo não pedir agora:**
-- `ads_management`: o código só usa para mostrar o nome do anúncio e da campanha no lead, e funciona sem ela.
-- `business_management`: o código não usa.
-
-Para tirar as duas do login, basta removê-las de `FB_SCOPES` em `src/server/whatsapp/facebook-login.ts`.
+**Fora do login:** `ads_management`. Só servia para mostrar o nome do anúncio e da campanha no lead; sem ela, a
+origem usa o nome do formulário. Saiu de `FB_SCOPES` em `src/server/whatsapp/facebook-login.ts`.
 
 WhatsApp: cada agência conecta o próprio número com o token do app dela. Se um dia as agências passarem a
 conectar pelo app da Subrinho, `whatsapp_business_management` e `whatsapp_business_messaging` também vão
@@ -64,7 +62,8 @@ Dicas para os vídeos:
 
 ### Vídeo A: conectar a página e receber um lead
 
-Cobre `pages_show_list`, `pages_manage_metadata`, `pages_read_engagement`, `leads_retrieval`, `pages_manage_ads`.
+Cobre `pages_show_list`, `pages_manage_metadata`, `pages_read_engagement`, `leads_retrieval`, `pages_manage_ads`,
+`business_management`.
 
 1. Entrar no painel da agência e abrir WhatsApp > Captação.
 2. Clicar em "Entrar com o Facebook". Mostrar a janela da Meta, escolher a página e aceitar as permissões.
@@ -79,7 +78,8 @@ Texto (EN), adaptar por permissão:
 
 > Subrinho is a CRM for travel agencies. An agency user clicks "Continue with Facebook" in the Subrinho panel
 > (WhatsApp > Captação) and picks one of the Pages they manage. We use **pages_show_list** to list the Pages the
-> user manages so they can choose which one to connect, **pages_read_engagement** to read the Page name and its
+> user manages so they can choose which one to connect (with **business_management**, so that Pages owned by the
+> agency's business portfolio are also listed), **pages_read_engagement** to read the Page name and its
 > lead forms, and **pages_manage_metadata** to subscribe the Page to the leadgen webhook. When someone submits one
 > of the Page's lead ad forms, we use **leads_retrieval** (together with **pages_manage_ads**, which Meta requires
 > to read lead ads forms) to read the answers and create the contact in the agency's CRM, so the agency can reply
