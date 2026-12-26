@@ -27,7 +27,8 @@ import { GraphError } from "./graph";
 import type { InboundMessage, StatusUpdate } from "./parse";
 import { STATUS_RANK } from "./parse";
 import { ALBUM_PREVIEW, ALBUM_WINDOW_MS, brVariants, formatPhone, isAlbumMarker, isAlbumMedia, previewOf, readCsatReply, windowOpen, type ContactVars } from "./rules";
-import { clientFor, fileMeta, publish, saveFile, WaError } from "./store";
+import { igAttachmentProblem, igRawId, IG_SENDABLE, igTextTooLong, isInstagramId } from "./instagram-rules";
+import { clientFor, fileMeta, igClientFor, isInstagram, publish, saveFile, WaError } from "./store";
 import { buildTemplate, TemplateParamError } from "./template-build";
 
 export type Actor = { id: string | null; name: string | null };
@@ -435,13 +436,17 @@ export async function sendMessage(opts: SendOptions): Promise<SendResult> {
   const actor = opts.actor ?? SYSTEM;
   const c = opts.content;
 
-  if (account.status === "DISABLED") throw new WaError("Este número está desligado nas configurações");
+  const ig = isInstagram(account);
+  if (account.status === "DISABLED") throw new WaError(ig ? "O Direct do Instagram está desligado em Captação" : "Este número está desligado nas configurações");
   if (contact.blocked) throw new WaError("Contato bloqueado: desbloqueie para enviar mensagens");
+  if (ig !== isInstagramId(contact.waId)) throw new WaError(ig ? "Este contato não é do Instagram" : "Contato do Instagram: responda pela conversa do Direct", "CHANNEL");
+  if (ig && !(IG_SENDABLE as readonly string[]).includes(c.type)) throw new WaError(c.type === "template" ? "O Instagram não tem modelos aprovados: só dá para responder quando o cliente escreve" : "O Instagram não aceita este tipo de mensagem", "CHANNEL");
   if (c.type !== "template" && !windowOpen(conv.lastInboundAt))
-    throw new WaError("Fora da janela de 24 horas: o cliente não escreve há mais de 24 h. Envie um modelo aprovado.", "WINDOW");
+    throw new WaError(ig ? "Fora da janela de 24 horas: no Instagram só dá para responder até 24 h depois da última mensagem do cliente." : "Fora da janela de 24 horas: o cliente não escreve há mais de 24 h. Envie um modelo aprovado.", "WINDOW");
   if ((source === "BROADCAST" || source === "AUTOMATION") && contact.optedOut) throw new WaError("Contato descadastrado (pediu para não receber mensagens automáticas)", "OPTOUT");
   if (c.type === "text" && !c.body.trim()) throw new WaError("Mensagem vazia");
   if (c.type === "text" && c.body.length > 4096) throw new WaError("Mensagem longa demais (máximo de 4.096 caracteres)");
+  if (ig && c.type === "text" && igTextTooLong(c.body)) throw new WaError("Mensagem longa demais para o Instagram (máximo de 1.000 caracteres)");
 
   // monta o conteúdo
   let body: string | null = null;
@@ -501,6 +506,11 @@ export async function sendMessage(opts: SendOptions): Promise<SendResult> {
   } else {
     const f = await fileMeta(conv.affiliateId, c.fileId);
     if (!f) throw new WaError("Arquivo não encontrado");
+    if (ig) {
+      const problem = igAttachmentProblem(c.type, f.mimeType, f.size);
+      if (problem) throw new WaError(problem, "CHANNEL");
+      if (c.caption?.trim() && igTextTooLong(c.caption.trim())) throw new WaError("Legenda longa demais para o Instagram (máximo de 1.000 caracteres)");
+    }
     type = c.type;
     body = c.type === "audio" || c.type === "sticker" ? null : (c.caption?.trim() || null);
     media = { fileId: f.id, mime: f.mimeType, size: f.size, filename: c.filename || f.filename, voice: !!c.voice, state: "READY" };
@@ -573,31 +583,45 @@ export async function sendMessage(opts: SendOptions): Promise<SendResult> {
 
   // 2) manda para a Meta
   try {
-    const client = clientFor(account);
-    if (media && type !== "template") {
-      const [f] = await db.select({ data: files.data, mimeType: files.mimeType, filename: files.filename }).from(files).where(eq(files.id, media.fileId!));
-      const id = await client.uploadMedia(f.data, f.mimeType.split(";")[0], media.filename || f.filename);
-      media = { ...media, waMediaId: id };
-      const obj: Record<string, unknown> = { id };
-      if (body && type !== "audio" && type !== "sticker") obj.caption = body;
-      if (type === "document") obj.filename = media.filename;
-      if (type === "audio" && media.voice) obj.voice = true;
-      graphMessage = { type, [type]: obj };
-    }
-    if (type === "template" && templateHeaderFile) {
-      const [f] = await db.select({ data: files.data, mimeType: files.mimeType, filename: files.filename }).from(files).where(eq(files.id, templateHeaderFile));
-      if (!f) throw new WaError("Arquivo do cabeçalho não encontrado");
-      const id = await client.uploadMedia(f.data, f.mimeType.split(";")[0], f.filename);
-      const tpl = graphMessage.template as { components?: { type: string; parameters: Record<string, Record<string, unknown>>[] }[] };
-      const header = tpl.components?.find((x) => x.type === "header");
-      const p = header?.parameters?.[0];
-      if (p) {
-        const k = String(p.type);
-        p[k] = { ...(p[k] ?? {}), id };
+    let wamid: string;
+    if (ig) {
+      // Direct: anexo sobe antes e a legenda vai como texto logo depois (o Instagram não tem legenda)
+      const client = igClientFor(account);
+      const to = igRawId(contact.waId);
+      if (media) {
+        const [f] = await db.select({ data: files.data, mimeType: files.mimeType, filename: files.filename }).from(files).where(eq(files.id, media.fileId!));
+        const id = await client.uploadAttachment(f.data, f.mimeType.split(";")[0], media.filename || f.filename, type);
+        media = { ...media, waMediaId: id };
+        wamid = await client.sendAttachment(to, type, id);
+        if (body && type !== "audio") await client.sendText(to, body);
+      } else wamid = await client.sendText(to, body ?? "");
+    } else {
+      const client = clientFor(account);
+      if (media && type !== "template") {
+        const [f] = await db.select({ data: files.data, mimeType: files.mimeType, filename: files.filename }).from(files).where(eq(files.id, media.fileId!));
+        const id = await client.uploadMedia(f.data, f.mimeType.split(";")[0], media.filename || f.filename);
+        media = { ...media, waMediaId: id };
+        const obj: Record<string, unknown> = { id };
+        if (body && type !== "audio" && type !== "sticker") obj.caption = body;
+        if (type === "document") obj.filename = media.filename;
+        if (type === "audio" && media.voice) obj.voice = true;
+        graphMessage = { type, [type]: obj };
       }
+      if (type === "template" && templateHeaderFile) {
+        const [f] = await db.select({ data: files.data, mimeType: files.mimeType, filename: files.filename }).from(files).where(eq(files.id, templateHeaderFile));
+        if (!f) throw new WaError("Arquivo do cabeçalho não encontrado");
+        const id = await client.uploadMedia(f.data, f.mimeType.split(";")[0], f.filename);
+        const tpl = graphMessage.template as { components?: { type: string; parameters: Record<string, Record<string, unknown>>[] }[] };
+        const header = tpl.components?.find((x) => x.type === "header");
+        const p = header?.parameters?.[0];
+        if (p) {
+          const k = String(p.type);
+          p[k] = { ...(p[k] ?? {}), id };
+        }
+      }
+      if (replyToWaId) graphMessage.context = { message_id: replyToWaId };
+      wamid = await client.sendMessage(contact.waId, graphMessage);
     }
-    if (replyToWaId) graphMessage.context = { message_id: replyToWaId };
-    const wamid = await client.sendMessage(contact.waId, graphMessage);
     const [sent] = await db.transaction(async (tx) => {
       const r = await tx
         .update(waMessages)
@@ -663,7 +687,9 @@ export async function react(messageId: string, emoji: string, actor: Actor, conv
   if (!windowOpen(conv.lastInboundAt)) throw new WaError("Fora da janela de 24 horas: reações só podem ser enviadas com a janela aberta", "WINDOW");
   if (Date.now() - m.createdAt.getTime() > 30 * 86400_000) throw new WaError("Só dá para reagir a mensagens dos últimos 30 dias");
   const [contact] = await db.select().from(waContacts).where(eq(waContacts.id, m.contactId));
-  await clientFor(account).sendMessage(contact.waId, { type: "reaction", reaction: { message_id: m.waMessageId, emoji } });
+  // o Direct só tem o coração
+  if (isInstagram(account)) await igClientFor(account).react(igRawId(contact.waId), m.waMessageId.replace(/:\d+$/, ""), !!emoji);
+  else await clientFor(account).sendMessage(contact.waId, { type: "reaction", reaction: { message_id: m.waMessageId, emoji } });
   await db.transaction(async (tx) => {
     const others = (m.reactions ?? []).filter((r) => r.by !== "agent");
     await tx
@@ -807,7 +833,7 @@ export async function markConversationRead(conversationId: string): Promise<stri
   if (!last?.wa || Date.now() - last.at.getTime() > 30 * 86400_000) return null;
   try {
     const acc = await db.select().from(waAccounts).where(eq(waAccounts.id, conv.accountId));
-    if (acc[0] && acc[0].status !== "DISABLED") await clientFor(acc[0]).markRead(last.wa);
+    if (acc[0] && acc[0].status !== "DISABLED" && !isInstagram(acc[0])) await clientFor(acc[0]).markRead(last.wa);
   } catch {
     // confirmação de leitura é cortesia: falha não atrapalha o atendente
   }
@@ -822,6 +848,7 @@ export async function startConversation(affiliateId: string, accountId: string, 
   return db.transaction(async (tx) => {
     const [acc] = await tx.select().from(waAccounts).where(and(eq(waAccounts.id, accountId), eq(waAccounts.affiliateId, affiliateId)));
     if (!acc) throw new WaError("Número de WhatsApp inválido");
+    if (isInstagram(acc)) throw new WaError("No Instagram, a conversa começa quando o cliente manda mensagem para a conta");
     const stage = await defaultStageId(tx, affiliateId);
     const { contact, created } = await upsertContact(tx, affiliateId, waId, { name, source: "MANUAL", defaultStageId: stage });
     if (!created && name && !contact.name) await tx.update(waContacts).set({ name }).where(eq(waContacts.id, contact.id));
@@ -842,14 +869,16 @@ export async function storeInboundMedia(messageId: string): Promise<"READY" | "F
   let state: "READY" | "FAILED" | "TOO_LARGE" = "FAILED";
   let patch: WaMedia = { ...m.media };
   try {
-    const client = clientFor(acc);
-    const info = await client.mediaInfo(m.media.waMediaId);
-    if (info.file_size && info.file_size > maxStoredBytes()) {
+    // Instagram: o aviso já traz o endereço do arquivo; WhatsApp: pede o endereço pelo id da mídia
+    const client = isInstagram(acc) ? null : clientFor(acc);
+    const info = client ? await client.mediaInfo(m.media.waMediaId) : null;
+    if (info?.file_size && info.file_size > maxStoredBytes()) {
       state = "TOO_LARGE";
       patch = { ...patch, size: info.file_size, mime: info.mime_type ?? patch.mime, state, error: "Arquivo grande demais para guardar" };
     } else {
-      const data = await client.download(info.url, maxStoredBytes());
-      const mime = (info.mime_type || m.media.mime || "application/octet-stream").split(";")[0];
+      const got = client && info ? { data: await client.download(info.url, maxStoredBytes()), mime: info.mime_type } : await igClientFor(acc).download(m.media.waMediaId, maxStoredBytes());
+      const data = got.data;
+      const mime = (got.mime || m.media.mime || "application/octet-stream").split(";")[0];
       const ext = mime.split("/")[1]?.replace("jpeg", "jpg").replace("mpeg", "mp3").replace(/[^a-z0-9]/g, "") || "bin";
       const filename = m.media.filename || `${m.type}-${m.createdAt.toISOString().slice(0, 10)}.${ext}`;
       const fileId = await db.transaction((tx) => saveFile(tx, m.affiliateId, { data, mime, filename }));

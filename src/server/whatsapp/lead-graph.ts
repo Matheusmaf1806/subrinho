@@ -11,6 +11,8 @@ type Json = Record<string, unknown>;
 
 /** O que o token precisa para ler os leads e receber o aviso de cada um. */
 export const LEAD_PERMISSIONS = ["leads_retrieval", "pages_show_list", "pages_read_engagement", "pages_manage_metadata", "pages_manage_ads"];
+/** Direct do Instagram (ler e responder mensagens pela página). */
+export const IG_PERMISSIONS = ["instagram_basic", "instagram_manage_messages", "pages_messaging"];
 
 export function leadGraphMessage(code: number | null, subcode: number | null, raw: string | null): string {
   const m = raw ?? "";
@@ -92,7 +94,7 @@ export async function withAdFields<T>(run: (fields: string) => Promise<T>): Prom
 }
 
 export type FoundPage = { id: string; name: string; token: string };
-export type TokenInfo = { app: { id: string; name: string | null }; pages: FoundPage[]; missing: string[]; tokenExpiresAt: string | null };
+export type TokenInfo = { app: { id: string; name: string | null }; pages: FoundPage[]; missing: string[]; igMissing: string[]; tokenExpiresAt: string | null };
 
 /** Confere token e chave secreta e devolve as páginas que eles alcançam. */
 export async function inspectToken(token: string, secret: string): Promise<TokenInfo> {
@@ -123,15 +125,57 @@ export async function inspectToken(token: string, secret: string): Promise<Token
     app: { id: app.id, name: app.name ?? null },
     pages,
     missing: LEAD_PERMISSIONS.filter((p) => !scopes.has(p)),
+    igMissing: info.scopes ? IG_PERMISSIONS.filter((p) => !scopes.has(p)) : [],
     tokenExpiresAt: info.expires_at ? new Date(info.expires_at * 1000).toISOString() : null,
   };
 }
 
 /** Validade e permissões do token da página já conectada. */
-export async function inspectPageToken(appId: string, token: string, secret: string): Promise<{ missing: string[]; tokenExpiresAt: string | null }> {
+export async function inspectPageToken(appId: string, token: string, secret: string): Promise<{ missing: string[]; igMissing: string[]; tokenExpiresAt: string | null }> {
   const r = await new LeadGraph(`${appId}|${secret}`, null).call<{ data?: { expires_at?: number; scopes?: string[] } }>("GET", "debug_token", { input_token: token });
   const scopes = new Set(r.data?.scopes ?? LEAD_PERMISSIONS);
-  return { missing: LEAD_PERMISSIONS.filter((p) => !scopes.has(p)), tokenExpiresAt: r.data?.expires_at ? new Date(r.data.expires_at * 1000).toISOString() : null };
+  return {
+    missing: LEAD_PERMISSIONS.filter((p) => !scopes.has(p)),
+    igMissing: r.data?.scopes ? IG_PERMISSIONS.filter((p) => !scopes.has(p)) : [],
+    tokenExpiresAt: r.data?.expires_at ? new Date(r.data.expires_at * 1000).toISOString() : null,
+  };
+}
+
+/** Instagram profissional ligado à página (null se não houver ou se o token não puder ver). */
+export async function instagramOfPage(g: LeadGraph, pageId: string): Promise<{ id: string; username: string | null } | null> {
+  try {
+    const r = await g.call<{ instagram_business_account?: { id?: string; username?: string } }>("GET", pageId, { fields: "instagram_business_account{id,username}" });
+    const ig = r.instagram_business_account;
+    return ig?.id ? { id: String(ig.id), username: ig.username ?? null } : null;
+  } catch (e) {
+    if (e instanceof GraphError && !e.retryable && !e.tokenInvalid) return null;
+    throw e;
+  }
+}
+
+/** Liga o aviso de mensagens do Instagram (objeto "instagram" do app) no mesmo endereço da página. */
+export async function setupInstagramWebhook(appId: string, secret: string, o: { url: string; verifyToken: string; ours: (url: string) => boolean; force?: boolean }): Promise<WebhookSetup> {
+  const g = new LeadGraph(`${appId}|${secret}`, null);
+  const want = ["messages", "messaging_seen", "message_reactions"];
+  try {
+    const subs = await g.call<{ data?: { object: string; callback_url?: string; active?: boolean; fields?: ({ name: string } | string)[] }[] }>("GET", `${appId}/subscriptions`);
+    const ig = subs.data?.find((s) => s.object === "instagram" && s.callback_url);
+    const fields = (ig?.fields ?? []).map((f) => (typeof f === "string" ? f : f.name));
+    if (ig && o.ours(ig.callback_url!) && ig.active !== false && want.every((f) => fields.includes(f))) return { state: "OK", detail: null };
+    if (ig && !o.ours(ig.callback_url!) && !o.force) {
+      let host = ig.callback_url!;
+      try {
+        host = new URL(host).host;
+      } catch {
+        // endereço estranho: mostra como veio
+      }
+      return { state: "OTHER", detail: host };
+    }
+    await g.call("POST", `${appId}/subscriptions`, { object: "instagram", callback_url: o.url, verify_token: o.verifyToken, fields: [...new Set([...(ig ? fields : []), ...want])].join(","), include_values: "true" });
+    return { state: "OK", detail: null };
+  } catch (e) {
+    return { state: "FAILED", detail: e instanceof GraphError ? (e.details ?? e.message).slice(0, 300) : "Não foi possível ligar o aviso do Instagram" };
+  }
 }
 
 export type WebhookSetup = { state: "OK" | "OTHER" | "FAILED"; detail: string | null };

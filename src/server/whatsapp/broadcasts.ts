@@ -11,7 +11,8 @@ import { tierLimit } from "./rules";
 import { publish, WaError } from "./store";
 
 function audienceWhere(affiliateId: string, a: WaAudience): SQL {
-  const parts: SQL[] = [sql`c.affiliate_id = ${affiliateId}`, sql`not c.blocked`, sql`not c.opted_out`];
+  // contato do Instagram não tem telefone: disparo é só pelo WhatsApp
+  const parts: SQL[] = [sql`c.affiliate_id = ${affiliateId}`, sql`not c.blocked`, sql`not c.opted_out`, sql`c.wa_id not like 'ig:%'`];
   if (!a.all) {
     // "com qualquer uma destas etiquetas OU em uma destas etapas" (como a tela diz)
     const any: SQL[] = [];

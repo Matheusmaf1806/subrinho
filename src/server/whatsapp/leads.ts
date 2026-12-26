@@ -24,6 +24,7 @@ import {
   waMessages,
   waStages,
   waTags,
+  type WaAccount,
   type WaLead,
   type WaLeadChecks,
   type WaLeadEffects,
@@ -36,8 +37,10 @@ import { fireTrigger, pickAgent } from "./automations";
 import { ensureDefaults, validateField } from "./crm";
 import { stampOrigin } from "./entry-links";
 import { DEFAULT_GRAPH_VERSION, GraphError } from "./graph";
-import { assign, defaultStageId, ensureConversation, openConversation, upsertContact } from "./inbox";
-import { fetchForm, inspectPageToken, inspectToken, isPermissionError, LeadGraph, setupWebhook, withAdFields, type MetaLead } from "./lead-graph";
+import { assign, defaultStageId, ensureConversation, openConversation, upsertContact, type InboundResult } from "./inbox";
+import { instagramAccountOf, receiveInstagram } from "./instagram";
+import { igHandle, igKey } from "./instagram-rules";
+import { fetchForm, inspectPageToken, inspectToken, instagramOfPage, isPermissionError, LeadGraph, setupInstagramWebhook, setupWebhook, withAdFields, type MetaLead } from "./lead-graph";
 import { fieldLabel, leadNote, leadTime, MAX_LEAD_ATTEMPTS, parseLeadgen, parseMetaJson, readLead, retryDelayMs, standardField } from "./lead-rules";
 import { pushLead } from "./push-notify";
 import { verifySignature } from "./signature";
@@ -126,7 +129,7 @@ export async function connectLeadPage(affiliateId: string, input: { token: strin
   const [cur] = await db.select().from(waLeadPages).where(eq(waLeadPages.pageId, page.id));
   if (cur && cur.affiliateId !== affiliateId) throw new WaError("Esta página já está conectada em outra agência");
   await ensureDefaults(affiliateId);
-  const creds = { pageName: page.name, appId: info.app.id, appName: info.app.name, graphVersion: DEFAULT_GRAPH_VERSION, accessToken: sealSecret(page.token), appSecret: sealSecret(c.secret), checks: { missing: info.missing, tokenExpiresAt: info.tokenExpiresAt } satisfies WaLeadChecks, status: "CONNECTED", statusDetail: null, nextSyncAt: new Date(), updatedAt: new Date() };
+  const creds = { pageName: page.name, appId: info.app.id, appName: info.app.name, graphVersion: DEFAULT_GRAPH_VERSION, accessToken: sealSecret(page.token), appSecret: sealSecret(c.secret), checks: { missing: info.missing, igMissing: info.igMissing, tokenExpiresAt: info.tokenExpiresAt } satisfies WaLeadChecks, status: "CONNECTED", statusDetail: null, nextSyncAt: new Date(), updatedAt: new Date() };
   let row: WaLeadPage | undefined;
   if (cur) {
     [row] = await db.update(waLeadPages).set(creds).where(eq(waLeadPages.id, cur.id)).returning();
@@ -163,6 +166,9 @@ export async function checkLeadPage(p: WaLeadPage, base: string, force = false):
   const checks: WaLeadChecks = {};
   let status = "CONNECTED";
   let detail: string | null = null;
+  const igAcc = await instagramAccountOf(p.id);
+  const igWanted = !!igAcc && igAcc.status !== "DISABLED";
+  let ig: { id: string; username: string | null } | null | undefined;
   try {
     const g = graphFor(p);
     const secret = openSecret(p.appSecret)!;
@@ -171,15 +177,33 @@ export async function checkLeadPage(p: WaLeadPage, base: string, force = false):
     const w = await setupWebhook(p.appId, secret, { url: webhookUrl(base, p.webhookKey), verifyToken: p.verifyToken, ours: (u) => u.startsWith(prefix), force });
     checks.webhook = w.state;
     checks.webhookDetail = w.detail;
+    // Instagram profissional ligado à página (para o Direct)
+    ig = await instagramOfPage(g, p.pageId);
+    const igOn = igWanted && !!ig && igKey(ig.id) === igAcc!.phoneNumberId;
     try {
       // subscribed_fields substitui a lista do app na página: mantém o que já estava ligado
       const subs = await g.call<{ data?: { id?: string; subscribed_fields?: string[] }[] }>("GET", `${p.pageId}/subscribed_apps`, { fields: "id,subscribed_fields" });
       const mine = subs.data?.find((a) => a.id === p.appId)?.subscribed_fields ?? [];
       if (!mine.includes("leadgen")) await g.call("POST", `${p.pageId}/subscribed_apps`, { subscribed_fields: [...mine, "leadgen"].join(",") });
       checks.subscribed = true;
+      if (igOn) {
+        // separado: se faltar permissão para as mensagens, o aviso de lead continua ligado
+        try {
+          if (!mine.includes("messages")) await g.call("POST", `${p.pageId}/subscribed_apps`, { subscribed_fields: [...new Set([...mine, "leadgen", "messages"])].join(",") });
+          checks.igSubscribed = true;
+        } catch (e) {
+          if (!(e instanceof GraphError)) throw e;
+          checks.igSubscribed = false;
+        }
+      }
     } catch (e) {
       if (!(e instanceof GraphError)) throw e;
       checks.subscribed = false;
+    }
+    if (igOn) {
+      const w2 = await setupInstagramWebhook(p.appId, secret, { url: webhookUrl(base, p.webhookKey), verifyToken: p.verifyToken, ours: (u) => u.startsWith(prefix), force });
+      checks.igWebhook = w2.state;
+      checks.igWebhookDetail = w2.detail;
     }
     await syncForms(p, g); // por último: se faltar permissão só aqui, o aviso na hora já ficou ligado
   } catch (e) {
@@ -191,9 +215,96 @@ export async function checkLeadPage(p: WaLeadPage, base: string, force = false):
       detail = e.message;
     }
   }
-  const [u] = await db.update(waLeadPages).set({ status, statusDetail: detail, checks: { ...p.checks, ...checks }, updatedAt: new Date() }).where(eq(waLeadPages.id, p.id)).returning();
+  const igPatch = ig !== undefined ? { igUserId: ig?.id ?? null, igUsername: ig?.username ?? null } : {};
+  const [u] = await db.update(waLeadPages).set({ status, statusDetail: detail, checks: { ...p.checks, ...checks }, ...igPatch, updatedAt: new Date() }).where(eq(waLeadPages.id, p.id)).returning();
+  if (igWanted) await syncInstagramAccount(igAcc!, u ?? p, { status, detail, checks, ig });
   await db.transaction((tx) => publish(tx, p.affiliateId, null, "contact"));
   return u ?? p;
+}
+
+/** Leva o resultado da conferência para a conta do Direct: token novo da página e o que impede de receber. */
+async function syncInstagramAccount(acc: WaAccount, p: WaLeadPage, r: { status: string; detail: string | null; checks: WaLeadChecks; ig: { id: string; username: string | null } | null | undefined }) {
+  let status = "CONNECTED";
+  let detail: string | null = null;
+  const missing = r.checks.igMissing ?? [];
+  if (r.status === "ERROR") [status, detail] = ["ERROR", r.detail];
+  else if (r.ig === null) [status, detail] = ["ERROR", "A página não tem mais um Instagram profissional ligado"];
+  else if (r.ig && igKey(r.ig.id) !== acc.phoneNumberId) [status, detail] = ["ERROR", `A página agora está ligada a outro Instagram (${igHandle(r.ig.username)}). Desligue e ligue o Direct de novo.`];
+  else if (missing.length) [status, detail] = ["ERROR", `Falta permissão para o Direct (${missing.join(", ")}). Entre com o Facebook de novo e aceite o acesso ao Instagram.`];
+  else if (r.checks.igWebhook === "OTHER") [status, detail] = ["ERROR", `O app já manda as mensagens do Instagram para outro sistema (${r.checks.igWebhookDetail ?? "outro endereço"})`];
+  else if (r.checks.igWebhook === "FAILED" || r.checks.igSubscribed === false) [status, detail] = ["ERROR", `Não foi possível ligar o aviso das mensagens do Instagram${r.checks.igWebhookDetail ? `: ${r.checks.igWebhookDetail}` : ""}`];
+  else if (r.detail) detail = r.detail; // instabilidade da Meta: segue ligado
+  const sameIg = r.ig && igKey(r.ig.id) === acc.phoneNumberId;
+  await db
+    .update(waAccounts)
+    .set({
+      status,
+      statusDetail: detail,
+      accessToken: p.accessToken,
+      appSecret: p.appSecret,
+      graphVersion: p.graphVersion,
+      wabaId: p.pageId,
+      verifiedName: p.pageName,
+      ...(sameIg ? { displayPhone: igHandle(r.ig!.username) } : {}),
+      lastCheckedAt: new Date(),
+      updatedAt: new Date(),
+    })
+    .where(eq(waAccounts.id, acc.id));
+  await db.transaction((tx) => publish(tx, acc.affiliateId, null, "account"));
+}
+
+/** Liga ou desliga o Direct do Instagram ligado à página. Ligado, ele vira mais uma conta na caixa de entrada. */
+export async function setInstagramDirect(affiliateId: string, id: string, on: boolean, base: string): Promise<WaLeadPage> {
+  const p = await leadPageOf(affiliateId, id);
+  const acc = await instagramAccountOf(p.id);
+  if (!on) {
+    if (acc) {
+      await db.update(waAccounts).set({ status: "DISABLED", statusDetail: "Desligado em Captação", updatedAt: new Date() }).where(eq(waAccounts.id, acc.id));
+      await stopInstagramMessages(p);
+      await db.transaction((tx) => publish(tx, affiliateId, null, "account"));
+    }
+    return p;
+  }
+  const g = graphFor(p);
+  const perms = await inspectPageToken(p.appId, openSecret(p.accessToken)!, openSecret(p.appSecret)!);
+  if (perms.igMissing.length) throw new WaError(`O acesso desta página não inclui as mensagens do Instagram (falta ${perms.igMissing.join(", ")}). Clique em Entrar com o Facebook, aceite o acesso ao Instagram e conecte a página de novo.`);
+  const ig = await instagramOfPage(g, p.pageId);
+  if (!ig) throw new WaError("Esta página não tem uma conta profissional do Instagram ligada. No Facebook, ligue o Instagram à página (Configurações da página › Contas vinculadas) e tente de novo.");
+  const key = igKey(ig.id);
+  const [taken] = await db.select().from(waAccounts).where(eq(waAccounts.phoneNumberId, key));
+  if (taken && taken.affiliateId !== affiliateId) throw new WaError("Este Instagram já está ligado em outra agência");
+  const values = {
+    channel: "INSTAGRAM",
+    leadPageId: p.id,
+    wabaId: p.pageId,
+    displayPhone: igHandle(ig.username),
+    verifiedName: p.pageName,
+    accessToken: p.accessToken,
+    appSecret: p.appSecret,
+    graphVersion: p.graphVersion,
+    status: "PENDING",
+    statusDetail: null,
+    updatedAt: new Date(),
+  };
+  if (taken) await db.update(waAccounts).set(values).where(eq(waAccounts.id, taken.id));
+  else await db.insert(waAccounts).values({ affiliateId, phoneNumberId: key, label: `Instagram ${igHandle(ig.username)}`, ...values, verifyToken: randomToken(18), webhookKey: randomToken(18) });
+  const [fresh] = await db.update(waLeadPages).set({ igUserId: ig.id, igUsername: ig.username }).where(eq(waLeadPages.id, p.id)).returning();
+  return checkLeadPage(fresh ?? p, base);
+}
+
+/** Tira o aviso de mensagens da página (o de lead continua). */
+async function stopInstagramMessages(p: WaLeadPage): Promise<void> {
+  try {
+    const g = graphFor(p);
+    const subs = await g.call<{ data?: { id?: string; subscribed_fields?: string[] }[] }>("GET", `${p.pageId}/subscribed_apps`, { fields: "id,subscribed_fields" });
+    const mine = subs.data?.find((a) => a.id === p.appId)?.subscribed_fields ?? [];
+    if (mine.includes("messages")) {
+      const rest = mine.filter((f) => f !== "messages");
+      await g.call(rest.length ? "POST" : "DELETE", `${p.pageId}/subscribed_apps`, rest.length ? { subscribed_fields: rest.join(",") } : {});
+    }
+  } catch {
+    // sem acesso: com a conta desligada, o que chegar é ignorado
+  }
 }
 
 /** Desliga a página. Os contatos e as respostas que já entraram continuam. */
@@ -204,11 +315,13 @@ export async function disconnectLeadPage(affiliateId: string, id: string): Promi
     const g = graphFor(p);
     const subs = await g.call<{ data?: { id?: string; subscribed_fields?: string[] }[] }>("GET", `${p.pageId}/subscribed_apps`, { fields: "id,subscribed_fields" });
     const mine = subs.data?.find((a) => a.id === p.appId)?.subscribed_fields ?? [];
-    const rest = mine.filter((f) => f !== "leadgen");
-    if (mine.includes("leadgen")) await g.call(rest.length ? "POST" : "DELETE", `${p.pageId}/subscribed_apps`, rest.length ? { subscribed_fields: rest.join(",") } : {});
+    const rest = mine.filter((f) => f !== "leadgen" && f !== "messages");
+    if (mine.includes("leadgen") || mine.includes("messages")) await g.call(rest.length ? "POST" : "DELETE", `${p.pageId}/subscribed_apps`, rest.length ? { subscribed_fields: rest.join(",") } : {});
   } catch {
     // token vencido: a Meta para de avisar sozinha quando o endereço deixa de responder
   }
+  // o Direct sai junto: as conversas ficam, mas sem o acesso da página não dá para responder
+  await db.update(waAccounts).set({ status: "DISABLED", statusDetail: "A página foi desconectada em Captação", updatedAt: new Date() }).where(and(eq(waAccounts.leadPageId, p.id), eq(waAccounts.channel, "INSTAGRAM")));
   await db.delete(waLeadPages).where(eq(waLeadPages.id, p.id));
 }
 
@@ -223,7 +336,7 @@ export async function verifyLeadWebhook(key: string, params: URLSearchParams): P
 }
 
 /** Confere a assinatura e guarda os leads avisados. Devolve os ids para processar depois da resposta. */
-export async function receiveLeadWebhook(key: string, raw: string, signature: string | null): Promise<{ status: number; body: string; ids: string[] }> {
+export async function receiveLeadWebhook(key: string, raw: string, signature: string | null): Promise<{ status: number; body: string; ids: string[]; effects?: InboundResult[] }> {
   const [p] = await db.select().from(waLeadPages).where(eq(waLeadPages.webhookKey, key));
   if (!p) return { status: 404, body: "Não encontrado", ids: [] };
   const secret = openSecret(p.appSecret);
@@ -234,6 +347,8 @@ export async function receiveLeadWebhook(key: string, raw: string, signature: st
   } catch {
     return { status: 400, body: "JSON inválido", ids: [] };
   }
+  // mensagens do Direct do Instagram chegam pelo mesmo endereço da página
+  if ((body as { object?: unknown } | null)?.object === "instagram") return { status: 200, body: "EVENT_RECEIVED", ids: [], effects: await receiveInstagram(p, body) };
   const ids: string[] = [];
   const pages = new Map<string, WaLeadPage | null>([[p.pageId, p]]);
   for (const ev of parseLeadgen(body)) {
@@ -316,7 +431,8 @@ async function applyAnswers(tx: Tx, affiliateId: string, current: Record<string,
 }
 
 async function accountFor(tx: Tx, p: WaLeadPage) {
-  const list = await tx.select().from(waAccounts).where(eq(waAccounts.affiliateId, p.affiliateId)).orderBy(asc(waAccounts.createdAt));
+  // lead tem telefone: conversa só pelo WhatsApp
+  const list = await tx.select().from(waAccounts).where(and(eq(waAccounts.affiliateId, p.affiliateId), eq(waAccounts.channel, "WHATSAPP"))).orderBy(asc(waAccounts.createdAt));
   return list.find((a) => a.id === p.accountId && a.status !== "DISABLED") ?? list.find((a) => a.status === "CONNECTED") ?? list.find((a) => a.status !== "DISABLED") ?? null;
 }
 
@@ -590,6 +706,8 @@ export type LeadPageRow = {
   lastWebhookAt: string | null;
   lastSyncAt: string | null;
   forms: { id: string; name: string; active: boolean; leads: number }[];
+  /** Instagram profissional ligado à página e, se já foi ligado, o Direct na caixa de entrada. */
+  instagram: { username: string | null; linked: boolean; direct: { status: string; statusDetail: string | null; lastWebhookAt: string | null } | null };
 };
 export type LeadRow = { id: string; name: string | null; phone: string | null; email: string | null; formName: string | null; adName: string | null; campaignName: string | null; answers: { label: string; value: string }[]; status: string; error: string | null; conversationId: string | null; at: string };
 
@@ -601,6 +719,12 @@ export async function leadsOverview(affiliateId: string, base: string): Promise<
     db.select({ n: sql<number>`count(*)::int` }).from(waLeads).where(and(eq(waLeads.affiliateId, affiliateId), inArray(waLeads.status, ["PENDING", "FAILED"]))),
   ]);
   const forms = pages.length ? await db.select({ leadPageId: waLeadForms.leadPageId, formId: waLeadForms.formId, name: waLeadForms.name, status: waLeadForms.status }).from(waLeadForms).where(inArray(waLeadForms.leadPageId, pages.map((x) => x.id))).orderBy(waLeadForms.name) : [];
+  const igs = pages.length
+    ? await db
+        .select({ leadPageId: waAccounts.leadPageId, status: waAccounts.status, statusDetail: waAccounts.statusDetail, lastWebhookAt: waAccounts.lastWebhookAt })
+        .from(waAccounts)
+        .where(and(eq(waAccounts.channel, "INSTAGRAM"), inArray(waAccounts.leadPageId, pages.map((x) => x.id))))
+    : [];
   const n = new Map(counts.rows.map((c) => [c.form_id, Number(c.n)]));
   return {
     pages: pages.map((x) => ({
@@ -618,6 +742,11 @@ export async function leadsOverview(affiliateId: string, base: string): Promise<
       lastWebhookAt: x.lastWebhookAt?.toISOString() ?? null,
       lastSyncAt: x.lastSyncAt?.toISOString() ?? null,
       forms: forms.filter((f) => f.leadPageId === x.id).map((f) => ({ id: f.formId, name: f.name, active: !f.status || f.status === "ACTIVE", leads: n.get(f.formId) ?? 0 })),
+      instagram: (() => {
+        const mine = igs.filter((a) => a.leadPageId === x.id);
+        const d = mine.find((a) => a.status !== "DISABLED") ?? mine[0];
+        return { username: x.igUsername, linked: !!x.igUserId, direct: d ? { status: d.status, statusDetail: d.statusDetail, lastWebhookAt: d.lastWebhookAt?.toISOString() ?? null } : null };
+      })(),
     })),
     leads: leads.map((l) => ({ id: l.id, name: l.name, phone: l.phone, email: l.email, formName: l.formName, adName: l.adName, campaignName: l.campaignName, answers: l.answers.map((a) => ({ label: a.label, value: a.value })), status: l.status, error: l.lastError, conversationId: l.conversationId, at: l.leadAt.toISOString() })),
     pending: p?.n ?? 0,

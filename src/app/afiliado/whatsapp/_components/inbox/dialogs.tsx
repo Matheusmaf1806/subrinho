@@ -210,7 +210,8 @@ export function NewConversationDialog({
   /** Já preenchido (ex.: cartão de contato recebido numa conversa). */
   initial?: { phone: string; name: string; accountId?: string } | null;
 }) {
-  const usable = boot.accounts.filter((a) => a.status !== "DISABLED");
+  // no Instagram a conversa só começa quando o cliente escreve
+  const usable = boot.accounts.filter((a) => a.status !== "DISABLED" && a.channel !== "INSTAGRAM");
   const [accountId, setAccountId] = useState(usable[0]?.id ?? "");
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");

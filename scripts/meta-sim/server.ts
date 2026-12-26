@@ -333,6 +333,20 @@ const server = createServer(async (req, res) => {
       return;
     }
 
+    // cliente manda mensagem no Direct do Instagram (corpo opcional: from, name, username, text, attachment, reactTo, readUpTo)
+    if (url.pathname === "/sim/ig" && req.method === "POST") {
+      const b = (await readBody(req)).toString("utf8");
+      const r = await leadSim.igMessage(b ? JSON.parse(b) : {});
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify(r));
+      return;
+    }
+    // o que a conta mandou pelo Direct
+    if (url.pathname === "/sim/ig/sent" && req.method === "GET") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify(leadSim.igSent));
+      return;
+    }
     // alguém preenche o formulário da Meta (corpo opcional: phone, name, email, ad, notify)
     if (url.pathname === "/sim/lead" && req.method === "POST") {
       const b = (await readBody(req)).toString("utf8");

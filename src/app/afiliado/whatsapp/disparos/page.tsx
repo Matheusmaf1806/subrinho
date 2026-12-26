@@ -30,5 +30,6 @@ export default async function WhatsappBroadcastsPage() {
     finishedAt: b.finishedAt?.toISOString() ?? null,
     createdAt: b.createdAt.toISOString(),
   }));
-  return <Broadcasts rows={rows} boot={boot} />;
+  // disparo usa modelo aprovado: só números do WhatsApp
+  return <Broadcasts rows={rows} boot={{ ...boot, accounts: boot.accounts.filter((a) => a.channel === "WHATSAPP") }} />;
 }

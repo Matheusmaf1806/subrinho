@@ -12,7 +12,7 @@ import { applyContactSync, importHistory } from "./coexistence";
 import { pushCall } from "./push-notify";
 import { parseWebhook } from "./parse";
 import { verifySignature } from "./signature";
-import { clientFor, publish, WaError } from "./store";
+import { clientFor, isInstagram, publish, WaError } from "./store";
 import { templateName } from "./template-build";
 
 export type AccountInput = { label?: string | null; phoneNumberId: string; wabaId: string; accessToken?: string | null; appSecret?: string | null; graphVersion?: string | null };
@@ -41,6 +41,7 @@ export async function saveAccount(affiliateId: string, input: AccountInput, id?:
   if (id) {
     const [cur] = await db.select().from(waAccounts).where(and(eq(waAccounts.id, id), eq(waAccounts.affiliateId, affiliateId)));
     if (!cur) throw new WaError("Conexão não encontrada");
+    if (isInstagram(cur)) throw new WaError("O Instagram usa o acesso da página: troque em Captação");
     const [u] = await db
       .update(waAccounts)
       .set({
@@ -66,7 +67,15 @@ export async function saveAccount(affiliateId: string, input: AccountInput, id?:
 }
 
 /** Consulta o número na Meta: nome verificado, qualidade, limite. Também inscreve o app no WABA. */
-export async function checkAccount(account: WaAccount): Promise<WaAccount> {
+export async function checkAccount(account: WaAccount, base?: string): Promise<WaAccount> {
+  // Direct do Instagram: a conferência é a da página em Captação
+  if (isInstagram(account)) {
+    if (!account.leadPageId) throw new WaError("Este Instagram perdeu a página. Em Captação, conecte a página e ligue o Direct de novo.");
+    const { checkLeadPage, leadPageOf } = await import("./leads");
+    await checkLeadPage(await leadPageOf(account.affiliateId, account.leadPageId), base || process.env.APP_URL || "");
+    const [u] = await db.select().from(waAccounts).where(eq(waAccounts.id, account.id));
+    return u ?? account;
+  }
   try {
     const c = clientFor(account);
     const info = await c.phoneNumber();

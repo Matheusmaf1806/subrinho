@@ -42,6 +42,7 @@ export function brVariants(waId: string): string[] {
 /** +55 11 98765-4321 */
 export function formatPhone(waId: string | null | undefined): string {
   if (!waId) return "";
+  if (waId.startsWith("ig:")) return "Instagram";
   const m = waId.match(/^55(\d{2})(\d{4,5})(\d{4})$/);
   if (m) return `+55 ${m[1]} ${m[2]}-${m[3]}`;
   return `+${waId}`;

@@ -1,9 +1,11 @@
 import { after } from "next/server";
+import { runEffects } from "@/server/whatsapp/accounts";
 import { processLead, receiveLeadWebhook, verifyLeadWebhook } from "@/server/whatsapp/leads";
 import { runTick, tickThrottled } from "@/server/whatsapp/scheduler";
 
 /**
- * Aviso de lead dos formulários da Meta (campo "leadgen" da página).
+ * Aviso de lead dos formulários da Meta (campo "leadgen" da página) e mensagens do Direct do Instagram
+ * (objeto "instagram" do mesmo app, no mesmo endereço).
  * GET: verificação (hub.challenge). POST: grava o id do lead antes de responder 200 (se falhar, a Meta
  * reenvia) e busca as respostas logo depois.
  */
@@ -23,6 +25,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ key: st
     const r = await receiveLeadWebhook(key, raw, req.headers.get("x-hub-signature-256"));
     if (r.status === 200)
       after(async () => {
+        await runEffects(r.effects);
         for (const id of r.ids) await processLead(id).catch((e) => console.error("[whatsapp] lead:", e instanceof Error ? e.message : e));
         if (!tickThrottled(20_000)) await runTick(25_000).catch((e) => console.error("[whatsapp] agendador:", e));
       });

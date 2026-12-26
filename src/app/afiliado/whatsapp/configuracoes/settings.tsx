@@ -73,6 +73,8 @@ export type SettingsData = {
   accounts: {
     id: string;
     label: string | null;
+    /** WHATSAPP ou INSTAGRAM (Direct ligado em Captação: sem credenciais, webhook, ligações nem coexistência aqui). */
+    channel: "WHATSAPP" | "INSTAGRAM";
     phoneNumberId: string;
     wabaId: string;
     displayPhone: string | null;
@@ -276,6 +278,76 @@ function Accounts({ data }: { data: SettingsData }) {
           label: a.status,
           tone: "neutral" as const,
         };
+        if (a.channel === "INSTAGRAM")
+          return (
+            <Section
+              key={a.id}
+              title={
+                <span className="flex flex-wrap items-center gap-2">
+                  {a.label || a.displayPhone || "Instagram"}{" "}
+                  <span className={badge(st.tone)}>{st.label}</span>
+                </span>
+              }
+              description={`Direct do Instagram${a.verifiedName ? ` · página ${a.verifiedName}` : ""}`}
+              actions={
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    className={btn("secondary", "sm")}
+                    disabled={!!busy}
+                    onClick={() =>
+                      run(
+                        "account.check",
+                        { id: a.id },
+                        { ok: "Conexão testada", key: `check-${a.id}` },
+                      )
+                    }
+                  >
+                    {busy === `check-${a.id}` ? (
+                      <Spinner />
+                    ) : (
+                      <RefreshCw className="h-3.5 w-3.5" />
+                    )}{" "}
+                    Testar
+                  </button>
+                  <a
+                    href="/afiliado/whatsapp/captacao"
+                    className={btn("ghost", "sm")}
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" /> Abrir em Captação
+                  </a>
+                </div>
+              }
+            >
+              {a.statusDetail && a.status !== "CONNECTED" && (
+                <p className="mb-4 flex items-start gap-2 rounded-xl bg-wa-danger/10 px-3 py-2 text-[13px] text-wa-danger">
+                  <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />{" "}
+                  {a.statusDetail}
+                </p>
+              )}
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-[13px]">
+                <Info
+                  label="Último aviso da Meta"
+                  value={a.lastWebhookAt ? ago(a.lastWebhookAt) : "Nenhum ainda"}
+                />
+                <Info
+                  label="Última checagem"
+                  value={a.lastCheckedAt ? ago(a.lastCheckedAt) : "Nunca"}
+                />
+                <Info label="ID da página" value={a.wabaId} mono />
+                <Info
+                  label="ID do Instagram"
+                  value={a.phoneNumberId.replace(/^ig:/, "")}
+                  mono
+                />
+              </dl>
+              <p className="mt-4 border-t border-wa-line pt-4 text-[12px] text-wa-muted">
+                O acesso vem da página conectada em Captação: é lá que o Direct
+                liga e desliga. Horário, boas-vindas, ausência e IA deste
+                Instagram ficam nas outras abas, como num número.
+              </p>
+            </Section>
+          );
         return (
           <Section
             key={a.id}

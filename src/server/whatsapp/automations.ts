@@ -147,7 +147,7 @@ async function resolveConversation(run: { affiliateId: string; contactId: string
   const [acc] = await db
     .select()
     .from(waAccounts)
-    .where(and(eq(waAccounts.affiliateId, run.affiliateId), automation.accountId ? eq(waAccounts.id, automation.accountId) : sql`${waAccounts.status} <> 'DISABLED'`))
+    .where(and(eq(waAccounts.affiliateId, run.affiliateId), automation.accountId ? eq(waAccounts.id, automation.accountId) : and(sql`${waAccounts.status} <> 'DISABLED'`, eq(waAccounts.channel, "WHATSAPP"))))
     .orderBy(waAccounts.createdAt)
     .limit(1);
   if (!acc) return null;

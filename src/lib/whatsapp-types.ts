@@ -93,7 +93,8 @@ export type Bootstrap = {
   fields: { key: string; label: string; type: string; options: string[] }[];
   snippets: { id: string; shortcut: string; title: string; body: string; fileId: string | null }[];
   templates: { id: string; accountId: string; name: string; language: string; category: string; status: string; components: unknown[] }[];
-  accounts: { id: string; label: string | null; displayPhone: string | null; verifiedName: string | null; status: string; qualityRating: string | null }[];
+  /** channel: WHATSAPP ou INSTAGRAM (Direct, sem modelos, ligações nem localização). */
+  accounts: { id: string; label: string | null; displayPhone: string | null; verifiedName: string | null; status: string; qualityRating: string | null; channel: "WHATSAPP" | "INSTAGRAM" }[];
   automations: { id: string; name: string }[];
   closeCategories: string[];
   head: number;
