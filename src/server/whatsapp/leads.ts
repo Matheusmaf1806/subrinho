@@ -274,7 +274,8 @@ export async function instagramCommentsSetup(affiliateId: string, accountId: str
   if (acc.status === "DISABLED" || !acc.leadPageId) return { ok: false, problem: "O Direct desta conta está desligado. Ligue em Captação.", igUserId, username };
   let [p] = await db.select().from(waLeadPages).where(eq(waLeadPages.id, acc.leadPageId));
   if (!p) return { ok: false, problem: "A página desta conta foi desconectada. Conecte de novo em Captação.", igUserId, username };
-  if (p.checks.igComments !== "OK") p = await checkLeadPage(p, base);
+  // falta de permissão já conhecida: só muda com novo Entrar com o Facebook (que refaz a conferência)
+  if (p.checks.igComments !== "OK" && !p.checks.igCommentsMissing?.length) p = await checkLeadPage(p, base);
   const missing = p.checks.igCommentsMissing ?? [];
   if (missing.length) return { ok: false, problem: "Falta a permissão de comentários do Instagram. Em Captação, clique em Entrar com o Facebook e aprove de novo.", igUserId, username };
   if (p.checks.igComments === "FAILED") return { ok: false, problem: "A Meta recusou o aviso de comentários para este app. Enquanto o app não for aprovado na análise da Meta, isso pode acontecer.", igUserId, username };

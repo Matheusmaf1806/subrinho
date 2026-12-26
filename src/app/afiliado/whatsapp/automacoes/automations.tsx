@@ -718,6 +718,7 @@ function CommentConfig({ trigger: t, accountId, onChange }: { trigger: WaComment
   const [posts, setPosts] = useState<{ media: Post[]; error: string | null; ready: Ready | null } | null>(null);
   const [tick, setTick] = useState(0);
   const [mode, setMode] = useState<"any" | "some">(t.mediaIds.length ? "some" : "any");
+  const [broken, setBroken] = useState<Set<string>>(() => new Set());
   useEffect(() => {
     if (!accountId) return;
     let live = true;
@@ -806,9 +807,9 @@ function CommentConfig({ trigger: t, accountId, onChange }: { trigger: WaComment
                           onClick={() => toggle(p)}
                           className={cx("relative block aspect-square w-full overflow-hidden rounded-xl bg-wa-sunken ring-2 transition", on ? "ring-wa-accent" : "ring-transparent hover:ring-wa-line-strong")}
                         >
-                          {p.thumb ? (
-                            // miniaturas vêm do CDN do Instagram
-                            <img src={p.thumb} alt={p.caption?.slice(0, 80) || "Post do Instagram"} loading="lazy" referrerPolicy="no-referrer" className={cx("h-full w-full object-cover", !on && picked.size > 0 && "opacity-60")} />
+                          {p.thumb && !broken.has(p.id) ? (
+                            // miniaturas vêm do CDN do Instagram e expiram: sem imagem, mostra a legenda
+                            <img src={p.thumb} alt={p.caption?.slice(0, 80) || "Post do Instagram"} loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken((x) => new Set(x).add(p.id))} className={cx("h-full w-full object-cover", !on && picked.size > 0 && "opacity-60")} />
                           ) : (
                             <span className="grid h-full place-items-center p-2 text-center text-[11px] text-wa-muted">{p.caption?.slice(0, 60) || "Post"}</span>
                           )}

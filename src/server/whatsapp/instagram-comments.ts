@@ -7,7 +7,7 @@
  * Se o servidor cair no meio, o agendador retoma os comentários pendentes. Mandar de novo não duplica: a Meta
  * só aceita uma resposta privada por comentário.
  */
-import { and, asc, eq, inArray, lt, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, lt, ne, sql } from "drizzle-orm";
 import { db } from "@/server/db";
 import { affiliates } from "@/server/db/schema";
 import { waAccounts, waAutomations, waContacts, waConversations, waIgComments, waMessages, type WaAccount, type WaAutomation, type WaCommentTrigger, type WaIgComment } from "@/server/db/whatsapp-schema";
@@ -55,26 +55,44 @@ export async function processComment(id: string): Promise<WaIgComment["status"] 
   if (!acc || acc.status === "DISABLED") return done("SKIPPED", { detail: "O Direct desta conta está desligado" });
   if (Date.now() - c.createdAt.getTime() > IG_PRIVATE_REPLY_DAYS * 86400_000) return done("SKIPPED", { detail: "Passaram 7 dias do comentário: a Meta não deixa mais responder no Direct" });
 
-  const automation = await automationFor(acc, c);
+  // retomada: a automação já reservada continua valendo enquanto estiver ligada
+  const kept = c.automationId ? (await db.select().from(waAutomations).where(and(eq(waAutomations.id, c.automationId), eq(waAutomations.active, true))))[0] : undefined;
+  const automation = kept ?? (await automationFor(acc, c));
   if (!automation) return done("SKIPPED", { detail: "Nenhuma automação ligada para este comentário" });
   const t = automation.trigger as WaCommentTrigger;
+  // o Direct já saiu numa tentativa anterior (o servidor caiu antes de terminar): só falta registrar
+  const resumed = !!c.dmMessageId;
 
-  // uma vez por pessoa em cada post (ou em todos, com "uma vez por contato")
-  if (c.fromIgId) {
-    const again = await db
-      .select({ id: waIgComments.id })
-      .from(waIgComments)
-      .where(
-        and(
-          eq(waIgComments.automationId, automation.id),
-          eq(waIgComments.accountId, acc.id),
-          eq(waIgComments.fromIgId, c.fromIgId),
-          eq(waIgComments.status, "SENT"),
-          automation.oncePerContact ? sql`true` : c.mediaId ? eq(waIgComments.mediaId, c.mediaId) : sql`${waIgComments.mediaId} is null`,
-        ),
-      )
-      .limit(1);
-    if (again.length) return done("SKIPPED", { automationId: automation.id, detail: automation.oncePerContact ? "Esta pessoa já recebeu a mensagem desta automação" : "Esta pessoa já recebeu a mensagem por este post" });
+  if (!resumed) {
+    // uma vez por pessoa em cada post (ou em todos, com "uma vez por contato"). A trava por pessoa impede que dois
+    // comentários seguidos, tratados ao mesmo tempo, mandem duas mensagens
+    const taken = await db.transaction(async (tx) => {
+      if (c.fromIgId) {
+        await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`igc:${automation.id}:${c.fromIgId}`}))`);
+        const [other] = await tx
+          .select({ status: waIgComments.status })
+          .from(waIgComments)
+          .where(
+            and(
+              eq(waIgComments.automationId, automation.id),
+              eq(waIgComments.accountId, acc.id),
+              eq(waIgComments.fromIgId, c.fromIgId),
+              ne(waIgComments.id, c.id),
+              inArray(waIgComments.status, ["SENT", "PENDING"]),
+              automation.oncePerContact ? sql`true` : c.mediaId ? eq(waIgComments.mediaId, c.mediaId) : sql`${waIgComments.mediaId} is null`,
+            ),
+          )
+          .limit(1);
+        if (other) return other.status;
+      }
+      await tx.update(waIgComments).set({ automationId: automation.id }).where(eq(waIgComments.id, id));
+      return null;
+    });
+    if (taken)
+      return done("SKIPPED", {
+        automationId: automation.id,
+        detail: taken === "PENDING" ? "Esta pessoa já está recebendo a mensagem por outro comentário" : automation.oncePerContact ? "Esta pessoa já recebeu a mensagem desta automação" : "Esta pessoa já recebeu a mensagem por este post",
+      });
   }
 
   const [known] = c.fromIgId ? await db.select().from(waContacts).where(and(eq(waContacts.affiliateId, acc.affiliateId), eq(waContacts.waId, igKey(c.fromIgId)))) : [];
@@ -86,25 +104,31 @@ export async function processComment(id: string): Promise<WaIgComment["status"] 
 
   const client = igClientFor(acc);
   let sent: { mid: string; igsid: string | null };
-  try {
-    sent = await client.privateReply(c.commentId, dm);
-  } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    // instabilidade: o agendador tenta de novo (a trava de handled_at vence em 2 minutos)
-    if (e instanceof GraphError && e.retryable) {
-      await db.update(waIgComments).set({ detail: msg.slice(0, 300) }).where(eq(waIgComments.id, id));
-      return "PENDING";
+  if (resumed) sent = { mid: c.dmMessageId!, igsid: null };
+  else {
+    try {
+      sent = await client.privateReply(c.commentId, dm);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      // instabilidade: o agendador tenta de novo (a trava de handled_at vence em 2 minutos)
+      if (e instanceof GraphError && e.retryable) {
+        await db.update(waIgComments).set({ detail: msg.slice(0, 300) }).where(eq(waIgComments.id, id));
+        return "PENDING";
+      }
+      return done("FAILED", { automationId: automation.id, detail: msg.slice(0, 300) });
     }
-    return done("FAILED", { automationId: automation.id, detail: msg.slice(0, 300) });
+    // guardado na hora: se algo cair daqui para frente, a retomada não manda de novo
+    await db.update(waIgComments).set({ dmMessageId: sent.mid, detail: null }).where(eq(waIgComments.id, id));
   }
 
   // resposta pública: falhar aqui não desfaz o Direct
-  let replyId: string | null = null;
+  let replyId: string | null = c.replyId;
   let replyError: string | null = null;
-  const reply = pickReply(t.publicReplies ?? []);
+  const reply = replyId ? null : pickReply(t.publicReplies ?? []);
   if (reply) {
     try {
       replyId = (await client.replyComment(c.commentId, renderVars(reply, vars).slice(0, 2000))) || null;
+      if (replyId) await db.update(waIgComments).set({ replyId }).where(eq(waIgComments.id, id));
     } catch (e) {
       replyError = `Resposta pública: ${e instanceof Error ? e.message : String(e)}`.slice(0, 300);
     }
@@ -142,6 +166,9 @@ async function automationFor(acc: WaAccount, c: WaIgComment): Promise<WaAutomati
 async function recordConversation(acc: WaAccount, c: WaIgComment, post: { caption: string | null; permalink: string | null } | null, a: WaAutomation, igsid: string, dm: string, mid: string) {
   const now = new Date();
   return db.transaction(async (tx) => {
+    // retomada depois de registrar: não repete a nota nem a mensagem
+    const [done] = await tx.select({ id: waMessages.conversationId, contactId: waMessages.contactId }).from(waMessages).where(and(eq(waMessages.waMessageId, mid), eq(waMessages.accountId, acc.id)));
+    if (done?.contactId) return { id: done.id, contactId: done.contactId };
     const { contact: found, created } = await upsertContact(tx, acc.affiliateId, igKey(igsid), { profileName: c.username, source: "INBOUND", defaultStageId: await defaultStageId(tx, acc.affiliateId) });
     if (!found.igUsername && c.username) await tx.update(waContacts).set({ igUsername: c.username, updatedAt: now }).where(eq(waContacts.id, found.id));
     // origem pelo post: "De onde vieram os leads" compara os posts

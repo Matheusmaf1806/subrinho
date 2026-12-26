@@ -284,9 +284,9 @@ describe.skipIf(!url)("comentou no post, recebeu no Direct (Meta simulada)", () 
   it("a Meta recusa a resposta privada: o erro fica anotado", async () => {
     const r = await comment({ from: "17841499000000008", username: "leo", text: "eu quero", mediaId: P1 });
     expect(await row(r.commentId)).toMatchObject({ status: "SENT" });
-    // tratar de novo o mesmo comentário: a Meta só aceita uma resposta privada por comentário
+    // como se a conta já tivesse respondido por fora (pelo app do Instagram): a Meta só aceita uma por comentário
     const id = (await row(r.commentId)).id;
-    await D.db.update(s.waIgComments).set({ status: "PENDING", handledAt: null }).where(orm.eq(s.waIgComments.id, id));
+    await D.db.update(s.waIgComments).set({ status: "PENDING", handledAt: null, dmMessageId: null, replyId: null }).where(orm.eq(s.waIgComments.id, id));
     expect(await C.processComment(id)).toBe("FAILED");
     expect(await row(r.commentId)).toMatchObject({ status: "FAILED", detail: expect.stringMatching(/already has a private reply/) });
   });
@@ -297,7 +297,8 @@ describe.skipIf(!url)("comentou no post, recebeu no Direct (Meta simulada)", () 
     // maria (post 1 e post 3) e lia receberam; leo ficou com erro; o resto não casou ou foi pulado
     expect(m.comments).toMatchObject({ sent: 3, failed: 1 });
     const recent = await C.recentComments(a1, main);
-    expect(recent[0]).toMatchObject({ username: "leo", status: "FAILED" });
+    // a hora do comentário vem da Meta em segundos: comentários do mesmo segundo empatam
+    expect(recent.find((x) => x.username === "leo")).toMatchObject({ status: "FAILED", detail: expect.stringMatching(/private reply/) });
   });
 
   it("sem a permissão de comentários, explica o que fazer", async () => {
@@ -307,6 +308,9 @@ describe.skipIf(!url)("comentou no post, recebeu no Direct (Meta simulada)", () 
     const ready = await L.instagramCommentsSetup(a1, acc.id, BASE);
     expect(ready).toMatchObject({ ok: false, problem: expect.stringMatching(/Entrar com o Facebook/) });
     sim.config.scopes = all;
+    // sem pedir de novo à Meta a cada abertura do editor: só muda depois de entrar com o Facebook ou Testar conexão
+    expect(await L.instagramCommentsSetup(a1, acc.id, BASE)).toMatchObject({ ok: false });
+    await L.checkLeadPage((await D.db.select().from(s.waLeadPages).where(orm.eq(s.waLeadPages.id, page.id)))[0], BASE);
     expect(await L.instagramCommentsSetup(a1, acc.id, BASE)).toMatchObject({ ok: true });
   });
 
@@ -316,5 +320,55 @@ describe.skipIf(!url)("comentou no post, recebeu no Direct (Meta simulada)", () 
     await comment({ from: "17841499000000009", username: "ana", text: "eu quero", mediaId: P1 });
     expect(sim.igSent.length).toBe(before);
     await L.setInstagramDirect(a1, page.id, true, BASE);
+  });
+
+  it("dois comentários seguidos da mesma pessoa, tratados ao mesmo tempo: uma mensagem só", async () => {
+    const ids: string[] = [];
+    const keyOf = (u: string) => new URL(u).pathname.split("/").pop()!;
+    // só grava (como antes do 200); o tratamento vem depois, em paralelo
+    sim.setDelivery(async (u, raw, sig) => {
+      ids.push(...((await L.receiveLeadWebhook(keyOf(u), raw, sig)).comments ?? []));
+    });
+    await comment({ from: "17841499000000010", username: "duda", text: "eu quero", mediaId: P1 });
+    await comment({ from: "17841499000000010", username: "duda", text: "EU QUERO!!", mediaId: P1 });
+    sim.setDelivery(async (u, raw, sig) => {
+      const r = await L.receiveLeadWebhook(keyOf(u), raw, sig);
+      await A.runEffects(r.effects);
+      for (const id of r.comments ?? []) await C.processComment(id);
+    });
+    const before = sim.igSent.length;
+    const out = await Promise.all(ids.map((id) => C.processComment(id)));
+    expect(out.sort()).toEqual(["SENT", "SKIPPED"]);
+    expect(sim.igSent.length).toBe(before + 1);
+  });
+
+  it("retomada depois de mandar: não manda de novo nem repete a nota", async () => {
+    const r = await comment({ from: "17841499000000011", username: "gabi", text: "eu quero", mediaId: P1 });
+    const first = await row(r.commentId);
+    expect(first).toMatchObject({ status: "SENT", dmMessageId: expect.any(String), replyId: expect.any(String) });
+    const conv = await convOf(first.contactId!);
+    const count = (await msgs(conv.id)).length;
+    const [sent, replies] = [sim.igSent.length, sim.igReplies.length];
+    // como se o servidor tivesse caído antes de terminar
+    await D.db.update(s.waIgComments).set({ status: "PENDING", handledAt: null }).where(orm.eq(s.waIgComments.id, first.id));
+    expect(await C.processComment(first.id)).toBe("SENT");
+    expect([sim.igSent.length, sim.igReplies.length]).toEqual([sent, replies]);
+    expect((await msgs(conv.id)).length).toBe(count);
+    expect(await row(r.commentId)).toMatchObject({ status: "SENT", dmMessageId: first.dmMessageId, contactId: first.contactId });
+  });
+
+  it("caiu antes de registrar: a retomada registra contato e conversa sem mandar de novo", async () => {
+    const r = await comment({ from: "17841499000000012", username: "theo", text: "eu quero", mediaId: P1 });
+    const first = await row(r.commentId);
+    const c = await contactOf("ig:17841499000000012");
+    // apaga o que foi registrado, mantendo o id da mensagem enviada
+    await D.db.delete(s.waContacts).where(orm.eq(s.waContacts.id, c.id));
+    await D.db.update(s.waIgComments).set({ status: "PENDING", handledAt: null }).where(orm.eq(s.waIgComments.id, first.id));
+    const sent = sim.igSent.length;
+    expect(await C.processComment(first.id)).toBe("SENT");
+    expect(sim.igSent.length).toBe(sent);
+    const again = await contactOf("ig:17841499000000012");
+    expect(again).toMatchObject({ originKind: "COMMENT", igUsername: "theo" });
+    expect((await msgs((await convOf(again.id)).id)).find((m) => m.direction === "OUT")).toMatchObject({ waMessageId: first.dmMessageId });
   });
 });
