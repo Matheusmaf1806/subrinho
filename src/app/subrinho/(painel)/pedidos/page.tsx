@@ -10,6 +10,7 @@ import { brl, date, dateTime, ORDER_STATUS_LABEL, orderNumber } from "@/lib/form
 import { OrderStatusBadge, PayoutStatusBadge } from "../../_components/bits";
 import { isIsoDate } from "../../_lib/dates";
 import { isUuid } from "../../_lib/form";
+import { formatDocument } from "@/lib/br";
 
 export const metadata = { title: "Pedidos" };
 
@@ -150,7 +151,7 @@ export default async function SubrinhoOrdersPage({ searchParams }: { searchParam
                     </Td>
                     <Td>
                       <div className="font-semibold">{o.payerData.name}</div>
-                      {o.payerData.document && <div className="text-xs text-muted">{o.payerData.document}</div>}
+                      {o.payerData.document && <div className="text-xs text-muted">{formatDocument(o.payerData.document)}</div>}
                     </Td>
                     <Td className="whitespace-nowrap text-xs">
                       <div>{dateTime(o.createdAt)}</div>

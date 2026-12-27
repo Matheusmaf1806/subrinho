@@ -47,6 +47,7 @@ import { InvoiceList } from "@/components/invoice-list";
 import { todayLocal } from "@/lib/tz";
 import { InlineActionButton } from "../../../_components/inline-action";
 import { cancelInvoiceAction, registerOrderInvoiceAction } from "../../notas/actions";
+import { formatDocument } from "@/lib/br";
 
 function cancelSimulation(code: string): boolean {
   try {
@@ -81,7 +82,7 @@ function Person({ p, extra }: { p: PersonData | null | undefined; extra?: ReactN
       <p className="font-semibold text-ink">{p.name}</p>
       {p.email && <p className="break-all">{p.email}</p>}
       {p.phone && <p>{p.phone}</p>}
-      {p.document && <p>CPF/CNPJ: {p.document}</p>}
+      {p.document && <p>CPF/CNPJ: {formatDocument(p.document)}</p>}
       {p.birthDate && <p>Nascimento: {date(p.birthDate)}</p>}
       {address && <p className="text-muted">{address}</p>}
       {extra}

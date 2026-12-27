@@ -290,7 +290,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             <ul className="space-y-1">
               {order.travelers.map((t, i) => (
                 <li key={i}>
-                  <span className="font-semibold">{t.name}</span> {t.document ? <span className="text-muted">· {t.document}</span> : null}
+                  <span className="font-semibold">{t.name}</span> {t.document ? <span className="text-muted">· {formatDocument(t.document)}</span> : null}
                 </li>
               ))}
             </ul>

@@ -12,6 +12,7 @@ import { getOrderForAffiliate, type AffiliateOrderItemView } from "@/server/orde
 import { CATEGORY_LABEL } from "@/server/suppliers/types";
 import { addressLine, bookingStatusLabel, isUuid, paymentLabel, VIEW_PAGE_LABEL, viewerLabel } from "../../../_lib/helpers";
 import { registerAgencyBookingAction } from "./actions";
+import { formatDocument } from "@/lib/br";
 
 type Params = Promise<{ id: string }>;
 
@@ -99,7 +100,7 @@ export default async function AfiliadoPedidoDetalhePage({ params }: { params: Pa
                       {i + 1}. {t.name}
                     </span>
                     <span className="text-muted">
-                      {[t.document && `Documento ${t.document}`, t.birthDate && `Nasc. ${date(t.birthDate)}`, t.email, t.phone].filter(Boolean).join(" · ") || "-"}
+                      {[t.document && `Documento ${formatDocument(t.document)}`, t.birthDate && `Nasc. ${date(t.birthDate)}`, t.email, t.phone].filter(Boolean).join(" · ") || "-"}
                     </span>
                   </li>
                 ))}
