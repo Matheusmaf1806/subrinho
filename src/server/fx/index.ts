@@ -9,24 +9,57 @@ import type { FxTable } from "@/server/pricing/cart-pricing";
 
 export const FOREIGN_CURRENCIES: Exclude<Currency, "BRL">[] = ["USD", "EUR"];
 
-export type FxQuote = { currency: Exclude<Currency, "BRL">; rate: string };
+/** source: quando a cotação veio de outra fonte que não o provedor (ex.: a reserva). */
+export type FxQuote = { currency: Exclude<Currency, "BRL">; rate: string; source?: string };
 
 export interface FxProvider {
   name: string;
   fetch(): Promise<FxQuote[]>;
 }
 
-/** AwesomeAPI (pública) — útil como referência/fallback. */
+async function awesomeApiQuotes(): Promise<FxQuote[]> {
+  // Sem chave, a AwesomeAPI limita por IP e responde 429 a servidores compartilhados (como a Vercel).
+  // Com AWESOMEAPI_KEY (conta grátis em awesomeapi.com.br, 100 mil consultas/mês) vai no x-api-key.
+  const key = process.env.AWESOMEAPI_KEY?.trim();
+  const res = await fetch("https://economia.awesomeapi.com.br/json/last/USD-BRL,EUR-BRL", { cache: "no-store", headers: key ? { "x-api-key": key } : {} });
+  if (!res.ok) throw new Error(`AwesomeAPI respondeu ${res.status}`);
+  const json = (await res.json()) as Record<string, { ask?: string }>;
+  if (!json.USDBRL?.ask || !json.EURBRL?.ask) throw new Error("AwesomeAPI sem cotação de USD/EUR");
+  return [
+    { currency: "USD", rate: json.USDBRL.ask },
+    { currency: "EUR", rate: json.EURBRL.ask },
+  ];
+}
+
+/**
+ * Reserva: Frankfurter (taxas de referência do Banco Central Europeu, publicadas 1x por dia útil),
+ * sem chave. Só é usada quando a AwesomeAPI falha, para a cotação não ficar parada.
+ */
+export async function frankfurterQuotes(): Promise<FxQuote[]> {
+  const res = await fetch("https://api.frankfurter.dev/v1/latest?base=USD&symbols=BRL,EUR", { cache: "no-store" });
+  if (!res.ok) throw new Error(`Frankfurter respondeu ${res.status}`);
+  const json = (await res.json()) as { rates?: { BRL?: number; EUR?: number } };
+  const brl = Number(json.rates?.BRL);
+  const eur = Number(json.rates?.EUR);
+  if (!(brl > 0) || !(eur > 0)) throw new Error("Frankfurter sem cotação de BRL/EUR");
+  return [
+    { currency: "USD", rate: brl.toFixed(6), source: "frankfurter" },
+    { currency: "EUR", rate: (brl / eur).toFixed(6), source: "frankfurter" },
+  ];
+}
+
+/** AwesomeAPI (cotação de venda do mercado, atualizada a cada minuto), com a Frankfurter de reserva. */
 export const awesomeApiProvider: FxProvider = {
   name: "awesomeapi",
   async fetch() {
-    const res = await fetch("https://economia.awesomeapi.com.br/json/last/USD-BRL,EUR-BRL", { cache: "no-store" });
-    if (!res.ok) throw new Error(`AwesomeAPI respondeu ${res.status}`);
-    const json = (await res.json()) as Record<string, { ask: string }>;
-    return [
-      { currency: "USD", rate: json.USDBRL.ask },
-      { currency: "EUR", rate: json.EURBRL.ask },
-    ];
+    try {
+      return await awesomeApiQuotes();
+    } catch (e) {
+      console.warn(`[câmbio] AwesomeAPI falhou (${e instanceof Error ? e.message : String(e)}), usando a reserva`);
+      return frankfurterQuotes().catch((e2) => {
+        throw new Error(`${e instanceof Error ? e.message : String(e)}; reserva: ${e2 instanceof Error ? e2.message : String(e2)}`);
+      });
+    }
   },
 };
 
@@ -83,7 +116,7 @@ export async function recordFxRate(tx: Tx, q: FxQuote & { source: string; create
 export async function refreshFxFromProvider(tx: Tx, provider = configuredFxProvider()) {
   if (!provider) return { updated: 0, provider: "manual" };
   const quotes = await provider.fetch();
-  for (const q of quotes) await recordFxRate(tx, { ...q, source: provider.name });
+  for (const q of quotes) await recordFxRate(tx, { ...q, source: q.source ?? provider.name });
   return { updated: quotes.length, provider: provider.name };
 }
 
