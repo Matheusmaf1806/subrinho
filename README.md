@@ -60,7 +60,8 @@ e a página do pedido tem o botão “Simular pagamento”; no cartão, qualquer
    | `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET` | PayPal (app de produção) — liga o gateway real |
    | `PAYPAL_API_BASE` | `https://api.paypal.com` (padrão) ou `https://api-m.sandbox.paypal.com` |
    | `PAYPAL_WEBHOOK_ID` | opcional — confere a assinatura dos webhooks do PayPal |
-   | `PIX_KEY`, `PIX_MERCHANT_NAME`, `PIX_MERCHANT_CITY` | Pix com confirmação manual no painel (sem `PIX_KEY`, só cartão/PayPal) |
+   | `POOLVO_API_KEY`, `POOLVO_WEBHOOK_SECRET`, `POOLVO_FEE_HANDLING` | Pix pela Poolvo, confirmado sozinho pelo webhook `/api/payments/poolvo` (tem prioridade sobre `PIX_KEY`; taxa paga pelo cliente por padrão) |
+   | `PIX_KEY`, `PIX_MERCHANT_NAME`, `PIX_MERCHANT_CITY` | Pix com confirmação manual no painel (sem `PIX_KEY` nem Poolvo, só cartão/PayPal) |
    | `GGT_API_BASE_URL`, `GGT_AGENCY_ID`, `GGT_USER`, `GGT_PASSWORD`, `GGT_ENVIRONMENT` | GGT \| Best Buy Hotels (API real) |
    | `HB_HOTEIS_API_KEY`, `HB_HOTEIS_SECRET` | Hotelbeds: API key e secret (também aceita `API_KEY_HH` / `SECRET_KEY_HH`) |
    | `HB_HOTEIS_CLIENT_CRT`, `HB_HOTEIS_CLIENT_KEY`, `HB_HOTEIS_CA_CHAIN` | Hotelbeds: certificado mTLS, chave privada e cadeia da CA (PEM). A conta da Subrinho é só mTLS (sem certificado, a Hotelbeds recusa as buscas). O certificado vence uma vez por ano: a rotina diária avisa a equipe 30 dias antes |
@@ -386,8 +387,9 @@ fornecedores de API real (categorias sem fornecedor aparecem como “Em breve”
 - **Câmbio “Dólar Poolvo”:** `poolvoProvider` em `src/server/fx/index.ts` precisa do formato da API
   (`FX_POOLVO_URL`/`FX_POOLVO_TOKEN`). Enquanto isso, use `FX_PROVIDER=manual` (cotação informada no Painel Subrinho)
   ou `awesomeapi`.
-- **Pix automático:** o Pix pelo PayPal é liberação limitada (depende da conta). Até lá, o Pix usa a chave `PIX_KEY`
-  com confirmação no Painel Subrinho; um gateway de Pix entra como mais um `PaymentProvider`.
+- **Pix automático:** pela Poolvo (`src/server/payments/poolvo.ts`): link de pagamento por pedido e confirmação pelo
+  webhook assinado (`Pagooz-Signature`), sempre relendo o pagamento na API. Sem Poolvo, o Pix usa a chave `PIX_KEY`
+  com confirmação no Painel Subrinho.
 - **Agendador:** chame `/api/cron/fortnight-close` nos dias 1 e 16, `/api/cron/fx-refresh` periodicamente e
   `/api/cron/daily` e `/api/cron/hoteis` (deixa prontas as buscas dos destinos em destaque) uma vez por dia (já configurado em `vercel.json`; em outro host, use qualquer cron com
   `Authorization: Bearer $CRON_SECRET`).

@@ -10,6 +10,7 @@ import { getCurrentFx } from "@/server/fx";
 import { currentSubrinhoUser } from "@/server/auth/session";
 import { paymentProviderName } from "@/server/payments/provider";
 import { paypalClient, paypalConfig, paypalMissing } from "@/server/payments/paypal";
+import { poolvoConfig } from "@/server/payments/poolvo";
 
 type Check = { ok: boolean; detalhe: string; o_que_fazer?: string };
 
@@ -120,6 +121,7 @@ export async function GET(request: Request) {
   if (privileged) {
     const provider = paymentProviderName();
     const pp = paypalConfig();
+    const poolvo = poolvoConfig();
     let teste: string | undefined;
     if (testSuppliers && pp) {
       try {
@@ -139,9 +141,11 @@ export async function GET(request: Request) {
       pix:
         provider === "mock"
           ? `simulado · PIX_KEY ${process.env.PIX_KEY?.trim() ? "configurada" : "não configurada (defina antes de ligar o PayPal)"}`
-          : process.env.PIX_KEY?.trim()
-            ? "QR Code da chave PIX_KEY · confirmação manual no painel"
-            : "desligado (defina PIX_KEY para oferecer Pix)",
+          : poolvo
+            ? `Poolvo (${poolvo.mode === "live" ? "produção" : "testes"}) · confirmação automática ${poolvo.webhookSecret ? "pelo webhook /api/payments/poolvo" : "DESLIGADA: falta POOLVO_WEBHOOK_SECRET"} · taxa paga ${poolvo.feeHandling === "pass_through" ? "pelo cliente" : "pela loja"}`
+            : process.env.PIX_KEY?.trim()
+              ? "QR Code da chave PIX_KEY · confirmação manual no painel"
+              : "desligado (defina POOLVO_API_KEY ou PIX_KEY para oferecer Pix)",
       assinatura_webhook: pp ? (pp.webhookId ? "conferida (PAYPAL_WEBHOOK_ID)" : "sem PAYPAL_WEBHOOK_ID, eventos só disparam nova consulta à API do PayPal") : undefined,
       teste,
     };

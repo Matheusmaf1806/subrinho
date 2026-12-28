@@ -9,7 +9,7 @@ import { db } from "@/server/db";
 import { sortForTrip } from "@/lib/quote";
 import { orderItems, orders } from "@/server/db/schema";
 import { after } from "next/server";
-import { isMockPayments, paymentProvider } from "@/server/payments/provider";
+import { isMockPayments, paymentProvider, type PixCharge } from "@/server/payments/provider";
 import { paypalConfig } from "@/server/payments/paypal";
 import { syncPaypalOrder, type PaypalData } from "@/server/payments/paypal-checkout";
 import { autoIssueOrder, refreshItemBooking } from "@/server/bookings/service";
@@ -69,11 +69,11 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   // na ordem da viagem: o banco devolve os itens sem ordem definida
   items = sortForTrip(items);
 
-  const pix = (order.paymentData as { pix?: { brCode: string; expiresAt: string; txid: string } }).pix;
+  const pix = (order.paymentData as { pix?: PixCharge }).pix;
   const card = (order.paymentData as { card?: { brand: string; last4: string; installments: number } }).card;
   const pending = order.status === "PENDING_PAYMENT";
   const pixExpired = pix ? new Date(pix.expiresAt) < new Date() : false;
-  const qrSvg = pending && pix && !pixExpired ? await QRCode.toString(pix.brCode, { type: "svg", margin: 1, width: 240, color: { dark: "#2A0A1F", light: "#FFFFFF" } }) : null;
+  const qrSvg = pending && pix?.brCode && !pixExpired ? await QRCode.toString(pix.brCode, { type: "svg", margin: 1, width: 240, color: { dark: "#2A0A1F", light: "#FFFFFF" } }) : null;
 
   // quem comprou sem conta volta por este link; antes de pagar, ele fica depois do pagamento
   const saveLink = access && !linkKey && (
@@ -180,14 +180,28 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                   Ir para o carrinho
                 </a>
               </Alert>
+            ) : pix.checkoutUrl ? (
+              <div className="space-y-4">
+                <p className="text-[15px] text-muted">
+                  O Pix é gerado na página segura de pagamento. Lá você vê o QR Code e o código copia e cola{pix.feeHandling === "pass_through" ? ", com o valor final (a taxa do Pix é somada ao total)" : ""}.
+                </p>
+                <div>
+                  <a href={pix.checkoutUrl} target="_blank" rel="noopener noreferrer" className={buttonClass("dark", "md")}>
+                    <QrCode className="h-4 w-4" /> Pagar com Pix
+                  </a>
+                </div>
+                <p className="flex items-center gap-1 text-[14px] text-muted">
+                  <Clock className="h-3.5 w-3.5" /> Válido até {dateTime(pix.expiresAt)}. Depois de pagar, esta página confirma sozinha.
+                </p>
+              </div>
             ) : (
               <div className="grid gap-5 sm:grid-cols-[240px_1fr] sm:items-center">
                 <div className="mx-auto overflow-hidden rounded-card border border-line bg-white" dangerouslySetInnerHTML={{ __html: qrSvg ?? "" }} />
                 <div className="space-y-3">
                   <p className="text-[15px] text-muted">Abra o app do seu banco, escolha Pix → Ler QR Code, ou use o código copia e cola:</p>
-                  <textarea readOnly value={pix.brCode} className="h-24 w-full rounded-card border border-line bg-surface p-3 font-mono text-[14px]" aria-label="Pix copia e cola" />
+                  <textarea readOnly value={pix.brCode ?? ""} className="h-24 w-full rounded-card border border-line bg-surface p-3 font-mono text-[14px]" aria-label="Pix copia e cola" />
                   <div className="flex flex-wrap items-center gap-2">
-                    <CopyButton text={pix.brCode} label="Copiar código Pix" />
+                    <CopyButton text={pix.brCode ?? ""} label="Copiar código Pix" />
                     <span className="inline-flex items-center gap-1 text-[14px] text-muted">
                       <Clock className="h-3.5 w-3.5" /> Válido até {dateTime(pix.expiresAt)}
                     </span>

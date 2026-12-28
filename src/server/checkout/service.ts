@@ -20,6 +20,7 @@ import { payoutDateFor } from "@/server/payouts/service";
 import { paymentProvider, type CardInput } from "@/server/payments/provider";
 import { hashPassword } from "@/server/auth/password";
 import { randomToken } from "@/lib/random";
+import { orderNumber } from "@/lib/format";
 import { describeCoupon } from "@/server/coupons/engine";
 import { getCurrentFx } from "@/server/fx";
 import { markQuotePaid } from "@/server/quotes/paid";
@@ -290,9 +291,14 @@ export async function placeOrder(tx: Tx, input: PlaceOrderInput) {
   });
 
   if (input.paymentMethod === "PIX") {
-    const pix = await provider.createPix({ orderNumber: order.number, amount: money(amountCharged), expiresInMinutes: s.pixExpirationMinutes });
+    const pix = await provider
+      .createPix({ orderId: order.id, orderNumber: order.number, amount: money(amountCharged), expiresInMinutes: s.pixExpirationMinutes, description: `Pedido ${orderNumber(order.number)}` })
+      .catch((e) => {
+        console.error("[pix] não foi possível gerar a cobrança:", e instanceof Error ? e.message : e);
+        throw new CheckoutError("Não foi possível gerar o Pix agora. Tente de novo em instantes ou pague com cartão.");
+      });
     const [o] = await tx.update(orders).set({ paymentRef: pix.txid, paymentData: { pix } }).where(eq(orders.id, order.id)).returning();
-    await tx.insert(orderEvents).values({ orderId: order.id, type: "PIX_CREATED", data: { txid: pix.txid, expiresAt: pix.expiresAt } });
+    await tx.insert(orderEvents).values({ orderId: order.id, type: "PIX_CREATED", data: { txid: pix.txid, expiresAt: pix.expiresAt, ...(pix.gateway ? { gateway: pix.gateway } : {}) } });
     await notifySafely(tx, "pedido com Pix", (t) => notifyOrderPlaced(t, order.id));
     return { order: o, approved: false as const };
   }

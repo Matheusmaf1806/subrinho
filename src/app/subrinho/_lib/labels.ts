@@ -77,6 +77,7 @@ export const EVENT_LABEL: Record<string, string> = {
   MANUAL_PAYMENT: "Pagamento confirmado manualmente",
   PAYPAL_ORDER_CREATED: "Pagamento aberto no PayPal",
   PAYPAL_CAPTURED: "Pagamento capturado no PayPal",
+  PIX_PAID: "Pix pago na Poolvo",
   PAYMENT_PENDING: "Pagamento em análise no PayPal",
   PAYMENT_MISMATCH: "Pagamento não confere com o pedido, verificar",
   PAYMENT_REFUNDED: "Estorno registrado no PayPal",
