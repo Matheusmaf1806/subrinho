@@ -22,6 +22,10 @@ import { pixOn, shown } from "../../_lib/pay";
 // Consulta o produto e os horários da data no fornecedor.
 export const maxDuration = 60;
 
+/** Máximo de adultos e de crianças no seletor do ingresso. */
+const MAX_PAX = 20;
+const scale = <L extends { quantity: number }>(lines: L[], q: number) => lines.map((l) => ({ ...l, quantity: l.quantity * q })).filter((l) => l.quantity > 0);
+
 type Props = { params: Promise<{ slug: string; ref: string }>; searchParams: Promise<Record<string, string>> };
 
 export async function generateMetadata({ params, searchParams }: Props) {
@@ -51,16 +55,39 @@ export default async function TicketDetail({
     p.options.map(async (o) => {
       let childPrice: number | null = null;
       let childCommission: number | null = null;
+      let childLines: typeof o.lines | null = null;
       try {
         // o fornecedor já informa o custo infantil da opção; senão, cota 1 criança
         const lines = o.childLines !== undefined ? o.childLines : (await adapter.quote({ productId, optionId: o.optionId, date: d.data, pax: { adults: 0, children: 1 } })).lines;
         const child = lines?.length ? quoteDisplayPrice(ctx, { ...p, optionId: o.optionId }, o.currency, lines, null, { commission: reveal.commission }) : null;
         childPrice = child ? Number(shown(child).toString()) : null;
         childCommission = child?.commission ? Number(child.commission.amount.toString()) : null;
+        childLines = child && lines?.length ? lines : null;
       } catch {
         childPrice = null;
       }
+      // Total exato de cada combinação de pessoas: o carrinho arredonda o total, não o preço de cada
+      // pessoa, então somar os preços unitários já arredondados pode dar 1 centavo de diferença.
+      const totals: Record<string, number> = {};
+      const commissions: Record<string, number> = {};
+      if (o.price && o.lines.length) {
+        for (let a = 0; a <= MAX_PAX; a++) {
+          for (let c = 0; c <= (childLines ? MAX_PAX : 0); c++) {
+            if (!a && !c) continue;
+            const lines = [...scale(o.lines, a), ...(childLines ? scale(childLines, c) : [])];
+            try {
+              const t = quoteDisplayPrice(ctx, { ...p, optionId: o.optionId }, o.currency, lines, o.minSellPrice ?? null, { commission: reveal.commission });
+              totals[`${a}-${c}`] = Number(shown(t).toString());
+              if (t.commission) commissions[`${a}-${c}`] = Number(t.commission.amount.toString());
+            } catch {
+              /* sem o total exato, o componente soma os preços unitários */
+            }
+          }
+        }
+      }
       return {
+        totals,
+        ...(Object.keys(commissions).length ? { commissions } : {}),
         optionId: o.optionId,
         title: /^00:00\s*[–-]\s*23:5\d$/.test(o.title) ? "Dia inteiro, na hora que quiser" : o.title,
         description: o.description,
@@ -91,6 +118,7 @@ export default async function TicketDetail({
             minDate={minDate}
             defaultAdults={d.adultos}
             defaultChildren={d.criancas}
+            maxPax={MAX_PAX}
           />
       </BookingPanel>
       </div>

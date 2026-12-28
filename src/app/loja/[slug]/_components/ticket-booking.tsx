@@ -19,6 +19,9 @@ type Opt = {
   adultCommission?: number;
   childCommission?: number | null;
   commissionPct?: number;
+  /** Total exato por "adultos-crianças" (o mesmo cálculo do carrinho). */
+  totals?: Record<string, number>;
+  commissions?: Record<string, number>;
 };
 
 const fmt = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -34,6 +37,7 @@ export function TicketBooking({
   minDate,
   defaultAdults,
   defaultChildren,
+  maxPax = 20,
 }: {
   action: (prev: ActionState, fd: FormData) => Promise<ActionState>;
   /** Referência neutra do produto (sem o nome do fornecedor). */
@@ -48,14 +52,18 @@ export function TicketBooking({
   minDate: string;
   defaultAdults: number;
   defaultChildren: number;
+  /** Máximo de adultos e de crianças no seletor. */
+  maxPax?: number;
 }) {
   const router = useRouter();
   const [opt, setOpt] = useState(options.find((o) => o.available)?.optionId ?? options[0]?.optionId);
   const [adults, setAdults] = useState(Math.max(defaultAdults, 1));
   const [children, setChildren] = useState(defaultChildren);
   const current = options.find((o) => o.optionId === opt);
-  const total = current ? adults * current.adultPrice + children * (current.childPrice ?? 0) : 0;
-  const commission = current?.adultCommission !== undefined ? adults * current.adultCommission + children * (current.childCommission ?? 0) : null;
+  const kids = current?.childPrice === null ? 0 : children;
+  const key = `${adults}-${kids}`;
+  const total = current ? (current.totals?.[key] ?? adults * current.adultPrice + kids * (current.childPrice ?? 0)) : 0;
+  const commission = current?.adultCommission !== undefined ? (current.commissions?.[key] ?? adults * current.adultCommission + kids * (current.childCommission ?? 0)) : null;
 
   return (
     <ActionForm action={action} className="space-y-4" onSuccess={() => openCartDrawer({ added: true })}>
@@ -115,8 +123,8 @@ export function TicketBooking({
         </div>
       </fieldset>
       <div className="rounded-2xl bg-surface px-4 py-1 [&_button]:bg-white">
-        <PaxStepper name="adults" label="Adultos" min={0} max={20} defaultValue={adults} onChange={setAdults} />
-        {current?.childPrice !== null && <PaxStepper name="children" label="Crianças" hint={childLabel} min={0} max={20} defaultValue={children} onChange={setChildren} />}
+        <PaxStepper name="adults" label="Adultos" min={0} max={maxPax} defaultValue={adults} onChange={setAdults} />
+        {current?.childPrice !== null && <PaxStepper name="children" label="Crianças" hint={childLabel} min={0} max={maxPax} defaultValue={children} onChange={setChildren} />}
       </div>
       <div className="rounded-2xl bg-ink px-5 py-4 text-white">
         <div className="flex items-baseline justify-between gap-3">
