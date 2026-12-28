@@ -128,6 +128,8 @@ import { orderDetailExtras } from "@/server/subrinho/orders";
 import { addDays, todayLocal } from "@/lib/tz";
 import { PaypalClient, type Transport as PaypalTransport } from "@/server/payments/paypal";
 import { capturePaypalCheckout, createPaypalCheckout, handlePaypalWebhook, syncPaypalOrder } from "@/server/payments/paypal-checkout";
+import { handlePoolvoEvent } from "@/server/payments/poolvo-checkout";
+import { poolvoConfig } from "@/server/payments/poolvo";
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -761,6 +763,90 @@ describe.skipIf(!url)("fluxo completo (integração)", () => {
     pp.approve(idB);
     expect(await syncPaypalOrder(db, b.order.id, pp.client)).toBeNull();
     expect(pp.calls.some((c) => c.path === `/v2/checkout/orders/${idB}/capture`)).toBe(false);
+  });
+
+  it("Pix da Poolvo: link com o valor do banco, aviso relido na API, pago uma vez; aviso forjado ou de outro link não paga", async () => {
+    const keys = ["PAYMENT_PROVIDER", "PAYPAL_CLIENT_ID", "PAYPAL_CLIENT_SECRET", "PAYPAL_API_BASE", "PIX_KEY", "POOLVO_API_KEY", "POOLVO_API_BASE", "POOLVO_WEBHOOK_SECRET"];
+    const prev = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
+    Object.assign(process.env, { PAYMENT_PROVIDER: "", PAYPAL_CLIENT_ID: "cli", PAYPAL_CLIENT_SECRET: "sec", PAYPAL_API_BASE: "https://api-m.sandbox.paypal.com", PIX_KEY: "", POOLVO_API_KEY: "pgz_test_abc", POOLVO_API_BASE: "https://api.poolvo.test", POOLVO_WEBHOOK_SECRET: "seg" });
+    // Poolvo de mentira: guarda os links e responde os pagamentos
+    const links = new Map<string, Record<string, unknown>>();
+    const payments = new Map<string, Record<string, unknown>>();
+    const sent: { path: string; key: string | null; body: Record<string, unknown> | null }[] = [];
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const u = new URL(String(input));
+      if (u.host !== "api.poolvo.test") return realFetch(input, init);
+      const h = (init?.headers ?? {}) as Record<string, string>;
+      const body = init?.body ? JSON.parse(String(init.body)) : null;
+      sent.push({ path: `${init?.method ?? "GET"} ${u.pathname}`, key: h["Idempotency-Key"] ?? null, body });
+      const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status });
+      if (u.pathname === "/v1/payment_links" && init?.method === "POST") {
+        const id = `pl_${links.size + 1}`;
+        links.set(id, { id, checkout_url: `https://pay.pgz.link/pay/${id}`, status: "active", amount: body.amount, currency: "BRL", reference: body.reference, expires_at: Math.floor(Date.now() / 1000) + 1800 });
+        return json(links.get(id), 201);
+      }
+      const m = u.pathname.match(/^\/v1\/payments\/(.+)$/);
+      if (m && payments.has(m[1])) return json(payments.get(m[1]));
+      return json({ error: { code: "payment_not_found", message: "não encontrado", param: null, request_id: "req_x" } }, 404);
+    }) as typeof fetch;
+    try {
+      const cfg = poolvoConfig()!;
+      const { customer } = await findOrCreateCustomer(db, affiliateId, { name: "Pedro Pix", email: "pedro@poolvo.com", password: "12345678" });
+      const cart = await createCart(db, affiliateId, { type: "CUSTOMER", id: customer.id });
+      await addQuoteToCart(db, cart, specQuote());
+      const { order } = await placeOrder(db, { cart, customer, payer: { name: "Pedro Pix", email: "pedro@poolvo.com" }, travelers: [{ name: "Pedro Pix" }], paymentMethod: "PIX", installments: 1, revalidate: false });
+      const pix = (order.paymentData as { pix: Record<string, unknown> }).pix;
+      expect(order.status).toBe("PENDING_PAYMENT");
+      expect(pix).toMatchObject({ gateway: "poolvo", linkId: "pl_1", txid: "pl_1", checkoutUrl: "https://pay.pgz.link/pay/pl_1", feeHandling: "pass_through" });
+      expect(pix.brCode).toBeUndefined();
+      const create = sent.find((c) => c.path === "POST /v1/payment_links")!;
+      expect(create.key).toBe(`subrinho-pedido-${order.id}`);
+      expect(create.body).toMatchObject({ amount: Math.round(Number(order.amountCharged) * 100), currency: "BRL", reference: order.id, payment_methods: ["pix"], fee_handling: "pass_through" });
+      expect(JSON.stringify(create.body)).not.toMatch(/NADIO|disney/i); // nada do fornecedor na Poolvo
+
+      // aviso forjado (pagamento que não existe na Poolvo) e pagamento de outro link: nada muda
+      expect(await handlePoolvoEvent(db, { id: "evt_f", type: "payment.succeeded", data: { payment: { id: "pay_falso", reference: order.id } } }, cfg)).toMatchObject({ handled: false });
+      payments.set("pay_outro", { id: "pay_outro", link_id: "pl_99", status: "succeeded", reference: order.id, payment_method: "pix" });
+      expect(await handlePoolvoEvent(db, { id: "evt_o", type: "payment.succeeded", data: { payment: { id: "pay_outro" } } }, cfg)).toMatchObject({ handled: false, note: "pagamento de outro link" });
+      // ainda processando: espera
+      payments.set("pay_1", { id: "pay_1", link_id: "pl_1", status: "processing", reference: order.id, payment_method: "pix" });
+      expect(await handlePoolvoEvent(db, { id: "evt_p", type: "payment.succeeded", data: { payment: { id: "pay_1" } } }, cfg)).toMatchObject({ handled: false });
+      const [still] = await db.select().from(schema.orders).where(eq(schema.orders.id, order.id));
+      expect(still.status).toBe("PENDING_PAYMENT");
+
+      // pago de verdade (o cliente pagou a taxa por fora: o bruto é maior que o pedido)
+      const cents = Math.round(Number(order.amountCharged) * 100);
+      payments.set("pay_1", { id: "pay_1", link_id: "pl_1", status: "succeeded", reference: order.id, payment_method: "pix", gross_amount: cents + 150, gross_currency: "BRL", fee_amount: 150, fee_currency: "BRL", net_amount: cents, net_currency: "BRL", fee_handling: "pass_through" });
+      expect(await handlePoolvoEvent(db, { id: "evt_1", type: "payment.succeeded", data: { payment: { id: "pay_1" } } }, cfg)).toEqual({ handled: true, note: "PAID", orderId: order.id });
+      // o mesmo aviso de novo (a Poolvo entrega pelo menos uma vez): continua pago, sem repetir
+      expect(await handlePoolvoEvent(db, { id: "evt_1", type: "payment.succeeded", data: { payment: { id: "pay_1" } } }, cfg)).toMatchObject({ handled: true, note: "já estava pago" });
+      const [paid] = await db.select().from(schema.orders).where(eq(schema.orders.id, order.id));
+      expect(paid).toMatchObject({ status: "PAID", paymentRef: "pay_1" });
+      expect(paid.paymentData).toMatchObject({ pix: { gateway: "poolvo", paymentId: "pay_1" }, poolvo: { gross: cents + 150, net: cents, feeHandling: "pass_through" } });
+      expect((paid.paymentData as { simulated?: boolean }).simulated).toBeUndefined();
+      const evs = await db.select().from(schema.orderEvents).where(eq(schema.orderEvents.orderId, order.id));
+      expect(evs.filter((e) => e.type === "PAID")).toHaveLength(1);
+      expect(evs.map((e) => e.type)).toEqual(expect.arrayContaining(["PIX_CREATED", "PIX_PAID", "PAID"]));
+
+      // pedido cancelado que recebe o Pix: não vira pago, fica registrado para devolver
+      const c2 = await createCart(db, affiliateId, { type: "CUSTOMER", id: customer.id });
+      await addQuoteToCart(db, c2, specQuote());
+      const { order: o2 } = await placeOrder(db, { cart: c2, customer, payer: { name: "Pedro Pix", email: "pedro@poolvo.com" }, travelers: [{ name: "Pedro Pix" }], paymentMethod: "PIX", installments: 1, revalidate: false });
+      await db.update(schema.orders).set({ status: "CANCELLED", cancelledAt: new Date() }).where(eq(schema.orders.id, o2.id));
+      payments.set("pay_2", { id: "pay_2", link_id: "pl_2", status: "succeeded", reference: o2.id, payment_method: "pix" });
+      expect(await handlePoolvoEvent(db, { id: "evt_2", type: "payment.succeeded", data: { payment: { id: "pay_2" } } }, cfg)).toMatchObject({ handled: true, note: expect.stringMatching(/não aceita/) });
+      const [c2o] = await db.select().from(schema.orders).where(eq(schema.orders.id, o2.id));
+      expect(c2o.status).toBe("CANCELLED");
+      const ev2 = await db.select().from(schema.orderEvents).where(eq(schema.orderEvents.orderId, o2.id));
+      expect(ev2.find((e) => e.type === "PAYMENT_MISMATCH")?.data).toMatchObject({ gateway: "poolvo", action: "devolver o valor ao cliente" });
+    } finally {
+      globalThis.fetch = realFetch;
+      for (const k of keys) {
+        if (prev[k] === undefined) delete process.env[k];
+        else process.env[k] = prev[k];
+      }
+    }
   });
 
   it("produto com tarifa zerada no fornecedor não entra no carrinho", async () => {
