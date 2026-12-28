@@ -56,6 +56,7 @@ e a página do pedido tem o botão “Simular pagamento”; no cartão, qualquer
    | `APP_URL` | URL pública (ex.: `https://subrinho.vercel.app`) — usada nos links de carrinho |
    | `CRON_SECRET` | um segredo qualquer — a Vercel envia nos crons e as rotas `/api/cron/*` exigem |
    | `FX_PROVIDER` | `manual` (cotação lançada no Painel Subrinho), `awesomeapi` ou `poolvo` |
+   | `AWESOMEAPI_KEY` | chave grátis da AwesomeAPI (sem ela, a Vercel toma 429 e o câmbio usa a reserva do Banco Central Europeu, atualizada 1x por dia útil) |
    | `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET` | PayPal (app de produção) — liga o gateway real |
    | `PAYPAL_API_BASE` | `https://api.paypal.com` (padrão) ou `https://api-m.sandbox.paypal.com` |
    | `PAYPAL_WEBHOOK_ID` | opcional — confere a assinatura dos webhooks do PayPal |
